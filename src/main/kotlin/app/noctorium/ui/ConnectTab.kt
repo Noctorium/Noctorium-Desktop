@@ -473,6 +473,8 @@ internal fun ConnectPage(
                 fontSize = 13.sp,
             )
             Spacer(Modifier.height(if (classic) 14.dp else 20.dp))
+            TogetherCard(state)
+            Spacer(Modifier.height(12.dp))
             ConnectSwitch(connect, enabledHere, state)
             if (!enabledHere) {
                 // Off is a choice, not a fault: a quiet page that says so, rather than the list of what to check.

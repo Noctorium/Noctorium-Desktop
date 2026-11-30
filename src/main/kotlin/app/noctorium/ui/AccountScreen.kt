@@ -102,6 +102,8 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
         }
     }
     Spacer(Modifier.height(14.dp))
+    PeopleCard(state, user, busy)
+    Spacer(Modifier.height(14.dp))
     SettingsPanelCard {
         CardHeading(Icons.Default.Lock, "Email and password")
         Text(
