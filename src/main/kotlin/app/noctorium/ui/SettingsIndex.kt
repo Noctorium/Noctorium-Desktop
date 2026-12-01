@@ -424,7 +424,7 @@ internal object SettingsIndex {
             // Named for what is typed into it, so that a search for a client id finds the service that cannot go
             // without one before those where one is optional.
             setting(
-                "Client ID and secret", "Your Tidal app's, from developer.tidal.com: Tidal needs one before it can be searched or signed in to.",
+                "Client ID and secret", "Your Tidal app's, from developer.tidal.com: with its secret, Tidal can be searched without signing in.",
                 "your tidal app", "tidal app", "client secret", "developer app", "developer.tidal.com", "developer dashboard",
                 "redirect uri", "redirect address", anchor = "Your Tidal app",
             )

@@ -52,11 +52,10 @@ import app.noctorium.ui.skins.scrollingPage
 /*
  * Tidal's page in Settings.
  *
- * Tidal lets an application in only through an app registered with it, and Noctorium has none of its own yet, so
- * before anything else works the listener registers one -- free, at developer.tidal.com -- and gives its client id
- * here, and its secret where they want Tidal searched without signing in. The page says that plainly, first, since
- * nothing about a service called Tidal suggests a developer dashboard. Then it is Spotify's own-app sign-in: Tidal's
- * page in the browser, and the reply back to an address on this computer that has to be registered for the app.
+ * Noctorium signs in through a Tidal app of its own. A listener can register one instead -- free, at
+ * developer.tidal.com -- and give its client id here, and its secret where they want Tidal searched without signing
+ * in. The sign-in is Spotify's: Tidal's page in the browser, and the reply back to an address on this computer that
+ * has to be registered for the app.
  *
  * Nothing secret is ever shown here once it is saved. The client id and secret go straight to the core, which keeps
  * them in this computer's credential store; the boxes are empty again afterwards, for another app's.
@@ -70,7 +69,8 @@ internal fun tidalSummary(tidal: TidalConnectionState): String = when {
     tidal.connected && tidal.accountName.isNotBlank() -> "Connected as ${tidal.accountName}"
     tidal.connected -> "Your Tidal collection is connected"
     tidal.readsCatalogue -> "Tidal can be searched · connect to see your collection"
-    tidal.configured -> "Your Tidal app is saved · connect to sign in"
+    tidal.ownApp -> "Your Tidal app is saved · connect to sign in"
+    tidal.configured -> "Not connected"
     else -> "Needs a free Tidal developer app of your own"
 }
 
@@ -165,7 +165,7 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
             Spacer(Modifier.height(6.dp))
             Text(
                 if (tidal.configured) {
-                    "On Tidal's own page, in your browser, through your Tidal app. Your password goes to Tidal, never " +
+                    "On Tidal's own page, in your browser. Your password goes to Tidal, never " +
                         "to Noctorium; only the sign-in is kept, encrypted on this computer."
                 } else {
                     "Connecting goes through your Tidal app, so it waits until one is saved above."

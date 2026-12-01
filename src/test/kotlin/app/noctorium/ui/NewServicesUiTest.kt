@@ -86,6 +86,7 @@ class NewServicesUiTest {
     @Test
     fun `Tidal's tile says how far its setup has got`() {
         assertEquals("Needs a free Tidal developer app of your own", tidalSummary(TidalConnectionState()))
+        assertEquals("Not connected", tidalSummary(TidalConnectionState(configured = true)))
         assertEquals("Your Tidal app is saved · connect to sign in", tidalSummary(TidalConnectionState(configured = true, ownApp = true)))
         assertEquals(
             "Tidal can be searched · connect to see your collection",

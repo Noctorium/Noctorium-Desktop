@@ -208,7 +208,7 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
     var clientId by remember(settings.preferences.spotifyClientId) {
         mutableStateOf(settings.preferences.spotifyClientId)
     }
-    var ownAppOpen by remember { mutableStateOf(settings.preferences.spotifyClientId.isNotBlank()) }
+    var ownAppOpen by remember(spotify.configured) { mutableStateOf(spotify.ownApp || !spotify.configured) }
     val redirect = remember { state.spotifyRedirectUri() }
     // A client id typed in but not yet put to use would otherwise be signed in through the old one.
     val canConnect = !spotify.connecting && clientId == settings.preferences.spotifyClientId
@@ -267,7 +267,9 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
             Text("Connect", fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (spotify.ownApp) {
+                if (!spotify.configured) {
+                    "Connecting goes through a Spotify app of yours, so it waits until one is saved below."
+                } else if (spotify.ownApp) {
                     "Both sign in through your own Spotify app, in your browser. Connecting with the other one " +
                         "switches to it."
                 } else {
@@ -335,7 +337,7 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                 Column(Modifier.weight(1f)) {
                     Text("Use your own Spotify app", fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (spotify.ownApp) "In use" else "Optional",
+                        if (spotify.ownApp) "In use" else if (spotify.configured) "Optional" else "Needed first",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -345,8 +347,8 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
             if (ownAppOpen) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "For signing in through an app registered to you instead of Noctorium's. It takes a minute " +
-                        "and never expires.",
+                    "Spotify lets Noctorium sign in through an app registered to you. It takes a minute and never " +
+                        "expires. While the app is in development mode, you, its owner, need Premium.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -403,7 +405,7 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                         Text("Use this app")
                     }
                     if (spotify.ownApp) {
-                        OutlinedButton({ clientId = ""; state.setSpotifyClientId("") }) { Text("Go back to Noctorium's") }
+                        OutlinedButton({ clientId = ""; state.setSpotifyClientId("") }) { Text("Remove") }
                     }
                 }
             }

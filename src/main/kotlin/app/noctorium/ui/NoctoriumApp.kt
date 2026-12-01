@@ -2025,7 +2025,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
                 searchHint(ui.searchMode, settings.spotify, settings.vk, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchMode == SearchMode.TIDAL && !settings.tidal.readsCatalogue -> EmptyScreen(
-                "Tidal is not set up",
+                "Tidal is not connected",
                 searchHint(ui.searchMode, settings.spotify, settings.vk, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchKind == SearchKind.PLAYLISTS -> PlaylistResultsGrid(ui.searchResults.playlists, state)
