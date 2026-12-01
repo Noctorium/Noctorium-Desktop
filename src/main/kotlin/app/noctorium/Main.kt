@@ -25,6 +25,7 @@ import app.noctorium.playback.PlaybackStatus
 import app.noctorium.settings.AppDirectories
 import app.noctorium.ui.AppIcon
 import app.noctorium.ui.DesktopTray
+import app.noctorium.ui.giveKeyboard
 import app.noctorium.ui.NoctoriumApp
 import app.noctorium.ui.TrackAnnouncer
 import app.noctorium.ui.DesktopHooks
@@ -316,7 +317,7 @@ fun main(args: Array<String>) {
                 // In front and with the keyboard, and left on top: raise() would take the always-on-top away again.
                 LaunchedEffect(window) {
                     window.toFront()
-                    window.requestFocus()
+                    giveKeyboard(window)
                 }
                 // Clicking anywhere else puts it away, as a launcher's bar does.
                 DisposableEffect(window) {
@@ -352,7 +353,7 @@ private fun raise(window: java.awt.Window) {
     }
     window.isAlwaysOnTop = true
     window.toFront()
-    window.requestFocus()
+    giveKeyboard(window)
     window.isAlwaysOnTop = false
 }
 

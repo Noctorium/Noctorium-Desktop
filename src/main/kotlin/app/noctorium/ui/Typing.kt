@@ -1,10 +1,21 @@
 package app.noctorium.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import java.awt.Component
+import java.awt.Container
+import java.awt.KeyboardFocusManager
+import java.awt.Window
+import java.beans.PropertyChangeListener
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.SwingUtilities
 
 /**
  * Whether the caret is in a box somewhere, which is the one thing the keyboard shortcuts must know.
@@ -30,3 +41,41 @@ fun Modifier.tracksTyping(): Modifier {
     val typing = LocalTyping.current
     return onFocusChanged { typing.value = it.isFocused }
 }
+
+/** Gives [window]'s keyboard to what is drawn in it. Asked of the window itself, its frame takes it, and no key arrives. */
+internal fun giveKeyboard(window: Window) {
+    fun listening(component: Component): Component? =
+        component.takeIf { it !== window && it.isFocusable && it.keyListeners.isNotEmpty() }
+            ?: (component as? Container)?.components?.firstNotNullOfOrNull(::listening)
+    (listening(window) ?: window).requestFocus()
+}
+
+/**
+ * Where the shortcuts listen. A [window] that goes away -- into the tray, or behind another -- can come back with
+ * nothing in it holding the keyboard, and then no shortcut works until something is clicked. Whatever still holds it
+ * keeps it. AWT's word for it rather than Compose's: nothing is composed while it is away, so that misses it.
+ */
+@Composable
+internal fun Modifier.keepsKeyboard(keyboard: FocusRequester, window: Window?): Modifier {
+    val held = remember { AtomicBoolean() }
+    DisposableEffect(window) {
+        val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
+        val moved = PropertyChangeListener {
+            // Once everything else that listens for the same has had its turn.
+            SwingUtilities.invokeLater {
+                val owner = manager.focusOwner
+                when {
+                    window == null || manager.focusedWindow !== window -> Unit
+                    owner == null || owner === window -> giveKeyboard(window)
+                    !held.get() -> runCatching { keyboard.requestFocus() }
+                }
+            }
+        }
+        MOVES.forEach { manager.addPropertyChangeListener(it, moved) }
+        onDispose { MOVES.forEach { manager.removePropertyChangeListener(it, moved) } }
+    }
+    return onFocusChanged { held.set(it.hasFocus) }.focusRequester(keyboard)
+}
+
+/** What of the keyboard's whereabouts [keepsKeyboard] is told about. */
+private val MOVES = listOf("focusOwner", "focusedWindow")

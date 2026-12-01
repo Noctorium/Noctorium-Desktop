@@ -390,7 +390,7 @@ fun NoctoriumApp(
         Surface(
             Modifier
                 .fillMaxSize()
-                .focusRequester(keyboard)
+                .keepsKeyboard(keyboard, window)
                 .focusable()
                 .onKeyEvent(::handle),
         ) {
