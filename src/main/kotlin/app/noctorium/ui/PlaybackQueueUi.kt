@@ -334,6 +334,8 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
         }
 
         SkipNonMusicCard(preferences, state)
+
+        EngineCard(preferences, state)
     }
 }
 

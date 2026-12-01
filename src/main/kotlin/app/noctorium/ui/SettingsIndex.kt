@@ -325,6 +325,8 @@ internal object SettingsIndex {
                 "Skip the parts of a YouTube video that are not the music", "Intros, outros, sponsor reads and talking, as SponsorBlock's contributors mark them.",
                 "sponsorblock", "sponsor block", "skip sponsors", "skip intro", "skip outro", "adverts", "ads",
             )
+            setting("Engine", "What finds songs and their audio.", "engine")
+            setting("Noctorium engine", "Noctorium's own way of finding songs, or the original.", "engine", "yt-dlp", "faster", "extractor")
         }
         page(SettingsPage.LYRICS) {
             setting(

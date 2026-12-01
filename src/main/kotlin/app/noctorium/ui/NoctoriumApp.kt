@@ -4786,6 +4786,21 @@ internal fun SkipNonMusicCard(preferences: NoctoriumPreferences, state: AppState
     }
 }
 
+/** Which engine finds songs: on the Playback and queue page. */
+@Composable
+internal fun EngineCard(preferences: NoctoriumPreferences, state: AppState) {
+    SettingsPanelCard {
+        CardHeading(Icons.Default.Search, "Engine")
+        Spacer(Modifier.height(12.dp))
+        ToggleRow(
+            "Noctorium engine",
+            "Finds YouTube songs and their audio faster. New, so off to begin with: the original engine is used while it is off, and for anything this one cannot find.",
+            preferences.noctoriumEngine,
+            change = state::setNoctoriumEngine,
+        )
+    }
+}
+
 /** Which page Noctorium opens on: on the Startup and tray page, with how it starts. */
 @Composable
 internal fun StartPageCard(preferences: NoctoriumPreferences, state: AppState) {
