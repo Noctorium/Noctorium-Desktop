@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -126,7 +126,7 @@ fun rememberGlassBackdrop(): GlassBackdrop {
  * and confirming that the card titles above the player carry on, a line lower, inside it.
  */
 fun Modifier.glassSource(backdrop: GlassBackdrop): Modifier = this
-    .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+    .onGloballyPositioned { backdrop.origin = it.positionInWindow() }
     .graphicsLayer()
     .drawWithContent {
         backdrop.layer.record { this@drawWithContent.drawContent() }
@@ -171,7 +171,7 @@ fun GlassPane(
                     )
                     layout(constraints.maxWidth, constraints.maxHeight) { wide.place(-margin, -margin) }
                 }
-                .onGloballyPositioned { viewOrigin = it.positionInRoot() }
+                .onGloballyPositioned { viewOrigin = it.positionInWindow() }
                 .graphicsLayer {
                     clip = true
                     this.shape = RectangleShape
@@ -272,7 +272,7 @@ fun GlassWash(
     background: Color,
     modifier: Modifier = Modifier,
 ) {
-    if (LocalPageGlow.current != null) {
+    if (LocalPageGlow.current != null || LocalPagePicture.current != null) {
         Box(modifier.fillMaxSize().background(background).pageGlow())
         return
     }

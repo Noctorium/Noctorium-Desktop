@@ -1,5 +1,8 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.ui.LocalButtonShape
+import app.noctorium.settings.ButtonShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -389,7 +392,13 @@ fun FilledIconButton(
     content: @Composable () -> Unit,
 ) {
     if (!skin().isWindows) {
-        androidx.compose.material3.FilledIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)
+        when (LocalButtonShape.current) {
+            ButtonShape.ROUND -> androidx.compose.material3.FilledIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)
+            ButtonShape.SQUARE -> androidx.compose.material3.FilledIconButton(onClick, modifier, enabled, RoundedCornerShape(28), colors, interactionSource, content)
+            ButtonShape.PLAIN -> androidx.compose.material3.IconButton(
+                onClick, modifier, enabled, IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary), interactionSource, content,
+            )
+        }
         return
     }
     PushButton(onClick, modifier, enabled, interactionSource, padding = PaddingValues(0.dp), minWidth = 0.dp, minHeight = 0.dp) { content() }
@@ -407,7 +416,11 @@ fun FilledTonalIconButton(
     content: @Composable () -> Unit,
 ) {
     if (!skin().isWindows) {
-        androidx.compose.material3.FilledTonalIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)
+        when (LocalButtonShape.current) {
+            ButtonShape.ROUND -> androidx.compose.material3.FilledTonalIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)
+            ButtonShape.SQUARE -> androidx.compose.material3.FilledTonalIconButton(onClick, modifier, enabled, RoundedCornerShape(28), colors, interactionSource, content)
+            ButtonShape.PLAIN -> androidx.compose.material3.IconButton(onClick, modifier, enabled, interactionSource = interactionSource, content = content)
+        }
         return
     }
     PushButton(onClick, modifier, enabled, interactionSource, padding = PaddingValues(0.dp), minWidth = 0.dp, minHeight = 0.dp) { content() }

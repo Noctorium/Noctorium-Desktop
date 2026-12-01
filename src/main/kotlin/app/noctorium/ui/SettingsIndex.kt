@@ -181,6 +181,17 @@ internal object SettingsIndex {
                 "logo", "logos", "service logos", "service icons", "brand icons", "provider icons", "badge", "badges",
                 "marks", "letters", "abbreviations", "youtube logo", "spotify logo", "soundcloud logo", "simple icons",
             )
+            setting("Looks", "The theme, bars, seek bar, font, volume and lyrics together, in one click; and your own, kept, exported and imported.", "presets", "whole look", "style", "skin", "export", "import", "undo look")
+            setting("Day and night", "A theme for the day and another for the night.", "automatic theme", "schedule")
+            setting("When each is on", "One theme, with the system's light and dark, or by the clock.", "follow system", "auto dark", "automatic", "sunset")
+            setting("By day", "The theme of the day.", "daytime", onlyWhen = "with day and night themes on")
+            setting("By night", "The theme of the night.", "evening", onlyWhen = "with day and night themes on")
+            setting("Day starts", "When the day theme comes on.", "morning", onlyWhen = "with themes by the clock")
+            setting("Night starts", "When the night theme comes on.", "evening", onlyWhen = "with themes by the clock")
+            setting("Your themes", "Keep themes of your own by name, and send one as a short code.", "custom themes", "share theme", "theme code", "save theme", "paste code")
+            setting("Background picture", "Your own picture behind the pages, with blur and darkness.", "wallpaper", "image", "photo", "custom background")
+            setting("Picture blur", "How blurred the background picture is.", "blur", onlyWhen = "with a background picture")
+            setting("Picture darkness", "How much of the page's colour lies over the background picture.", "dim", "brightness", onlyWhen = "with a background picture")
         }
         page(SettingsPage.TEXT) {
             setting("Text", "How big everything is written, and in what typeface.", "type", "writing", "font")
@@ -214,6 +225,21 @@ internal object SettingsIndex {
                 "Right-hand figure", "The time on the right of the seek bar: the song's length, or the time left.",
                 "time remaining", "time left", "duration", "countdown", "elapsed",
             )
+            setting("Volume pop-out", "What the speaker opens: its shape, its theme and what is in it.", "volume popup", "volume menu", "volume slider", "loudness")
+            setting("Volume shape", "A card, a tall slider, a dial, steps, a pill or a big number.", "knob", "vertical slider", "dial", "fader")
+            setting("Volume theme", "Liquid glass, neon, retro, studio, paper, the cover's colours or a terminal.", "glass volume", "neon", "volume style")
+            setting("Opens", "The volume on a click, on pointing, or always beside the speaker.", "hover", "inline volume", "volume opens")
+            setting("Percentage", "The volume as a figure.", "volume number")
+            setting("Mute button", "Mute in the volume pop-out.", "silence")
+            setting("Pop-out extras", "Which extra buttons the volume pop-out has.", anchor = "Booster button")
+            setting("Speed with the volume", "The playback speed in the volume pop-out.", "tempo")
+            setting("Quick levels", "25, 50, 75 and 100% as buttons in the volume pop-out.", "volume presets")
+            setting("Scroll over the speaker", "The mouse wheel turns the volume up and down.", "wheel", "mouse scroll")
+            setting("Volume step", "How far one notch or key press moves the volume.", "increment")
+            setting("Buttons", "The like icon, the shape of the buttons, and their order.", "player buttons", "icons")
+            setting("Like icon", "A heart, a star or a thumb.", "heart", "star", "thumb", "favourite", "favorite")
+            setting("Button shape", "Round, square or plain buttons.", "round", "square", "flat")
+            setting("Button order", "Which of the tools in the player bar comes first.", "reorder", "arrange", "move buttons")
         }
         page(SettingsPage.NOW_PLAYING) {
             setting("Now playing", "The screen the player bar opens: its layout, the cover, the backdrop and the panel.", "full screen player", "player screen")
@@ -255,6 +281,10 @@ internal object SettingsIndex {
                 "Dim the lines not being sung", "Off keeps every line at full strength, with the one being sung still picked out.",
                 "fade lyrics", "lyrics contrast", "highlight current line",
             )
+            setting("Lyrics typeface", "The lyrics in a typeface of their own.", "lyrics font", "serif lyrics")
+            setting("Line spacing", "How wide apart the lyrics' lines are.", "lyrics spacing", "gap")
+            setting("The line being sung", "In colour, on a pill, or a size up.", "highlight", "karaoke", "active line")
+            setting("Lyrics light", "A soft light round the line being sung.", "shine")
         }
         page(SettingsPage.BROWSING) {
             setting("Browsing", "Cards, badges, the buttons on them, what Home shows and what the sidebar offers.", "browse", "pages")

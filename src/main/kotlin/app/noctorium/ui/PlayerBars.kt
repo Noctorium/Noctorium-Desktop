@@ -953,18 +953,23 @@ private fun Transport(
  * [shown], which is the layout's own choice at its width less whatever the listener put away.
  */
 @Composable
-private fun BarTools(queue: QueueState, playback: PlaybackState, state: AppState, shown: Set<PlayerButton>) {
-    if (PlayerButton.DEVICES in shown) DevicesButton(state)
-    if (PlayerButton.SLEEP_TIMER in shown) SleepTimerButton(state)
-    if (PlayerButton.QUEUE in shown) QueueButton(queue, state, 34.dp)
-    if (PlayerButton.LYRICS in shown) {
-        IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }, Modifier.size(34.dp)) {
-            Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(18.dp), tint = sidePanelButtonTint(SidePanel.LYRICS))
+internal fun BarTools(queue: QueueState, playback: PlaybackState, state: AppState, shown: Set<PlayerButton>) {
+    ToolsInOrder(BAR_TOOLS.filter { it in shown }) { button ->
+        when (button) {
+            PlayerButton.DEVICES -> DevicesButton(state)
+            PlayerButton.SLEEP_TIMER -> SleepTimerButton(state)
+            PlayerButton.QUEUE -> QueueButton(queue, state, 34.dp)
+            PlayerButton.LYRICS -> IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }, Modifier.size(34.dp)) {
+                Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(18.dp), tint = sidePanelButtonTint(SidePanel.LYRICS))
+            }
+            PlayerButton.SPEED -> SpeedButton(playback, state, size = 34.dp)
+            else -> VolumeControl(playback, state)
         }
     }
-    if (PlayerButton.SPEED in shown) SpeedButton(playback, state, size = 34.dp)
-    if (PlayerButton.VOLUME in shown) VolumeControl(playback, state)
 }
+
+/** [BarTools]' tools, in the order they come when the listener has none of their own. */
+internal val BAR_TOOLS = listOf(PlayerButton.DEVICES, PlayerButton.SLEEP_TIMER, PlayerButton.QUEUE, PlayerButton.LYRICS, PlayerButton.SPEED, PlayerButton.VOLUME)
 
 @Composable
 private fun QueueButton(queue: QueueState, state: AppState, size: Dp) {

@@ -48,7 +48,7 @@ class GlowThemesTest {
 
     @Test
     fun `every shape is one gradient of one colour, its opacity the strength times the falloff`() {
-        assertEquals(listOf(ThemePreset.AFTERGLOW, ThemePreset.CINDER, ThemePreset.VELVET, ThemePreset.SMOKE), glowing)
+        assertEquals(listOf(ThemePreset.AFTERGLOW, ThemePreset.CINDER, ThemePreset.VELVET, ThemePreset.SMOKE, ThemePreset.AURORA, ThemePreset.EMBER, ThemePreset.LAGOON, ThemePreset.NEBULA), glowing)
         glowing.forEach { theme ->
             val glow = theme.glow!!
             val colour = Color(glow.colour)

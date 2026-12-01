@@ -326,6 +326,11 @@ internal fun DrawScope.drawSeekBar(
         } else {
             drawSlider(head, centreY, showHead, hot, track, filled, card)
         }
+
+        ProgressBarStyle.GRADIENT -> drawGradientSeek(head, centreY, showHead, track, filled)
+        ProgressBarStyle.DOTTED -> drawDottedSeek(head, centreY, showHead, track, filled)
+        ProgressBarStyle.THICK -> drawThickSeek(head, centreY, showHead, track, filled, card)
+        ProgressBarStyle.CASSETTE -> drawCassetteSeek(fraction, centreY, showHead, track, filled, card)
     }
 }
 

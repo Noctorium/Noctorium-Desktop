@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -229,6 +230,11 @@ fun NoctoriumApp(
         preferences.theme == ThemePreset.SHADOW -> ShadowBackdrop(shadowPicture)
         else -> null
     }
+    // The whole page, recorded only while the volume's pop-out is glass, for it to see through.
+    val pagePicture = rememberPagePicture(preferences.pageBackdrop)
+    // Only a real window follows the system: a picture drawn off screen is drawn in the theme it is given.
+    if (window != null) FollowSystemTheme(appState)
+    val volumeBackdrop = if (preferences.volumeLook.style == VolumeStyle.GLASS) rememberGlassBackdrop() else null
     val glowColour by animateColorAsState(Color(glow?.resolvedColour(artworkColour) ?: 0xFF000000L), tween(600), label = "glow")
     // Beyond the colours: 98's bevels and Luna's blue, for the Windows themes, and nothing for the rest -- and the
     // colours the 98 skin draws them in, 98's own grey or Noctorium 98's night.
@@ -364,6 +370,12 @@ fun NoctoriumApp(
           LocalMotion provides preferences.animations,
           LocalIconSet provides preferences.iconSet.onDesktop(),
           LocalServiceBadgeStyle provides preferences.serviceBadgeStyle,
+          LocalCoverColour provides artworkColour,
+          LocalPagePicture provides pagePicture,
+          LocalButtonShape provides preferences.buttonShape,
+          LocalLikeIcon provides preferences.likeIcon,
+          LocalButtonOrder provides preferences.playerButtonOrder,
+          LocalVolumeBackdrop provides volumeBackdrop,
           LocalGlobalShortcuts provides desktop.globalShortcuts,
           LocalQuit provides desktop.quit,
           LocalPageGlow provides glow?.let { PageGlow(it, glowColour) },
@@ -392,7 +404,8 @@ fun NoctoriumApp(
                 .fillMaxSize()
                 .keepsKeyboard(keyboard, window)
                 .focusable()
-                .onKeyEvent(::handle),
+                .onKeyEvent(::handle)
+                .then(if (volumeBackdrop == null) Modifier else Modifier.glassSource(volumeBackdrop)),
         ) {
           // A window without the system's frame -- Glass on Linux -- has its title bar drawn here, on the glass, and a
           // hairline round its edge where the frame would have shown where the window ends.
@@ -896,6 +909,9 @@ private fun FilterChips(selected: ProviderFilter, select: (ProviderFilter) -> Un
     }
 }
 
+/** A cover in Home's Big tiles. */
+private val TILE_WIDTH = 268.dp
+
 @Composable
 private fun TrackRowSection(title: String, subtitle: String?, tracks: List<Track>, state: AppState) {
     // A section already names its service, so a per-card badge would be the same word a third time. The badge
@@ -912,9 +928,17 @@ private fun TrackRowSection(title: String, subtitle: String?, tracks: List<Track
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .8f), fontSize = 12.sp)
         }
         Spacer(Modifier.height(14.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (preferences.homeLayout == HomeLayout.COMPACT) {
+            HomeList(tracks.size) { index ->
+                val track = tracks[index]
+                HomeListRow(track.title, track.displayArtist(), { RemoteArtwork(track.artworkUrl, track.provider, it) }, { state.playFromHome(track, tracks) }) { TrackMenu(track, state) }
+            }
+            return@Column
+        }
+        val tiles = preferences.homeLayout == HomeLayout.TILES
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (tiles) 22.dp else 16.dp)) {
             items(tracks, key = { it.queueKey }) { track ->
-                TrackCard(track, tracks, state, showBadge = mixedProviders)
+                TrackCard(track, tracks, state, showBadge = mixedProviders, width = if (tiles) TILE_WIDTH else preferences.cardSize.widthDp.dp)
             }
         }
     }
@@ -935,13 +959,26 @@ private fun PlaylistRowSection(
     state: AppState,
 ) {
     val preferences = state.settings.collectAsState().value.preferences
-    val cardWidth = preferences.cardSize.widthDp.dp
+    val cardWidth = if (preferences.homeLayout == HomeLayout.TILES) TILE_WIDTH else preferences.cardSize.widthDp.dp
     Column(Modifier.padding(vertical = 14.dp)) {
         SectionTitle(title, 21.sp)
         subtitle?.takeIf { it.isNotBlank() }?.let {
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .8f), fontSize = 12.sp)
         }
         Spacer(Modifier.height(14.dp))
+        if (preferences.homeLayout == HomeLayout.COMPACT) {
+            HomeList(playlists.size) { index ->
+                val playlist = playlists[index]
+                HomeListRow(
+                    playlist.title, playlist.cardLine(), { RemoteArtwork(playlist.artworkUrl, playlist.provider, it) },
+                    {
+                        state.openPlaylist(playlist)
+                        state.navigate(Destination.LIBRARY)
+                    },
+                ) {}
+            }
+            return@Column
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(playlists, key = { it.playlistKey }) { playlist -> PlaylistCard(playlist, cardWidth, state) }
         }
@@ -1026,13 +1063,19 @@ private fun PlaylistCard(playlist: Playlist, width: Dp, state: AppState) {
 }
 
 @Composable
-private fun TrackCard(track: Track, sourceQueue: List<Track>, state: AppState, showBadge: Boolean = false) {
+private fun TrackCard(
+    track: Track,
+    sourceQueue: List<Track>,
+    state: AppState,
+    showBadge: Boolean = false,
+    width: Dp = state.settings.collectAsState().value.preferences.cardSize.widthDp.dp,
+) {
     val preferences = state.settings.collectAsState().value.preferences
     if (skinned()) {
         SkinTrackCard(
             track,
             track.displayArtist(),
-            preferences.cardSize.widthDp.dp,
+            width,
             showBadge,
             alwaysShowControls = preferences.hoverControls == HoverControls.ALWAYS,
             play = { state.playFromHome(track, sourceQueue) },
@@ -1043,7 +1086,7 @@ private fun TrackCard(track: Track, sourceQueue: List<Track>, state: AppState, s
     val isHovered by interaction.collectIsHoveredAsState()
     // Whether controls hide until pointed at is a preference; some people would rather always see them.
     val hovered = isHovered || preferences.hoverControls == HoverControls.ALWAYS
-    val cardWidth = preferences.cardSize.widthDp.dp
+    val cardWidth = width
     // The cover rises a touch under the pointer, which says "this can be played" before anything is clicked.
     val lift by animateFloatAsState(if (isHovered) 1.035f else 1f, motionSpec(MotionTiming.QUICK + 40), label = "card-lift")
     Surface(
@@ -2806,22 +2849,7 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
                     // Outside the badge, not inside it. BadgedBox has one content slot: a second child in
                     // there is laid on top of the first, so this button was drawn over the queue button and
                     // every click on it went to the queue instead.
-                    if (PlayerButton.DEVICES in shown) DevicesButton(state)
-                    if (PlayerButton.SLEEP_TIMER in shown) SleepTimerButton(state)
-                    if (PlayerButton.QUEUE in shown) {
-                        BadgedBox(badge = { if (queue.tracks.isNotEmpty()) Badge { Text(queue.tracks.size.toString()) } }) {
-                            IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }, Modifier.size(34.dp)) {
-                                Icon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", Modifier.size(19.dp), tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
-                            }
-                        }
-                    }
-                    if (PlayerButton.LYRICS in shown) {
-                        IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }, Modifier.size(34.dp)) {
-                            Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(18.dp), tint = sidePanelButtonTint(SidePanel.LYRICS))
-                        }
-                    }
-                    if (PlayerButton.SPEED in shown) SpeedButton(playback, state, size = 34.dp)
-                    if (PlayerButton.VOLUME in shown) VolumeControl(playback, state)
+                    BarTools(queue, playback, state, shown)
                 }
             }
             if (atTop && !LocalInGlass.current) HorizontalDivider(color = rule)
@@ -3011,21 +3039,23 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
                         // Volume, its readout and the boost toggle used to sit permanently in the bar. They now
                         // live behind the speaker icon, which is the only one of the four you reach for often.
                         // A compact bar leaves it off; playerBarButtons says so along with the rest.
-                        if (PlayerButton.SPEED in shown) SpeedButton(playback, state)
-                        if (PlayerButton.VOLUME in shown) {
-                            VolumeControl(playback, state)
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        if (PlayerButton.DEVICES in shown) DevicesButton(state)
-                        if (PlayerButton.SLEEP_TIMER in shown) SleepTimerButton(state)
-                        if (PlayerButton.QUEUE in shown) {
-                            BadgedBox(
-                                badge = {
-                                    if (queue.tracks.isNotEmpty()) Badge { Text(queue.tracks.size.toString()) }
-                                },
-                            ) {
-                                IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }) {
-                                    Icon(Icons.AutoMirrored.Filled.QueueMusic, "Open queue", tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
+                        ToolsInOrder(listOf(PlayerButton.SPEED, PlayerButton.VOLUME, PlayerButton.DEVICES, PlayerButton.SLEEP_TIMER, PlayerButton.QUEUE).filter { it in shown }) { button ->
+                            when (button) {
+                                PlayerButton.SPEED -> SpeedButton(playback, state)
+                                PlayerButton.VOLUME -> {
+                                    VolumeControl(playback, state)
+                                    Spacer(Modifier.width(4.dp))
+                                }
+                                PlayerButton.DEVICES -> DevicesButton(state)
+                                PlayerButton.SLEEP_TIMER -> SleepTimerButton(state)
+                                else -> BadgedBox(
+                                    badge = {
+                                        if (queue.tracks.isNotEmpty()) Badge { Text(queue.tracks.size.toString()) }
+                                    },
+                                ) {
+                                    IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }) {
+                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, "Open queue", tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
+                                    }
                                 }
                             }
                         }
@@ -3779,7 +3809,7 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
     val result = outcome.result ?: return
     val look = state.settings.collectAsState().value.preferences.lyrics
     // The gaps grow with the words, so a larger size reads as larger lyrics rather than as a crowded page.
-    val spacing = look.size.scale
+    val spacing = look.size.scale * look.spacing.scale
     val listState = rememberLazyListState()
     val activeIndex = remember(result.lines, positionMs) {
         if (!result.synced) -1 else result.lines.indexOfLast { (it.startTimeMs ?: Long.MAX_VALUE) <= positionMs }
@@ -3859,7 +3889,8 @@ internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, la
         motionSpec(MotionTiming.STANDARD),
         label = "lyric-line",
     )
-    val scale = look.size.scale
+    val scale = look.size.scale * if (active && look.highlight == LyricsHighlight.LARGER) 1.22f else 1f
+    val pill = active && look.highlight == LyricsHighlight.PILL
     // Large for singing along: centred, and big enough to read from across the room.
     Text(
         line.text,
@@ -3884,7 +3915,12 @@ internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, la
             LyricsAlignment.START -> androidx.compose.ui.text.style.TextAlign.Start
             LyricsAlignment.CENTRE -> androidx.compose.ui.text.style.TextAlign.Center
         },
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        fontFamily = look.font?.let { noctoriumTypography(it).bodyMedium.fontFamily },
+        style = if (active && look.glow) LocalTextStyle.current.copy(shadow = Shadow(MaterialTheme.colorScheme.primary.copy(alpha = .75f), Offset.Zero, 22f)) else LocalTextStyle.current,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (pill) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = .16f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
+            .animateContentSize(),
     )
 }
 
@@ -4663,6 +4699,10 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
             }
             ChoiceRow("Right-hand figure", TimeDisplay.entries, preferences.timeDisplay, { it.displayName }, state::setTimeDisplay)
         }
+
+        VolumeLookCard(preferences, state)
+
+        ButtonsCard(preferences, state)
     }
 }
 
@@ -4715,7 +4755,15 @@ internal fun ThemeSettingsPanel(preferences: NoctoriumPreferences, state: AppSta
             }
         }
 
+        WholeLooksCard(preferences, state)
+
+        DayAndNightCard(preferences, state)
+
+        OwnThemesCard(preferences, state)
+
         ColourSettingsCard(preferences, state)
+
+        PagePictureCard(preferences, state)
 
         IconSetCard(preferences, state)
     }
@@ -4738,7 +4786,7 @@ internal fun BrowsingSettingsPanel(preferences: NoctoriumPreferences, state: App
     }
 }
 
-/** How Home is laid out: one layout so far, with room in the list for the ones to come. */
+/** How Home is laid out. */
 @Composable
 internal fun HomeLayoutCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
@@ -4759,12 +4807,6 @@ internal fun HomeLayoutCard(preferences: NoctoriumPreferences, state: AppState) 
                         }
                     }
                 }
-                Text(
-                    "More layouts are on their way.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(start = 12.dp, top = 2.dp),
-                )
             }
         }
     }

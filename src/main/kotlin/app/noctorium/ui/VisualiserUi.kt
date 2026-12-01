@@ -136,10 +136,10 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
     Canvas(modifier) {
         // Read so that each frame's tick redraws it.
         tick
-        val shown = if (style == VisualiserStyle.BARS && (latest?.bands?.isNotEmpty() != false)) VisualiserStyle.BARS else VisualiserStyle.LEVEL_METER
+        val shown = if (latest?.bands?.isNotEmpty() != false) style else VisualiserStyle.LEVEL_METER
         when (skin) {
             ThemeSkin.STANDARD -> {
-                if (shown == VisualiserStyle.BARS) drawBands(motion, accent, quiet, accent.copy(alpha = .9f)) else drawMeters(motion, accent, quiet)
+                drawSound(shown, motion, accent, quiet, accent.copy(alpha = .9f))
             }
             ThemeSkin.WINDOWS_98, ThemeSkin.WINDOWS_XP -> {
                 // A dark pane set into the face, as a player of the time drew its picture of the sound on.
@@ -155,7 +155,7 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
                 val cap = if (xp) Color.White else Classic.TitleEnd.towards(Color.White, .3f)
                 val margin = if (xp) 3.dp.toPx() else 4.dp.toPx()
                 inset(margin) {
-                    if (shown == VisualiserStyle.BARS) drawBands(motion, lit, dim, cap, square = true) else drawMeters(motion, lit, dim, square = true)
+                    drawSound(shown, motion, lit, dim, cap, square = true)
                 }
                 if (xp) {
                     drawRect(Luna.FieldEdge, Offset(pixel / 2, pixel / 2), Size(size.width - pixel, size.height - pixel), style = Stroke(pixel))
@@ -165,6 +165,16 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
             }
         }
     }
+}
+
+/** The sound in the style chosen. */
+private fun DrawScope.drawSound(style: VisualiserStyle, motion: Motion, colour: Color, quiet: Color, cap: Color, square: Boolean = false) = when (style) {
+    VisualiserStyle.BARS -> drawBands(motion, colour, quiet, cap, square)
+    VisualiserStyle.WAVE -> drawSoundWave(motion.bands, colour)
+    VisualiserStyle.MIRROR -> drawSoundMirror(motion.bands, colour, quiet)
+    VisualiserStyle.DOTS -> drawSoundDots(motion.bands, colour, quiet)
+    VisualiserStyle.RING -> drawSoundRing(motion.bands, colour, quiet)
+    VisualiserStyle.LEVEL_METER, VisualiserStyle.OFF -> drawMeters(motion, colour, quiet, square)
 }
 
 /** Ten bars from the bass up, each with a cap at the highest it reached a moment ago, over a faint track for each. */

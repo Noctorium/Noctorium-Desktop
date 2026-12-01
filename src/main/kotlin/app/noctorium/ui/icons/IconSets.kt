@@ -83,7 +83,18 @@ internal fun ImageVector.inSet(set: IconSet): ImageVector =
 /** Material's icon, drawn from the icon set in force. */
 @Composable
 fun Icon(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
-    androidx.compose.material3.Icon(imageVector.inSet(LocalIconSet.current), contentDescription, modifier, tint)
+    androidx.compose.material3.Icon(imageVector.asLike(app.noctorium.ui.LocalLikeIcon.current) ?: imageVector.inSet(LocalIconSet.current), contentDescription, modifier, tint)
+}
+
+/** The like's star or thumb in place of its heart; null for every other icon, and for the heart itself. */
+private fun ImageVector.asLike(icon: app.noctorium.settings.LikeIcon): ImageVector? {
+    if (icon == app.noctorium.settings.LikeIcon.HEART) return null
+    val star = icon == app.noctorium.settings.LikeIcon.STAR
+    return when (name) {
+        "Filled.Favorite" -> if (star) Icons.Filled.Star else Icons.Filled.ThumbUp
+        "Filled.FavoriteBorder" -> if (star) Icons.Outlined.StarBorder else Icons.Outlined.ThumbUp
+        else -> null
+    }
 }
 
 /** Material's icon from a picture, which no set has a version of: drawn as it is. */

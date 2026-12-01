@@ -95,7 +95,7 @@ internal fun DrawScope.drawGlow(glow: PageGlow, page: Size = size, at: Offset = 
 @Composable
 @ReadOnlyComposable
 fun Color.solidOnGlow(): Color =
-    if (LocalPageGlow.current == null) this else compositeOver(MaterialTheme.colorScheme.background)
+    if (LocalPageGlow.current == null && LocalPagePicture.current == null) this else compositeOver(MaterialTheme.colorScheme.background)
 
 /**
  * The glow in force, drawn behind whatever this is on, as the part of it that falls here.
@@ -108,7 +108,10 @@ fun Color.solidOnGlow(): Color =
  */
 @Composable
 fun Modifier.pageGlow(): Modifier {
-    val glow = LocalPageGlow.current ?: return this
+    val glow = LocalPageGlow.current
+    val picture = LocalPagePicture.current
+    if (glow == null && picture == null) return this
+    val page = MaterialTheme.colorScheme.background
     val shadow = LocalShadowBackdrop.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     var window by remember { mutableStateOf(Size.Zero) }
@@ -118,7 +121,8 @@ fun Modifier.pageGlow(): Modifier {
     }.drawBehind {
         val own = size
         translate(-origin.x, -origin.y) {
-            drawGlow(glow, window, at = origin, area = own)
+            picture?.let { clipRect(origin.x, origin.y, origin.x + own.width, origin.y + own.height) { drawPagePicture(it, window, page) } }
+            glow?.let { drawGlow(it, window, at = origin, area = own) }
             shadow?.let { clipRect(origin.x, origin.y, origin.x + own.width, origin.y + own.height) { drawShadowBackdrop(it, window) } }
         }
     }

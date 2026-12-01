@@ -107,7 +107,9 @@ import app.noctorium.settings.EqualizerSettings
 import app.noctorium.settings.FontChoice
 import app.noctorium.settings.HomePart
 import app.noctorium.settings.LyricsAlignment
+import app.noctorium.settings.LyricsHighlight
 import app.noctorium.settings.LyricsLook
+import app.noctorium.settings.LyricsSpacing
 import app.noctorium.settings.LyricsSize
 import app.noctorium.settings.NoctoriumPreferences
 import app.noctorium.settings.PlayerBarStyle
@@ -951,6 +953,16 @@ internal fun LyricsLookCard(look: LyricsLook, state: AppState) {
             "Off keeps every line at full strength, with the one being sung still picked out in the accent.",
             look.dimOtherLines,
         ) { on -> state.updateLyricsLook { copy(dimOtherLines = on) } }
+        Spacer(Modifier.height(16.dp))
+        ChoiceRow("Lyrics typeface", listOf<FontChoice?>(null) + FontChoice.entries, look.font, { it?.displayName ?: "As everywhere" }) { font -> state.updateLyricsLook { copy(font = font) } }
+        Spacer(Modifier.height(16.dp))
+        ChoiceRow("Line spacing", LyricsSpacing.entries, look.spacing, { it.displayName }) { spacing -> state.updateLyricsLook { copy(spacing = spacing) } }
+        Spacer(Modifier.height(16.dp))
+        ChoiceRow("The line being sung", LyricsHighlight.entries, look.highlight, { it.displayName }) { highlight -> state.updateLyricsLook { copy(highlight = highlight) } }
+        Spacer(Modifier.height(6.dp))
+        Text(look.highlight.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        Spacer(Modifier.height(16.dp))
+        ToggleRow("Lyrics light", "A soft light round the line being sung.", look.glow) { on -> state.updateLyricsLook { copy(glow = on) } }
         Spacer(Modifier.height(14.dp))
         // The real line drawing with three made-up lines, so each choice is seen as it will be.
         Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .55f), shape = RoundedCornerShape(12.dp)) {
