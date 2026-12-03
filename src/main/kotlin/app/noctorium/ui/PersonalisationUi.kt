@@ -519,8 +519,37 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
                 Text("Reset to flat", fontSize = 12.sp)
             }
         }
+        Spacer(Modifier.height(16.dp))
+        VoiceDownRow(equalizer.voiceDownPercent, enabled = !onSpotify, commit = state::setVoiceDown)
     }
 }
+
+/** Voice down, for singing along: its own setting, apart from the curve's switch. Written when let go of. */
+@Composable
+private fun VoiceDownRow(percent: Int, enabled: Boolean, commit: (Int) -> Unit) = SettingAnchor("Voice down") { Column {
+    var dragging by remember(percent) { mutableFloatStateOf(percent.toFloat()) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(132.dp)) {
+            Text("Voice down", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("For singing along", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        }
+        Slider(
+            value = dragging,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = { if (dragging.toInt() != percent) commit(dragging.toInt()) },
+            valueRange = 0f..100f,
+            steps = 3,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+        Text(if (dragging.toInt() == 0) "Off" else "${dragging.toInt()}%", Modifier.width(64.dp), textAlign = TextAlign.End, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Text(
+        "Takes out what is the same in both ears, which is the voice on most songs, not all.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 11.sp,
+    )
+} }
 
 /**
  * The curve, drawn, with a handle on each of the ten bands.

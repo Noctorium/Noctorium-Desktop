@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -138,6 +139,7 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
     BROWSING("Home and browsing", SettingsSection.LOOK),
     SOUND("Sound", SettingsSection.LISTENING),
     PLAYBACK_QUEUE("Playback and queue", SettingsSection.LISTENING),
+    ENGINE("Engine and song cache", SettingsSection.LISTENING),
     LYRICS("Lyrics providers", SettingsSection.LISTENING),
     YOUTUBE("YouTube Music account", SettingsSection.SERVICES),
     SOUNDCLOUD("SoundCloud account", SettingsSection.SERVICES),
@@ -339,6 +341,10 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         SettingsPage.BROWSING -> BrowsingSettingsPanel(settings.preferences, state)
         SettingsPage.SOUND -> SoundSettingsPanel(settings.preferences, state)
         SettingsPage.PLAYBACK_QUEUE -> PlaybackQueueSettingsPanel(settings.preferences, state)
+        SettingsPage.ENGINE -> SettingsPageColumn {
+            EngineCard(settings.preferences, state)
+            SongCacheCard(settings.preferences, state)
+        }
         SettingsPage.LYRICS -> LyricsSettingsPanel(settings.preferences, state)
         SettingsPage.YOUTUBE -> YouTubeAccountPanel(settings, state)
         SettingsPage.SOUNDCLOUD -> AccountConnectionPanel(
@@ -508,6 +514,7 @@ internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.BROWSING -> Icons.Default.GridView
     SettingsPage.SOUND -> Icons.Default.Equalizer
     SettingsPage.PLAYBACK_QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
+    SettingsPage.ENGINE -> Icons.Default.Bolt
     SettingsPage.LYRICS -> Icons.Default.Lyrics
     SettingsPage.YOUTUBE -> Icons.Default.PlayCircle
     SettingsPage.SOUNDCLOUD -> Icons.Default.Cloud
@@ -576,6 +583,12 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         // Beside Sound, as how the music goes on rather than how it sounds: its speed, what follows the
         // queue, whether the queue is kept, and how the sleep timer ends it.
         SettingsPage.PLAYBACK_QUEUE -> TileText(page.title, playbackSummary(preferences))
+        SettingsPage.ENGINE -> TileText(
+            page.title,
+            (if (preferences.noctoriumEngine) "Noctorium engine" else "Original engine") +
+                " · song cache " + (if (preferences.songCache) "on" else "off"),
+            preferences.noctoriumEngine,
+        )
         SettingsPage.LYRICS -> TileText(
             page.title,
             preferences.lyricsProvider?.let { "Opens on ${it.displayName} · 8 sources" } ?: "LRCLIB, Better Lyrics, Genius and 5 more",

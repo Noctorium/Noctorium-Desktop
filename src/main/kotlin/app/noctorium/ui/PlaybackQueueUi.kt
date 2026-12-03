@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.noctorium.core.AppState
 import app.noctorium.domain.Track
+import app.noctorium.playback.Crossfade
 import app.noctorium.playback.MAX_SPEED
 import app.noctorium.playback.MIN_SPEED
 import app.noctorium.playback.QueueState
@@ -97,6 +98,13 @@ internal fun snapSpeed(speed: Float): Float = Math.round(speed.coerceIn(MIN_SPEE
 
 /** The sleep timer's fades on offer, in seconds: none, then a quarter, a half and a whole minute. */
 internal val SLEEP_FADES = listOf(0, 15, 30, 60)
+
+/** A radio's share of the listener's own songs, in words. Kept here for the phone, which says it the same way. */
+internal fun radioMixLabel(percent: Int): String = when (percent) {
+    0 -> "All new"
+    100 -> "All yours"
+    else -> "$percent% yours"
+}
 
 internal fun sleepFadeLabel(seconds: Int): String = when {
     seconds <= 0 -> "Off"
@@ -303,12 +311,33 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
                 enabled = preferences.autoplay,
             ) { on -> state.setAutoplayAvoidRecent(on) }
             Spacer(Modifier.height(14.dp))
+            SettingAnchor("Radio mix") {
+                ChoiceRow("Radio: your songs or new ones", listOf(0, 25, 50, 75, 100), preferences.radioFamiliarPercent, ::radioMixLabel, state::setRadioFamiliar)
+            }
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "How much of a radio started from a song, an artist or a mood is songs you already play and like.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+            )
+            Spacer(Modifier.height(14.dp))
             HomePlaySetting(preferences, state)
         }
 
         SettingsPanelCard {
             CardHeading(Icons.AutoMirrored.Filled.QueueMusic, "The queue")
             Spacer(Modifier.height(12.dp))
+            SettingAnchor("Crossfade") {
+                ChoiceRow("Crossfade", Crossfade.CHOICES, preferences.crossfadeSeconds, ::sleepFadeLabel, state::setCrossfade)
+            }
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "Each song fades into the next instead of stopping first. Never inside an album, whose gaps are the " +
+                    "record's, and not for songs Spotify plays in its own app.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+            )
+            Spacer(Modifier.height(14.dp))
             ToggleRow(
                 "Keep the queue between launches",
                 if (preferences.keepQueue) {
@@ -334,8 +363,6 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
         }
 
         SkipNonMusicCard(preferences, state)
-
-        EngineCard(preferences, state)
     }
 }
 

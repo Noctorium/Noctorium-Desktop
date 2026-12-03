@@ -323,6 +323,7 @@ internal object SettingsIndex {
             )
             setting("Preset", "Flat, Rock, Pop, Jazz, Classical, Bass booster and more, or your own curve.", "equaliser preset", "equalizer preset", "eq preset", "rock", "jazz")
             setting("Preamp", "Decibels added before the bands, to keep a boosted curve from clipping.", "pre-amp", "gain", "headroom", "clipping")
+            setting("Voice down", "For singing along: the voice taken down on most songs.", "karaoke", "sing", "vocals", "remove voice", "instrumental")
             setting(
                 "Volume booster", "Louder than full volume, up to 1000%, behind a limiter so it gets loud, not broken.",
                 "louder", "boost", "volume boost", "amplify", "amplifier", "gain", "quiet songs", "too quiet", "1000%", "loudness",
@@ -349,14 +350,22 @@ internal object SettingsIndex {
                 "remember queue", "restore queue", "resume", "save queue", "restore session",
             )
             setting("Sleep timer", "How the sleep timer ends the music.", "sleep", "timer", "bedtime", "stop playing after")
-            setting("Fade out", "The music grows quieter over the sleep timer's last moments instead of stopping dead.", "fade", "sleep fade", "crossfade")
+            setting("Crossfade", "Each song fades into the next instead of stopping first.", "crossfade", "fade", "blend", "mix", "transition", "gap")
+            setting("Radio mix", "How much of a radio is songs you already play and like.", "radio", "mood", "familiar", "new", "discover")
+            setting("Radio: your songs or new ones", "From all new songs to all yours.", "radio mix", "familiar", "discover")
+            setting("Fade out", "The music grows quieter over the sleep timer's last moments instead of stopping dead.", "fade", "sleep fade")
             setting("Skipping", "Leaving out the parts of a YouTube video that are not the music.", "skip")
             setting(
                 "Skip the parts of a YouTube video that are not the music", "Intros, outros, sponsor reads and talking, as SponsorBlock's contributors mark them.",
                 "sponsorblock", "sponsor block", "skip sponsors", "skip intro", "skip outro", "adverts", "ads",
             )
-            setting("Engine", "What finds songs and their audio.", "engine")
-            setting("Noctorium engine", "Noctorium's own way of finding songs, or the original.", "engine", "yt-dlp", "faster", "extractor")
+        }
+        page(SettingsPage.ENGINE) {
+            setting("Engine", "What finds songs and their audio: the original or the Noctorium engine.", "engine", "default engine", "new engine")
+            setting("Noctorium engine", "Noctorium's own way of finding songs, or the original.", "engine", "yt-dlp", "faster", "extractor", anchor = "Engine")
+            setting("Song cache", "Songs kept as they play, to play again at once and offline.", "cache", "offline", "keep songs", "storage", "empty cache", "clear cache")
+            setting("Keep songs as they play", "Songs kept on this computer once loaded whole.", "cache", "offline", "keep songs")
+            setting("At most","How much the song cache may keep before the songs played longest ago make room.", "cache size", "storage", "limit", "gigabytes")
         }
         page(SettingsPage.LYRICS) {
             setting(

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.PushPin
@@ -99,6 +101,7 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     val ui by state.ui.collectAsState()
     val queue by state.queue.state.collectAsState()
     val stopAfter by state.stopAfterCurrent.collectAsState()
+    val radio by state.radio.collectAsState()
     // While this computer is another device's remote control, the queue these add to is that device's, and the
     // menu says so: Play next and Add to queue go there.
     val driven = state.connect.collectAsState().value.target?.name
@@ -114,6 +117,21 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
         onClick = { state.addToQueue(track); close() },
     )
+    if (track.provider != app.noctorium.domain.ProviderType.RADIO && driven == null) {
+        DropdownMenuItem(
+            text = { Text("Start radio") },
+            leadingIcon = { Icon(Icons.Filled.Radio, null) },
+            onClick = { state.startRadio(track); close() },
+        )
+        // In a radio, a thumbs down: skipped, and kept out of it.
+        if (radio.name != null && queue.tracks.any { it.queueKey == track.queueKey }) {
+            DropdownMenuItem(
+                text = { Text("Not for this radio") },
+                leadingIcon = { Icon(Icons.Filled.ThumbDown, null) },
+                onClick = { state.notForThisRadio(track); close() },
+            )
+        }
+    }
     // The artist's page on the service the song came from: YouTube Music's artist, the SoundCloud profile, and so on.
     if (track.provider != app.noctorium.domain.ProviderType.RADIO && track.provider != app.noctorium.domain.ProviderType.LOCAL && track.artistLine.isNotBlank()) {
         // Each artist of a song made by several -- "ODESZA, Theodore Shapiro" -- has their own page to go to.

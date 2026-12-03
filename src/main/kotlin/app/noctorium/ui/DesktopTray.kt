@@ -21,6 +21,7 @@ import java.awt.image.BaseMultiResolutionImage
  */
 class DesktopTray(
     private val open: () -> Unit,
+    private val mini: () -> Unit,
     private val playPause: () -> Unit,
     private val next: () -> Unit,
     private val previous: () -> Unit,
@@ -34,6 +35,7 @@ class DesktopTray(
         "Noctorium",
         PopupMenu().apply {
             add(MenuItem("Open Noctorium").apply { addActionListener { open() } })
+            add(MenuItem("Mini player").apply { addActionListener { mini() } })
             addSeparator()
             add(playItem)
             add(MenuItem("Next").apply { addActionListener { next() } })

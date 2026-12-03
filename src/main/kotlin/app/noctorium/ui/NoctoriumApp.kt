@@ -94,6 +94,7 @@ import app.noctorium.discord.PresenceButton
 import app.noctorium.discord.PresenceTimestamps
 import app.noctorium.downloads.DownloadStage
 import app.noctorium.domain.*
+import app.noctorium.lyrics.Karaoke
 import app.noctorium.lyrics.LyricLine
 import app.noctorium.lyrics.LyricsProviderId
 import app.noctorium.lyrics.LyricsProviderOutcome
@@ -121,6 +122,8 @@ import app.noctorium.auth.adoptCookieFile
 import app.noctorium.auth.writeCookieFile
 import app.noctorium.playlists.LocalPlaylist
 import app.noctorium.playlists.PlaylistShareLink
+import app.noctorium.playlists.SmartRules
+import app.noctorium.radio.Mood
 import app.noctorium.settings.*
 import app.noctorium.scrobble.AudioscrobblerSite
 import app.noctorium.platform.LaunchAtLogin
@@ -739,6 +742,12 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                 if (state.settings.collectAsState().value.preferences.settingsButton == SettingsButton.HOME) {
                     IconButton({ state.navigate(Destination.SETTINGS) }) { Icon(Icons.Default.Settings, "Settings") }
                 }
+                var year by remember { mutableStateOf(false) }
+                if (year) YearInReviewDialog(state) { year = false }
+                if (yearInReviewSeason()) {
+                    FilledTonalButton({ year = true }) { Text("Your year") }
+                    Spacer(Modifier.width(8.dp))
+                }
                 // The picture opens a choice of the account or its Stats, as on the phone.
                 Box {
                     var menu by remember { mutableStateOf(false) }
@@ -754,11 +763,17 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                             leadingIcon = { Icon(Icons.Default.Insights, null) },
                             onClick = { menu = false; AccountView.stats = true; state.navigate(Destination.ACCOUNT) },
                         )
+                        DropdownMenuItem(
+                            text = { Text("Year in review") },
+                            leadingIcon = { Icon(Icons.Default.AutoAwesome, null) },
+                            onClick = { menu = false; year = true },
+                        )
                     }
                 }
             }
             Spacer(Modifier.height(20.dp))
         }
+        item { MoodRow(state) }
         ui.errorMessage?.let { message ->
             item { PlaybackError(message) }
         }
@@ -790,6 +805,29 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                 }
             }
         }
+    }
+}
+
+/** A radio for each mood, one click each, and the radio starting or playing named beside them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoodRow(state: AppState) {
+    val radio by state.radio.collectAsState()
+    FlowRow(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Mood.entries.forEach { mood ->
+            AssistChip(
+                onClick = { state.startMoodRadio(mood) },
+                label = { Text(mood.label) },
+                leadingIcon = { Icon(Icons.Default.Radio, null, Modifier.size(16.dp)) },
+            )
+        }
+        val said = when {
+            radio.starting -> "Starting ${radio.name}…"
+            radio.problem != null -> radio.problem
+            radio.name != null -> "Playing ${radio.name}"
+            else -> null
+        }
+        said?.let { Text(it, Modifier.align(Alignment.CenterVertically), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
     }
 }
 
@@ -1156,7 +1194,14 @@ private fun LibraryScreen(state: AppState) {
 
     var newPlaylistOpen by remember { mutableStateOf(false) }
     var importOpen by remember { mutableStateOf(false) }
+    var smartOpen by remember { mutableStateOf(false) }
 
+    if (smartOpen) {
+        SmartPlaylistDialog("New smart playlist", "", SmartRules(), readyMade = true) { name, rules ->
+            smartOpen = false
+            if (name != null && rules != null) state.createSmartPlaylist(name, rules)?.let(state::openLocalPlaylist)
+        }
+    }
     if (newPlaylistOpen) {
         val likes by state.likes.collectAsState()
         val sync by state.playlistSyncState.collectAsState()
@@ -1196,14 +1241,14 @@ private fun LibraryScreen(state: AppState) {
         when {
             shown.startsWith("local:") -> local?.let { LocalPlaylistDetail(it, library.notice, library.noticeIsProblem, state) }
             shown.startsWith("playlist:") -> service?.let { PlaylistDetail(it, library, state) }
-            else -> LibraryList(library, state, { newPlaylistOpen = true }, { importOpen = true })
+            else -> LibraryList(library, state, { newPlaylistOpen = true }, { importOpen = true }, { smartOpen = true })
         }
     }
 }
 
 /** The library itself: the playlists made here, and the ones from the connected accounts. */
 @Composable
-private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () -> Unit, importLink: () -> Unit) {
+private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () -> Unit, importLink: () -> Unit, newSmart: () -> Unit) {
     val accountLists = rememberLazyListState()
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(26.dp))
@@ -1218,6 +1263,10 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
             }
             Button(newPlaylist) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.width(7.dp)); Text("New playlist")
+            }
+            Spacer(Modifier.width(9.dp))
+            OutlinedButton(newSmart) {
+                Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Smart playlist")
             }
             Spacer(Modifier.width(9.dp))
             OutlinedButton(importLink) {
@@ -1359,6 +1408,11 @@ private fun LibraryNotice(message: String, problem: Boolean, dismiss: () -> Unit
  * listener's handiwork here.
  */
 internal fun localPlaylistLine(playlist: LocalPlaylist): String {
+    // A smart playlist keeps no songs, only its rules; its count is the songs they chose when it was opened.
+    if (playlist.smart != null) {
+        val kind = if (playlist.synced) " • Noctorium playlist" else ""
+        return if (playlist.tracks.isEmpty()) "Smart playlist$kind" else "Smart playlist • ${playlist.trackCount} ${if (playlist.trackCount == 1) "track" else "tracks"} now$kind"
+    }
     val made = when (playlist.importedFrom?.source) {
         null -> "made in Noctorium"
         app.noctorium.playlists.PlaylistImport.SPOTIFY_DATA -> "imported from Spotify"
@@ -1405,7 +1459,16 @@ private fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: () 
 private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, noticeIsProblem: Boolean, state: AppState) {
     var renameOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var rulesOpen by remember { mutableStateOf(false) }
     val songs = rememberLazyListState()
+
+    val rules = playlist.smart
+    if (rulesOpen && rules != null) {
+        SmartPlaylistDialog("Edit rules", playlist.title, rules, readyMade = false) { _, changed ->
+            rulesOpen = false
+            changed?.let { state.setSmartRules(playlist.id, it) }
+        }
+    }
 
     if (renameOpen) {
         PlaylistNameDialog("Rename playlist", playlist.title, "Rename") { title ->
@@ -1473,6 +1536,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
             OutlinedButton({ state.copyPlaylistAsText(playlist) }) {
                 Icon(Icons.Default.ContentCopy, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("Copy as text")
             }
+            if (playlist.smart != null) OutlinedButton({ rulesOpen = true }) { Text("Edit rules") }
             OutlinedButton({ renameOpen = true }) { Text("Rename") }
             OutlinedButton({ confirmDelete = true }) { Text("Delete") }
             // Which kind it is, and the way to make it the other.
@@ -1509,7 +1573,9 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(12.dp))
-        if (playlist.tracks.isEmpty()) {
+        if (playlist.tracks.isEmpty() && rules != null) {
+            EmptyScreen("No songs match yet", "The rules choose from the songs played on this computer and in your playlists. Edit the rules, or listen a while.")
+        } else if (playlist.tracks.isEmpty()) {
             EmptyScreen("Nothing here yet", "Use the ⋮ menu on any track to add it to this playlist.")
         } else {
             LazyColumn(Modifier.classicScrollbar(songs), state = songs, verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = chromePadding(bottom = 28.dp)) {
@@ -1517,8 +1583,11 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                     // Rows glide to where they belong when one is taken out, instead of the rest jumping up.
                     Row(if (LocalMotion.current) Modifier.animateItem() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { TrackRow(track, playlist.tracks, state) }
-                        IconButton({ state.removeTrackFromPlaylist(playlist.id, track.queueKey) }) {
-                            Icon(Icons.Default.RemoveCircleOutline, "Remove from playlist", Modifier.size(18.dp))
+                        // A smart playlist's songs are its rules' to choose.
+                        if (rules == null) {
+                            IconButton({ state.removeTrackFromPlaylist(playlist.id, track.queueKey) }) {
+                                Icon(Icons.Default.RemoveCircleOutline, "Remove from playlist", Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
@@ -2290,6 +2359,10 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                             FilledTonalButton({ state.shufflePlaylist(playlist) }, enabled = playlist.tracks.size > 1) {
                                 Icon(Icons.Default.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Shuffle")
                             }
+                            Spacer(Modifier.width(9.dp))
+                            FilledTonalButton({ state.startArtistRadio(playlist.title) }) {
+                                Icon(Icons.Default.Radio, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Radio")
+                            }
                             artist.pageUrl?.takeIf { !narrow }?.let { page ->
                                 Spacer(Modifier.width(9.dp))
                                 OutlinedButton({ state.openExternalUrl(page) }) {
@@ -2635,7 +2708,8 @@ internal fun AddToPlaylistDialog(
                         )
                     }
                 }
-                items(playlists, key = { it.id }) { playlist ->
+                // Not a smart one: its songs are its rules' to choose.
+                items(playlists.filter { it.smart == null }, key = { it.id }) { playlist ->
                     Surface(
                         onClick = { dismiss(); state.addTrackToPlaylist(playlist.id, track) },
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f),
@@ -3858,7 +3932,10 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
                 ),
             ) {
                 itemsIndexed(result.lines) { index, line ->
-                    LyricLineText(line, active = index == activeIndex, synced = result.synced, large = large, look = look)
+                    val sung = if (index == activeIndex && look.highlight == LyricsHighlight.WORDS) {
+                        Karaoke.sung(line, result.lines.getOrNull(index + 1)?.startTimeMs, positionMs)
+                    } else -1
+                    LyricLineText(line, active = index == activeIndex, synced = result.synced, large = large, look = look, sung = sung)
                 }
                 result.attribution?.let { attribution ->
                     item {
@@ -3877,11 +3954,13 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
  * drew.
  */
 @Composable
-internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, large: Boolean = false, look: LyricsLook = LyricsLook()) {
+internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, large: Boolean = false, look: LyricsLook = LyricsLook(), sung: Int = -1) {
     // The line being sung brightens into the accent, and the one before fades back, rather than flicking.
     // Without the dimming the others stay at full strength, and the accent alone says which line is sung.
+    // Word by word, the line is bright and its words fill with the accent as they are sung.
     val colour by animateColorAsState(
         when {
+            active && sung >= 0 -> MaterialTheme.colorScheme.onSurface
             active -> MaterialTheme.colorScheme.primary
             synced && look.dimOtherLines -> MaterialTheme.colorScheme.onSurfaceVariant
             else -> MaterialTheme.colorScheme.onSurface
@@ -3892,8 +3971,14 @@ internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, la
     val scale = look.size.scale * if (active && look.highlight == LyricsHighlight.LARGER) 1.22f else 1f
     val pill = active && look.highlight == LyricsHighlight.PILL
     // Large for singing along: centred, and big enough to read from across the room.
+    val accent = MaterialTheme.colorScheme.primary
     Text(
-        line.text,
+        if (sung < 0) androidx.compose.ui.text.AnnotatedString(line.text) else androidx.compose.ui.text.buildAnnotatedString {
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = accent))
+            append(line.text.take(sung))
+            pop()
+            append(line.text.drop(sung))
+        },
         color = colour,
         fontSize = when {
             large && active -> 30.sp
@@ -4828,18 +4913,68 @@ internal fun SkipNonMusicCard(preferences: NoctoriumPreferences, state: AppState
     }
 }
 
-/** Which engine finds songs: on the Playback and queue page. */
+/** Which engine finds songs, the original or Noctorium's own: on the Engine and song cache page. */
 @Composable
 internal fun EngineCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
         CardHeading(Icons.Default.Search, "Engine")
+        Spacer(Modifier.height(4.dp))
+        SettingAnchor("Engine") {
+            Column {
+                listOf(
+                    false to ("Original engine" to "yt-dlp, as Noctorium has always used. The default."),
+                    true to ("Noctorium engine" to "Noctorium's own: finds YouTube songs and their audio faster. New; what it cannot find, the original still does."),
+                ).forEach { (noctorium, text) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { state.setNoctoriumEngine(noctorium) }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        RadioButton(preferences.noctoriumEngine == noctorium, { state.setNoctoriumEngine(noctorium) })
+                        Column(Modifier.weight(1f).padding(top = 11.dp, bottom = 6.dp)) {
+                            Text(text.first, fontSize = 13.sp)
+                            Text(text.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Keeping songs as they play, how much room they have, and emptying it: on the Engine and song cache page. */
+@Composable
+internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {
+    var used by remember { mutableStateOf<Long?>(null) }
+    var cleared by remember { mutableStateOf(0) }
+    LaunchedEffect(cleared, preferences.songCache, preferences.songCacheMb) {
+        used = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { state.songCacheBytes() }
+    }
+    SettingsPanelCard {
+        CardHeading(Icons.Default.SaveAlt, "Song cache")
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Noctorium engine",
-            "Finds YouTube songs and their audio faster. New, so off to begin with: the original engine is used while it is off, and for anything this one cannot find.",
-            preferences.noctoriumEngine,
-            change = state::setNoctoriumEngine,
+            "Keep songs as they play",
+            "Once a song has loaded whole it is kept on this computer, so playing it again starts at once and works with no internet. With either engine. Never radio.",
+            preferences.songCache,
+            change = state::setSongCache,
         )
+        ChoiceRow("At most", app.noctorium.playback.SongCache.SIZES_MB, preferences.songCacheMb, { app.noctorium.playback.SongCache.describe(it * app.noctorium.playback.SongCache.MB) }, state::setSongCacheSize)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                used?.let { "Kept now: ${app.noctorium.playback.SongCache.describe(it)}. The songs played longest ago make room first." } ?: "Measuring…",
+                Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+            )
+            val scope = rememberCoroutineScope()
+            OutlinedButton({
+                scope.launch {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { state.clearSongCache() }
+                    cleared++
+                }
+            }, enabled = (used ?: 0L) > 0L) { Text("Empty the cache") }
+        }
     }
 }
 

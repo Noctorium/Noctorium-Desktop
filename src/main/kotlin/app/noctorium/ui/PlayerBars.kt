@@ -43,6 +43,8 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -771,6 +773,52 @@ private fun BarSurface(
     }
 }
 
+/** Whether the mini player is open in place of the window. See Main.kt, which shows one or the other. */
+internal object MiniPlayerState {
+    var open by mutableStateOf(false)
+}
+
+/** The size the mini player opens at; it can be made larger or smaller from there. */
+internal val MINI_PLAYER_WIDTH = 380.dp
+internal val MINI_PLAYER_HEIGHT = 150.dp
+
+/**
+ * The mini player: the cover, the song, previous, play and next, the seek line and the volume, in the theme, small
+ * enough to sit over whatever else is open. [expand] goes back to the whole window, as does a double click on it.
+ */
+@Composable
+internal fun MiniPlayer(state: AppState, expand: () -> Unit) {
+    // What is shown, as in the window's own bar: another device's music while this one drives it.
+    val queue by state.shownQueue.collectAsState()
+    val playback by state.shownPlayback.collectAsState()
+    val current = queue.current
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                BarCover(current, 64.dp, 8.dp, state)
+                Spacer(Modifier.width(12.dp))
+                BarTitle(current, playback, Modifier.weight(1f), state, titleSize = 14.sp, detailSize = 12.sp)
+                IconButton(expand, Modifier.size(30.dp)) {
+                    Icon(Icons.Default.OpenInFull, "Back to the whole window", Modifier.size(16.dp))
+                }
+            }
+            Hairline(playback, state::seekTo)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    elapsedOverTotal(playback, state.settings.collectAsState().value.preferences.timeDisplay),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.weight(1f))
+                Transport(queue, playback, state, playSize = 36.dp, shown = emptySet(), buttonSize = 30.dp)
+                Spacer(Modifier.weight(1f))
+                VolumeControl(playback, state)
+            }
+        }
+    }
+}
+
 /** The cover, or a note where there is none yet. Clicking it opens the now playing screen. */
 @Composable
 private fun BarCover(track: Track?, size: Dp, corner: Dp, state: AppState) {
@@ -954,6 +1002,9 @@ private fun Transport(
  */
 @Composable
 internal fun BarTools(queue: QueueState, playback: PlaybackState, state: AppState, shown: Set<PlayerButton>) {
+    IconButton({ MiniPlayerState.open = true }, Modifier.size(34.dp)) {
+        Icon(Icons.Default.PictureInPictureAlt, "Mini player", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     ToolsInOrder(BAR_TOOLS.filter { it in shown }) { button ->
         when (button) {
             PlayerButton.DEVICES -> DevicesButton(state)

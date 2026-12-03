@@ -30,6 +30,10 @@ import app.noctorium.ui.NoctoriumApp
 import app.noctorium.ui.TrackAnnouncer
 import app.noctorium.ui.DesktopHooks
 import app.noctorium.ui.NoctoriumLook
+import app.noctorium.ui.MINI_PLAYER_HEIGHT
+import app.noctorium.ui.MINI_PLAYER_WIDTH
+import app.noctorium.ui.MiniPlayer
+import app.noctorium.ui.MiniPlayerState
 import app.noctorium.ui.QuickExit
 import app.noctorium.ui.FramelessTitleBar
 import app.noctorium.settings.seeThrough
@@ -137,6 +141,7 @@ fun main(args: Array<String>) {
             }
         }
         val open: () -> Unit = {
+            MiniPlayerState.open = false
             visible = true
             windowState.isMinimized = false
             raises++
@@ -146,6 +151,7 @@ fun main(args: Array<String>) {
             if (trayAvailable) {
                 DesktopTray(
                     open = open,
+                    mini = { MiniPlayerState.open = true },
                     playPause = appState::togglePlayback,
                     next = appState::next,
                     previous = appState::previous,
@@ -293,6 +299,34 @@ fun main(args: Array<String>) {
             }
             NoctoriumApp(appState, window, DesktopHooks(globalHotKeys.state, quickSearchAsked, toggleWindow, quit, titleBar))
         }
+        }
+
+        // The mini player, in place of the window: small, on top of everything else, where it was last left -- the
+        // bottom right of the screen the first time. The window comes back when it is put away.
+        LaunchedEffect(MiniPlayerState.open) { if (MiniPlayerState.open) visible = false }
+        if (MiniPlayerState.open) {
+            val screen = remember { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
+            val miniState = rememberWindowState(
+                position = WindowPosition(
+                    (desktop.miniPlayerX ?: (screen.x + screen.width - MINI_PLAYER_WIDTH.value.toInt() - 24)).dp,
+                    (desktop.miniPlayerY ?: (screen.y + screen.height - MINI_PLAYER_HEIGHT.value.toInt() - 24)).dp,
+                ),
+                width = MINI_PLAYER_WIDTH,
+                height = MINI_PLAYER_HEIGHT,
+            )
+            Window(
+                onCloseRequest = open,
+                state = miniState,
+                title = "Noctorium",
+                icon = BitmapPainter(AppIcon.image(64).toComposeImageBitmap()),
+                alwaysOnTop = true,
+            ) {
+                window.minimumSize = Dimension(300, 130)
+                DisposableEffect(window) {
+                    onDispose { appState.updateDesktop { copy(miniPlayerX = window.x, miniPlayerY = window.y) } }
+                }
+                NoctoriumLook(appState) { MiniPlayer(appState, expand = open) }
+            }
         }
 
         // The quick search's own window, for its global shortcut from another program: small, always on top,
