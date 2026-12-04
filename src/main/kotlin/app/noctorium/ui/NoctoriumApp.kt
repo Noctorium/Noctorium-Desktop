@@ -4189,6 +4189,8 @@ private fun QueueRow(track: Track, index: Int, playing: Boolean, state: AppState
     val isHovered by interaction.collectIsHoveredAsState()
     val hovered = isHovered ||
         state.settings.collectAsState().value.preferences.hoverControls == HoverControls.ALWAYS
+    // In a room, who added it: the room's queue is this one, in the same order.
+    val addedBy = state.together.collectAsState().value.addedBy(index)
     ListRow(
         onClick = { state.jumpToQueueItem(index) },
         color = when {
@@ -4221,7 +4223,7 @@ private fun QueueRow(track: Track, index: Int, playing: Boolean, state: AppState
                     color = if (playing) MaterialTheme.colorScheme.primary else ink(.92f),
                 )
                 Text(
-                    track.artistLine,
+                    listOfNotNull(track.artistLine, addedBy).joinToString(" · "),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = ink(.5f),

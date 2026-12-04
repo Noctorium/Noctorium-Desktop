@@ -322,6 +322,24 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
             )
             Spacer(Modifier.height(14.dp))
             HomePlaySetting(preferences, state)
+            Spacer(Modifier.height(14.dp))
+            // What the setup asked: the taste Home and the mixes are made from, weekly discovery, and the setup again.
+            SettingAnchor("Your taste") {
+                val taste = preferences.taste
+                Text("Your taste", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(
+                    if (taste.isEmpty) "Nothing chosen yet." else (taste.artists + taste.moods.map { it.label }).joinToString(", "),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            ToggleRow(
+                "Discover weekly",
+                "A playlist of songs you haven't heard, from radios of the artists you play most, made again every Monday.",
+                preferences.discoverWeekly,
+            ) { on -> state.setDiscoverWeekly(on) }
+            androidx.compose.material3.TextButton(state::redoSetup) { Text("Redo first-time setup") }
         }
 
         SettingsPanelCard {

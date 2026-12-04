@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Radio
@@ -31,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -241,6 +243,13 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
         text = { Text("Copy link") },
         leadingIcon = { Icon(Icons.Default.Link, null) },
         onClick = { state.copyTrackLink(track); close() },
+    )
+    val scope = rememberCoroutineScope()
+    DropdownMenuItem(
+        text = { Text("Share card") },
+        leadingIcon = { Icon(Icons.Default.Image, null) },
+        trailingIcon = { Text("PNG", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) },
+        onClick = { shareCard(state, track, scope); close() },
     )
     DropdownMenuItem(
         text = { Text("Add to playlist") },

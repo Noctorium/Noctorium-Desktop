@@ -344,6 +344,11 @@ internal object SettingsIndex {
                 "Skip songs played lately", "Autoplay leaves out what you played recently, so the same few do not keep coming round.",
                 "no repeats", "avoid repeats", "recently played",
             )
+            setting(
+                "Your taste", "The artists and moods you chose, which Home and your first mix are made from; and the first-time setup again.",
+                "taste", "favourite artists", "moods", "first-time setup", "redo setup", "onboarding", "welcome",
+            )
+            setting("Discover weekly", "A playlist of about 30 songs you have not heard, made again each Monday.", "discover", "weekly", "new music", "discovery")
             setting("The queue", "What happens to the queue between launches.", "queue", "up next", "playlist")
             setting(
                 "Keep the queue between launches", "Opens with the queue as you left it, and picks the song up where it was.",

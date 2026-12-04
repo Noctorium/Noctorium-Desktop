@@ -130,5 +130,22 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
             Spacer(Modifier.width(10.dp))
             Text("Everyone can play, pause and skip", fontSize = 13.sp)
         }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(together.view?.room?.party == true, state::setRoomParty)
+            Spacer(Modifier.width(10.dp))
+            Text("Party: guests add songs from their phone's browser, no app or account", fontSize = 13.sp)
+        }
+    }
+    together.partyLink?.let { link ->
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QrCode(link, Modifier.size(150.dp))
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Scan to add songs", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(link.substringAfter("://"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

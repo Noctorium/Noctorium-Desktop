@@ -26,17 +26,15 @@ class FirstTimeSetupRenderCheck {
             state.setTheme(ThemePreset.NOCTORIUM_NIGHT)
             tour.settings { it.copy(preferences = it.preferences.copy(setupDone = false)) }
             SetupStep.entries.forEach { step ->
-                setupStartsAt = step
+                state.setSetupStep(step, quick = false)
                 tour.open(1100, 760)
                 tour.capture("setup-${step.ordinal + 1}-${step.name.lowercase()}", frames = 12)
             }
-            setupStartsAt = SetupStep.WELCOME
             state.finishSetup()
             assertTrue(state.settings.value.preferences.setupDone)
             tour.fill()
             tour.capture("after-setup", frames = 12)
         } finally {
-            setupStartsAt = SetupStep.WELCOME
             if (!wasDone) tour.settings { it.copy(preferences = it.preferences.copy(setupDone = false)) }
             tour.close()
             state.close()
