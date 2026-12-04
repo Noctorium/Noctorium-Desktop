@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -65,6 +66,7 @@ internal fun SearchKind.icon() = when (this) {
     SearchKind.ARTISTS -> Icons.Default.Person
     SearchKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
     SearchKind.MUSIC -> Icons.Default.MusicNote
+    SearchKind.LYRICS -> Icons.Default.Lyrics
 }
 
 /** What each kind of search finds, under its name in the menu. */
@@ -73,6 +75,7 @@ internal fun SearchKind.about(): String = when (this) {
     SearchKind.RADIO -> "Live stations from every country"
     SearchKind.ARTISTS -> "Artists, each opening their page on their service"
     SearchKind.PLAYLISTS -> "Playlists from YouTube Music, SoundCloud and the rest"
+    SearchKind.LYRICS -> "Songs from a line of their words, by YouTube Music"
 }
 
 /**

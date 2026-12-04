@@ -50,5 +50,5 @@ fun desktopAppState(): AppState {
         likeClient = SoundCloudLikeClient(soundCloudBrowser),
         playlistClient = SoundCloudPlaylistClient(soundCloudBrowser),
         updateInstaller = DesktopUpdateInstaller(),
-    )
+    ).also { it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) } }
 }

@@ -2082,10 +2082,13 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
     Column(Modifier.fillMaxSize().padding(32.dp)) {
         // Music or Radio sits beside the heading, above the box: it says what this page searches, and the box
         // itself stays nothing but a box to type in.
-        Row(verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().widthIn(max = 860.dp), verticalAlignment = Alignment.Bottom) {
             ScreenTitle("Search", 32.sp)
             Spacer(Modifier.width(14.dp))
             SearchKindPicker(ui.searchKind, state::setSearchKind, Modifier.padding(bottom = 7.dp))
+            Spacer(Modifier.weight(1f))
+            // Song Find in the corner: which song is playing near this computer, then play it here.
+            SongFindButton(state, Modifier.padding(bottom = 2.dp))
         }
         Spacer(Modifier.height(18.dp))
         val radio = ui.searchKind == SearchKind.RADIO
@@ -2100,6 +2103,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
                     if (radio) "A station, a city or a kind of music: “jazz”, “BBC”, “Tokyo”"
                     else if (ui.searchKind == SearchKind.ARTISTS) "An artist's name, on every service or with !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one"
                     else if (ui.searchKind == SearchKind.PLAYLISTS) "A playlist's name or a mood: “lofi”, “gym”, “90s hits”, or !ytm, !sc for one service"
+                    else if (ui.searchKind == SearchKind.LYRICS) "A line of the song you remember: “waiting in a car, waiting for a ride in the dark”"
                     else "Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one service",
                 )
             },
@@ -2110,9 +2114,14 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
                 .onPreviewKeyEvent { it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter) && state.openSearchLink(ui.searchQuery) },
         )
         Spacer(Modifier.height(12.dp))
-        if (radio) RadioCountryPicker(ui, state::setRadioCountry) else SearchModePicker(ui.activeSearchMode, state::setSearchMode)
+        if (radio) RadioCountryPicker(ui, state::setRadioCountry) else if (ui.searchKind != SearchKind.LYRICS) SearchModePicker(ui.activeSearchMode, state::setSearchMode)
         Spacer(Modifier.height(18.dp))
         val settings by state.settings.collectAsState()
+        // A TikTok link is not searched: its song is found and put in "From TikTok", said here as it goes.
+        if (app.noctorium.social.TikTok.findLink(ui.searchQuery) != null) {
+            TikTokCard(state, ui.searchQuery)
+            return@Column
+        }
         if (radio) {
             val playback by state.playback.collectAsState()
             RadioResults(ui, state, playback.track)
@@ -3171,6 +3180,8 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
         mutableStateOf(if (look.layout == NowPlayingLayout.SING_ALONG) NowPlayingTab.LYRICS else look.openOn)
     }
     var arranging by remember { mutableStateOf(false) }
+    // The visualiser button's view closes with this screen, and stops the measuring it asked for.
+    DisposableEffect(Unit) { onDispose { state.setVisualiserOpen(false) } }
     // Choosing the sing-along layout brings the lyrics forward, which is what it is for.
     LaunchedEffect(look.layout) {
         if (look.layout == NowPlayingLayout.SING_ALONG) selectedTab = NowPlayingTab.LYRICS
@@ -3321,7 +3332,12 @@ private fun NowPlayingHero(
     val seekBar: @Composable (Modifier) -> Unit = {
         PlaybackProgressBar(playback, state::seekTo, it, preferences.progressBarStyle, preferences.timeDisplay)
     }
-    val cover: @Composable (Dp) -> Unit = { size -> NowPlayingCover(track, playback.isPlaying, look.cover, size) }
+    val soundOpen by state.visualiserShown.collectAsState()
+    // The visualiser button puts the sound where the cover was, in the style chosen in Settings or Bars where that is off.
+    val cover: @Composable (Dp) -> Unit = { size ->
+        if (soundOpen) AudioVisualiser(preferences.visualiser.orBars(), state, Modifier.size(size))
+        else NowPlayingCover(track, playback.isPlaying, look.cover, size)
+    }
     val follow: @Composable (Modifier) -> Unit = { if (look.followButton) FollowArtistChip(track, state, it) }
     val footer: @Composable () -> Unit = { HeroFooter(track, playback, state, look, arrange) }
 
@@ -3510,6 +3526,10 @@ internal fun HeroFooter(track: Track, playback: PlaybackState, state: AppState, 
         DownloadButton(track, state, size = 34.dp)
         IconButton({ state.copyTrackLink(track) }, Modifier.size(34.dp)) {
             Icon(Icons.Default.Link, "Copy link", Modifier.size(17.dp), tint = ink(.6f))
+        }
+        val soundOpen by state.visualiserShown.collectAsState()
+        IconButton({ state.setVisualiserOpen(!soundOpen) }, Modifier.size(34.dp)) {
+            Icon(Icons.Default.GraphicEq, "Visualiser", Modifier.size(18.dp), tint = if (soundOpen) MaterialTheme.colorScheme.primary else ink(.6f))
         }
         Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text(
