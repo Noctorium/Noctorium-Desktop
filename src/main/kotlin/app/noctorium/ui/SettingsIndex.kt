@@ -192,7 +192,12 @@ internal object SettingsIndex {
             setting("Background picture", "Your own picture behind the pages, with blur and darkness.", "wallpaper", "image", "photo", "custom background")
             setting("Picture blur", "How blurred the background picture is.", "blur", onlyWhen = "with a background picture")
             setting("Picture darkness", "How much of the page's colour lies over the background picture.", "dim", "brightness", onlyWhen = "with a background picture")
-        }
+            setting("Moving background", "Aurora, drift, rain, snow or stars, moving slowly behind the pages.", "animated background", "live wallpaper", "particles", "aurora", "snow", "rain", "stars")
+            setting("Move with the beat", "The moving background swells a little with the music.", "beat", "pulse", onlyWhen = "with a moving background")
+            setting("Seasons", "Themes that come with the time of year.", "holiday", "christmas", "halloween", "winter", "summer", anchor = "Seasons")
+            setting("Seasonal themes", "Snow in winter, orange and purple at Halloween; your own theme comes back after.", "seasonal", "festive")
+            setting("Button sounds", "Soft, retro or typewriter sounds for the buttons.", "ui sounds", "click sounds", "sound effects", "beeps")
+            setting("A sound at start-up", "A short sound as Noctorium opens.", "startup sound", "boot sound", onlyWhen = "with button sounds on")        }
         page(SettingsPage.TEXT) {
             setting("Text", "How big everything is written, and in what typeface.", "type", "writing", "font")
             setting(
@@ -202,6 +207,7 @@ internal object SettingsIndex {
             setting("Typeface", "The typeface everything is written in.", "font", "font family", "serif", "monospace", "typography")
         }
         page(SettingsPage.PLAYER_BAR) {
+            setting("Mini player", "The mini player's skin: standard, cassette, turntable, pill or square.", "mini player skin", "cassette", "turntable", "small player")
             setting("Player bar", "The bar with the controls on it: its layout, where it sits and its buttons.", "controls", "now playing bar", "toolbar", "bottom bar")
             setting(
                 "Player bar layout", "Inline, Stacked, Centred, Slim, Spotlight, Floating, the Island, Display, Taskbar, Toolbar, Toolbar 2 and more.",
@@ -314,7 +320,11 @@ internal object SettingsIndex {
                 "Playlists in the sidebar", "Your library's playlists under the sidebar's pages, scrolling on their own.",
                 "sidebar playlists", "playlists", "rail", "spotify sidebar",
             )
-        }
+            setting("Density", "Compact, comfortable or spacious: how close together rows and cards sit.", "compact", "spacing", "padding", "dense", "spacious")
+            setting("Covers in the queue", "Each song in the queue with its cover, or a plain list.", "queue artwork", "queue thumbnails")
+            setting("Sidebar order", "The sidebar's pages in your own order.", "reorder sidebar", "sidebar position", "move pages")
+            setting("Icons only", "A narrow sidebar of icons, with no names.", "narrow sidebar", "collapse sidebar", "compact sidebar")
+            setting("On the right", "The sidebar down the right of the window.", "sidebar right", "right side")        }
 
         page(SettingsPage.SOUND) {
             setting(

@@ -1,5 +1,11 @@
 package app.noctorium.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.onPointerEvent
+import app.noctorium.settings.MiniPlayerSkin
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -792,6 +798,8 @@ internal fun MiniPlayer(state: AppState, expand: () -> Unit) {
     val queue by state.shownQueue.collectAsState()
     val playback by state.shownPlayback.collectAsState()
     val current = queue.current
+    val skin = state.settings.collectAsState().value.preferences.miniPlayerSkin
+    if (skin != MiniPlayerSkin.STANDARD) return SkinnedMiniPlayer(skin, queue, playback, state, expand)
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -817,6 +825,126 @@ internal fun MiniPlayer(state: AppState, expand: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * The mini player in a [skin] other than the standard one. Each has the same song and buttons, drawn otherwise:
+ * a tape whose reels turn while it plays, the cover as a spinning record, one slim pill, or the cover filling a
+ * square with the buttons over it when the pointer is.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun SkinnedMiniPlayer(skin: MiniPlayerSkin, queue: QueueState, playback: PlaybackState, state: AppState, expand: () -> Unit) {
+    val current = queue.current
+    val playing = playback.status == PlaybackStatus.PLAYING
+    val expandButton: @Composable () -> Unit = {
+        IconButton(expand, Modifier.size(30.dp)) { Icon(Icons.Default.OpenInFull, "Back to the whole window", Modifier.size(16.dp)) }
+    }
+    val transport: @Composable () -> Unit = { Transport(queue, playback, state, playSize = 34.dp, shown = emptySet(), buttonSize = 28.dp) }
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        when (skin) {
+            MiniPlayerSkin.PILL -> Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.fillMaxWidth().clip(CircleShape).background(ink(.06f)).padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BarCover(current, 34.dp, 17.dp, state)
+                    Spacer(Modifier.width(10.dp))
+                    SlimLine(current, playback, state, Modifier.weight(1f))
+                    transport()
+                    expandButton()
+                }
+            }
+            MiniPlayerSkin.SQUARE -> {
+                var over by remember { mutableStateOf(false) }
+                Box(
+                    Modifier.fillMaxSize()
+                        .onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Enter) { over = true }
+                        .onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Exit) { over = false },
+                ) {
+                    if (current != null) RemoteArtwork(current.artworkUrl, current.provider, Modifier.fillMaxSize())
+                    if (over || current == null) {
+                        Column(
+                            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).padding(10.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CompositionLocalProvider(LocalContentColor provides Color.White) { BarTitle(current, playback, Modifier.weight(1f), state, titleSize = 13.sp, detailSize = 11.sp) }
+                                expandButton()
+                            }
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { transport() }
+                        }
+                    }
+                }
+            }
+            MiniPlayerSkin.TURNTABLE -> Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val turn by rememberSpin(playing, 200f)
+                Box(Modifier.fillMaxHeight().aspectRatio(1f).clip(CircleShape).background(Color(0xFF141416)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize(.62f).graphicsLayer { rotationZ = turn }.clip(CircleShape)) {
+                        if (current != null) RemoteArtwork(current.artworkUrl, current.provider, Modifier.fillMaxSize())
+                    }
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFC9CBD0)))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BarTitle(current, playback, Modifier.weight(1f), state, titleSize = 14.sp, detailSize = 12.sp)
+                        expandButton()
+                    }
+                    Hairline(playback, state::seekTo)
+                    transport()
+                }
+            }
+            MiniPlayerSkin.CASSETTE -> Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                val turn by rememberSpin(playing, 120f)
+                val accent = MaterialTheme.colorScheme.primary
+                val body = ink(.08f)
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRoundRect(body, cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f))
+                        // The label, and the window the reels show through.
+                        drawRoundRect(accent.copy(alpha = .22f), Offset(size.width * .06f, size.height * .1f), Size(size.width * .88f, size.height * .3f), androidx.compose.ui.geometry.CornerRadius(6f))
+                        val window = Size(size.width * .5f, size.height * .38f)
+                        val windowAt = Offset((size.width - window.width) / 2, size.height * .5f)
+                        drawRoundRect(Color.Black.copy(alpha = .35f), windowAt, window, androidx.compose.ui.geometry.CornerRadius(window.height / 2))
+                        val radius = window.height * .38f
+                        for (x in listOf(windowAt.x + window.height / 2, windowAt.x + window.width - window.height / 2)) {
+                            val centre = Offset(x, windowAt.y + window.height / 2)
+                            drawCircle(Color.White.copy(alpha = .85f), radius, centre)
+                            drawCircle(Color.Black.copy(alpha = .6f), radius * .35f, centre)
+                            rotate(turn, centre) {
+                                for (spoke in 0 until 6) rotate(spoke * 60f, centre) {
+                                    drawLine(Color.Black.copy(alpha = .55f), centre, centre + Offset(0f, -radius * .8f), 2f)
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SlimLine(current, playback, state, Modifier.weight(1f))
+                        expandButton()
+                    }
+                }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { transport() }
+            }
+            MiniPlayerSkin.STANDARD -> Unit
+        }
+    }
+}
+
+/** An angle that turns at [degreesPerSecond] while [moving], and stays where it stopped otherwise; still with motion off. */
+@Composable
+private fun rememberSpin(moving: Boolean, degreesPerSecond: Float): androidx.compose.runtime.State<Float> {
+    val angle = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val motion = LocalMotion.current
+    LaunchedEffect(moving, motion) {
+        if (!moving || !motion) return@LaunchedEffect
+        var last = androidx.compose.runtime.withFrameMillis { it }
+        while (true) androidx.compose.runtime.withFrameMillis { now ->
+            angle.floatValue = (angle.floatValue + (now - last) / 1000f * degreesPerSecond) % 360f
+            last = now
+        }
+    }
+    return angle
 }
 
 /** The cover, or a note where there is none yet. Clicking it opens the now playing screen. */

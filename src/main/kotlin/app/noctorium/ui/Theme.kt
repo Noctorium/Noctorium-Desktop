@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.noctorium.settings.FontChoice
 import app.noctorium.settings.ThemeColours
@@ -203,7 +204,16 @@ fun FontChoice.fontFamily(): FontFamily? = when (this) {
     FontChoice.DEFAULT -> null
     FontChoice.SERIF -> FontFamily.Serif
     FontChoice.MONO -> FontFamily.Monospace
+    else -> builtInFamilies.getOrPut(this) {
+        // The built-in ones come with Noctorium, in core's resources; a face with no bold is drawn bolder by Skia.
+        FontFamily(listOfNotNull(
+            regularFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Normal) },
+            boldFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Bold) },
+        ))
+    }
 }
+
+private val builtInFamilies = java.util.concurrent.ConcurrentHashMap<FontChoice, FontFamily>()
 
 /**
  * Material's type scale, set in the chosen typeface.

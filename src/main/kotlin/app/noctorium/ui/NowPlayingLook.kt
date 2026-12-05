@@ -404,8 +404,15 @@ private fun DrawScope.drawTonearm(degrees: Float) {
  * that writing in the theme's own colours still reads on top of it. Plain draws nothing, and the page shows.
  */
 @Composable
-internal fun NowPlayingBackground(track: Track, backdrop: NowPlayingBackdrop) {
+internal fun NowPlayingBackground(
+    track: Track,
+    backdrop: NowPlayingBackdrop,
+    /** For the moving ones that listen to the music; see [MovingNowPlayingBackdrop]. */
+    state: app.noctorium.core.AppState? = null,
+    visualiser: app.noctorium.settings.VisualiserStyle = app.noctorium.settings.VisualiserStyle.BARS,
+) {
     val background = MaterialTheme.colorScheme.background
+    if (backdrop.moving) return MovingNowPlayingBackdrop(track, backdrop, state, visualiser)
     when (backdrop) {
         // Under a Windows skin, the desktop the windows stand on.
         NowPlayingBackdrop.PLAIN -> if (skinned()) SkinDesktop()
@@ -445,6 +452,7 @@ internal fun NowPlayingBackground(track: Track, backdrop: NowPlayingBackdrop) {
                 ),
             )
         }
+        else -> Unit
     }
 }
 

@@ -352,6 +352,8 @@ fun NoctoriumApp(
         }
         onDispose { grab?.close() }
     }
+    // The buttons' sounds, for a real window only: a picture drawn off screen makes none.
+    if (window != null) UiSoundsEffect(appState)
 
     val density = LocalDensity.current
     val drawnTheme = when (glazing) {
@@ -369,8 +371,11 @@ fun NoctoriumApp(
       // so a machine set to large text and Noctorium set to large text get both.
       CompositionLocalProvider(
           LocalTyping provides typing,
-          LocalDensity provides Density(density.density, density.fontScale * preferences.textSize.scale),
+          // A typeface drawn bigger or smaller than most (the pixel ones) is evened out here too.
+          LocalDensity provides Density(density.density, density.fontScale * preferences.textSize.scale * preferences.font.scale),
           LocalMotion provides preferences.animations,
+          LocalDensityLook provides preferences.density,
+          LocalUiSound provides appState::sound,
           LocalIconSet provides preferences.iconSet.onDesktop(),
           LocalServiceBadgeStyle provides preferences.serviceBadgeStyle,
           LocalCoverColour provides artworkColour,
@@ -416,16 +421,20 @@ fun NoctoriumApp(
             desktop.titleBar?.invoke()
             // A Glow theme's light on the page, under everything on it: the sidebar and the player bar are drawn
             // in the page's colour over it and stay dark, the screens leave it showing between what they hold.
-            Row(Modifier.weight(1f).pageGlow()) {
+            // The moving background goes over the glow and the picture, under everything else; never under a Windows skin.
+            Row(Modifier.weight(1f).pageGlow().pageMotion(if (skin.isWindows) PageMotion.NONE else preferences.pageMotionNow(), preferences.motionWithBeat, appState)) {
                 // With the Settings button on Home, the sidebar leaves Settings out.
                 val settingsInRail = preferences.settingsButton == SettingsButton.TOOLBAR
-                if (skin.isWindows) {
-                    SkinRail(ui.destination, preferences.desktop.hiddenDestinations, settingsInRail, queue.current, appState::navigate)
-                } else {
-                    NavigationRail(ui.destination, preferences.desktop.hiddenDestinations, settingsInRail, appState::navigate) {
-                        if (preferences.desktop.sidebarPlaylists) SidebarPlaylists(appState, it)
+                val rail: @Composable () -> Unit = {
+                    if (skin.isWindows) {
+                        SkinRail(ui.destination, preferences.desktop.hiddenDestinations, settingsInRail, queue.current, appState::navigate)
+                    } else {
+                        NavigationRail(ui.destination, preferences.desktop.hiddenDestinations, settingsInRail, appState::navigate, preferences.sidebar) {
+                            if (preferences.desktop.sidebarPlaylists) SidebarPlaylists(appState, it)
+                        }
                     }
                 }
+                if (!preferences.sidebar.onRight) rail()
                 Column(Modifier.weight(1f)) {
                     PlaybackToolsBanner { openSettingsPage(appState, SettingsPage.PLAYBACK_TOOLS) }
                     val playerAtTop = preferences.playerBarPosition == PlayerBarPosition.TOP
@@ -466,6 +475,7 @@ fun NoctoriumApp(
                         if (!playerAtTop) bar()
                     }
                 }
+                if (preferences.sidebar.onRight) rail()
             }
           }
         }
@@ -575,10 +585,12 @@ private fun NavigationRail(
     hidden: Set<Destination>,
     settings: Boolean,
     navigate: (Destination) -> Unit,
+    /** The listener's order, and whether it is icons alone. Hiding is [hidden]'s, as it was before there was an order. */
+    look: SidebarLook = SidebarLook(),
     /** What fills the room between the pages and Settings -- the playlists, when asked for -- told whether it is compact. */
     middle: @Composable ColumnScope.(Boolean) -> Unit = {},
 ) = BoxWithConstraints(
-    Modifier.width(RAIL_WIDTH).fillMaxHeight(),
+    Modifier.width(if (look.iconsOnly) RAIL_ICONS_WIDTH else RAIL_WIDTH).fillMaxHeight(),
 ) {
     // A window near its shortest keeps every item, Settings at the foot included, by spacing them a little closer.
     val compact = maxHeight < RAIL_ROOMY_FROM
@@ -586,14 +598,16 @@ private fun NavigationRail(
     @Composable
     fun item(destination: Destination) {
         if (sidebarShows(destination, hidden)) {
-            NavItem(destination.sidebarLabel(), destination.sidebarIcon(), selected == destination, compact) { navigate(destination) }
+            NavItem(destination.sidebarLabel(), destination.sidebarIcon(), selected == destination, compact, look.iconsOnly) { navigate(destination) }
         }
     }
     // The rows as tall as their writing, there: a row is otherwise never less than the forty-eight points a finger wants.
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (compact) 0.dp else LocalMinimumInteractiveComponentSize.current) { Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 18.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = if (look.iconsOnly) 10.dp else 16.dp, vertical = 18.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (look.iconsOnly) {
+            Image(painterResource("noctorium-mark.png"), "Noctorium", Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).align(Alignment.CenterHorizontally), contentScale = ContentScale.Crop)
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
             // The same artwork the window, the taskbar and the phone's launcher show, so the mark beside
             // the name and the mark in the title bar are recognisably one thing.
             Image(
@@ -615,29 +629,34 @@ private fun NavigationRail(
             )
         }
         Spacer(Modifier.height(if (compact) 14.dp else 26.dp))
-        item(Destination.HOME)
-        item(Destination.SEARCH)
-        item(Destination.LINK)
-        item(Destination.LIBRARY)
-        item(Destination.DOWNLOADS)
-        // Now Playing and Queue were reachable only by clicking the player bar; they are destinations, so they
-        // belong in the rail alongside everything else, and Connect -- where the music is playing -- beside them.
-        // Their heading goes when all of them have.
-        if (PLAYING_DESTINATIONS.any { sidebarShows(it, hidden) }) {
-            Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
-            Text(
-                "PLAYING",
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
-            )
-            item(Destination.NOW_PLAYING)
-            item(Destination.QUEUE)
-            item(Destination.CONNECT)
+        // In the listener's own order, one list with no headings, once they have put it in one.
+        if (look.order.isNotEmpty() || look.iconsOnly) {
+            look.ordered().forEach { item(Destination.valueOf(it.name)) }
+        } else {
+            item(Destination.HOME)
+            item(Destination.SEARCH)
+            item(Destination.LINK)
+            item(Destination.LIBRARY)
+            item(Destination.DOWNLOADS)
+            // Now Playing and Queue were reachable only by clicking the player bar; they are destinations, so they
+            // belong in the rail alongside everything else, and Connect -- where the music is playing -- beside them.
+            // Their heading goes when all of them have.
+            if (PLAYING_DESTINATIONS.any { sidebarShows(it, hidden) }) {
+                Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
+                Text(
+                    "PLAYING",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+                )
+                item(Destination.NOW_PLAYING)
+                item(Destination.QUEUE)
+                item(Destination.CONNECT)
+            }
         }
         // All the room between the pages and Settings is the middle's: a spacer beside it took half.
-        Column(Modifier.weight(1f).fillMaxWidth()) { middle(compact) }
+        Column(Modifier.weight(1f).fillMaxWidth()) { if (!look.iconsOnly) middle(compact) }
         if (settings) item(Destination.SETTINGS)
     } }
 }
@@ -703,12 +722,13 @@ private fun SidebarPlaylist(title: String, compact: Boolean, open: () -> Unit) {
  * at the largest text size too.
  */
 private val RAIL_WIDTH = 196.dp
+private val RAIL_ICONS_WIDTH = 72.dp
 
 /** How tall the window has to be for the sidebar's items at their ordinary spacing, Connect among them. */
 private val RAIL_ROOMY_FROM = 640.dp
 
 @Composable
-private fun NavItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, compact: Boolean, action: () -> Unit) {
+private fun NavItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, compact: Boolean, iconOnly: Boolean = false, action: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = action,
@@ -716,10 +736,16 @@ private fun NavItem(label: String, icon: androidx.compose.ui.graphics.vector.Ima
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = if (compact) 7.dp else 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = if (compact) 7.dp else 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.Start,
+        ) {
             Icon(icon, label, tint = color)
-            Spacer(Modifier.width(12.dp))
-            Text(label, color = color, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!iconOnly) {
+                Spacer(Modifier.width(12.dp))
+                Text(label, color = color, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -974,9 +1000,9 @@ private fun TrackRowSection(title: String, subtitle: String?, tracks: List<Track
             return@Column
         }
         val tiles = preferences.homeLayout == HomeLayout.TILES
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (tiles) 22.dp else 16.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(preferences.density.space(if (tiles) 22 else 16).dp)) {
             items(tracks, key = { it.queueKey }) { track ->
-                TrackCard(track, tracks, state, showBadge = mixedProviders, width = if (tiles) TILE_WIDTH else preferences.cardSize.widthDp.dp)
+                TrackCard(track, tracks, state, showBadge = mixedProviders, width = if (tiles) TILE_WIDTH else preferences.density.cover(preferences.cardSize.widthDp).dp)
             }
         }
     }
@@ -997,7 +1023,7 @@ private fun PlaylistRowSection(
     state: AppState,
 ) {
     val preferences = state.settings.collectAsState().value.preferences
-    val cardWidth = if (preferences.homeLayout == HomeLayout.TILES) TILE_WIDTH else preferences.cardSize.widthDp.dp
+    val cardWidth = if (preferences.homeLayout == HomeLayout.TILES) TILE_WIDTH else preferences.density.cover(preferences.cardSize.widthDp).dp
     Column(Modifier.padding(vertical = 14.dp)) {
         SectionTitle(title, 21.sp)
         subtitle?.takeIf { it.isNotBlank() }?.let {
@@ -1106,7 +1132,7 @@ private fun TrackCard(
     sourceQueue: List<Track>,
     state: AppState,
     showBadge: Boolean = false,
-    width: Dp = state.settings.collectAsState().value.preferences.cardSize.widthDp.dp,
+    width: Dp = state.settings.collectAsState().value.preferences.let { it.density.cover(it.cardSize.widthDp) }.dp,
 ) {
     val preferences = state.settings.collectAsState().value.preferences
     if (skinned()) {
@@ -2254,7 +2280,7 @@ private fun PlaylistResultsGrid(found: List<Playlist>, state: AppState) {
         Text("No playlists by that name.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    val cardWidth = state.settings.collectAsState().value.preferences.cardSize.widthDp.dp
+    val cardWidth = state.settings.collectAsState().value.preferences.let { it.density.cover(it.cardSize.widthDp) }.dp
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(cardWidth + 16.dp),
@@ -2493,8 +2519,9 @@ private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fr
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .36f).solidOnGlow(),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(48.dp).clip(skinShape(RoundedCornerShape(9.dp))))
+        val density = LocalDensityLook.current
+        Row(Modifier.fillMaxWidth().padding(density.space(8).dp), verticalAlignment = Alignment.CenterVertically) {
+            RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(density.row(48).dp).clip(skinShape(RoundedCornerShape(9.dp))))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(track.title, fontWeight = FontWeight.SemiBold)
@@ -3194,7 +3221,7 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
 
     Box(Modifier.fillMaxSize()) {
         // The backdrop takes its colour from the cover, so the room changes with the record.
-        NowPlayingBackground(current, preferences.nowPlayingBackdrop)
+        NowPlayingBackground(current, preferences.nowPlayingBackdrop, state, preferences.visualiser)
         // The backdrop runs on under a bar that floats; what is on it stops short, or the controls at its foot
         // would be under the bar with no way to reach them, since this screen does not scroll. A cover that runs to
         // the screen's edges runs on under it too, and its layout keeps its own controls clear.
@@ -4203,16 +4230,19 @@ private fun QueueRow(track: Track, index: Int, playing: Boolean, state: AppState
         interactionSource = interaction,
         modifier = Modifier.hoverable(interaction),
     ) {
-        Row(Modifier.fillMaxWidth().padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(skinShape(RoundedCornerShape(8.dp))), contentAlignment = Alignment.Center) {
-                RemoteArtwork(track.artworkUrl, track.provider, Modifier.fillMaxSize())
+        val density = LocalDensityLook.current
+        val covers = state.settings.collectAsState().value.preferences.queueCovers
+        Row(Modifier.fillMaxWidth().padding(density.space(7).dp), verticalAlignment = Alignment.CenterVertically) {
+            // With covers off, only the playing song keeps its mark, in a box as wide as the cover was.
+            if (covers || playing) Box(Modifier.size(density.row(42).dp).clip(skinShape(RoundedCornerShape(8.dp))), contentAlignment = Alignment.Center) {
+                if (covers) RemoteArtwork(track.artworkUrl, track.provider, Modifier.fillMaxSize())
                 if (playing) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (covers) .45f else 0f)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.GraphicEq, "Playing", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-            Spacer(Modifier.width(11.dp))
+            if (covers || playing) Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     track.title,
@@ -4350,7 +4380,7 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
         if (queue.tracks.isEmpty()) {
             EmptyScreen("Your queue is empty", "Play a section or add tracks from the ⋮ menu.")
         } else {
-            LazyColumn(Modifier.classicScrollbar(list), state = list, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = chromePadding(bottom = 20.dp)) {
+            LazyColumn(Modifier.classicScrollbar(list), state = list, verticalArrangement = Arrangement.spacedBy(settings.preferences.density.space(6).dp), contentPadding = chromePadding(bottom = 20.dp)) {
                 itemsIndexed(queue.tracks, key = { index, track -> "${track.queueKey}:$index" }) { index, track ->
                     QueueTrackRow(track, index, queue, state)
                 }
@@ -4376,12 +4406,15 @@ private fun QueueTrackRow(track: Track, index: Int, queue: QueueState, state: Ap
         shape = RoundedCornerShape(12.dp),
         selected = playing,
     ) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val density = LocalDensityLook.current
+        Row(Modifier.fillMaxWidth().padding(density.space(8).dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
                 if (playing) Icon(Icons.Default.GraphicEq, "Playing", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 else Text((index + 1).toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
-            RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(48.dp).clip(skinShape(RoundedCornerShape(9.dp))))
+            if (state.settings.collectAsState().value.preferences.queueCovers) {
+                RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(density.row(48).dp).clip(skinShape(RoundedCornerShape(9.dp))))
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal)
@@ -4809,6 +4842,8 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
 
         VolumeLookCard(preferences, state)
 
+        SettingsPanelCard { MiniPlayerSkinRow(preferences, state) }
+
         ButtonsCard(preferences, state)
     }
 }
@@ -4872,6 +4907,12 @@ internal fun ThemeSettingsPanel(preferences: NoctoriumPreferences, state: AppSta
 
         PagePictureCard(preferences, state)
 
+        MovingBackgroundCard(preferences, state)
+
+        SeasonsCard(preferences, state)
+
+        UiSoundsCard(preferences, state)
+
         IconSetCard(preferences, state)
     }
 }
@@ -4890,6 +4931,8 @@ internal fun BrowsingSettingsPanel(preferences: NoctoriumPreferences, state: App
     SettingsPageColumn {
         HomeLayoutCard(preferences, state)
         BrowsingSettingsCard(preferences, state)
+        DensityCard(preferences, state)
+        SidebarOrderCard(preferences, state)
     }
 }
 
@@ -5336,6 +5379,7 @@ internal fun <T> ChoiceRow(
         OptionButtons(label, options, selected, name, enabled, choose)
         return@SettingAnchor
     }
+    val sound = LocalUiSound.current
     Column {
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
@@ -5348,7 +5392,7 @@ internal fun <T> ChoiceRow(
             options.forEach { option ->
                 val active = option == selected
                 Surface(
-                    onClick = { choose(option) },
+                    onClick = { sound(app.noctorium.sound.UiSound.CLICK); choose(option) },
                     enabled = enabled,
                     shape = RoundedCornerShape(20.dp),
                     color = if (active) MaterialTheme.colorScheme.primaryContainer else ink(.05f),
@@ -5386,7 +5430,8 @@ internal fun ToggleRow(title: String, description: String, checked: Boolean, ena
         }
         // A gap, so a description long enough to wrap does not run right up against the switch.
         Spacer(Modifier.width(16.dp))
-        Switch(checked, change, enabled = enabled)
+        val sound = LocalUiSound.current
+        Switch(checked, { sound(app.noctorium.sound.UiSound.TOGGLE); change(it) }, enabled = enabled)
     }
 }
 
