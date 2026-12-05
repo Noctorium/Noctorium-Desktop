@@ -165,6 +165,10 @@ fun GlassPane(
             Modifier
                 .matchParentSize()
                 .layout { measurable, constraints ->
+                    // Asked only how big it would be -- a menu asks its items that, with no limit -- the view
+                    // behind the glass wants no room of its own; widening "no limit" by the margin overflows to
+                    // a negative size, which took the window down as the volume opened in Liquid glass.
+                    if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) return@layout layout(0, 0) {}
                     val margin = LENS_MARGIN.roundToPx()
                     val wide = measurable.measure(
                         Constraints.fixed(constraints.maxWidth + margin * 2, constraints.maxHeight + margin * 2),
