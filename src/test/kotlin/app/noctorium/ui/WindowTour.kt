@@ -179,11 +179,24 @@ internal class WindowTour(private val state: AppState, private val folder: File)
     fun playback(playback: PlaybackState) {
         val router = AppState::class.java.getDeclaredField("player").apply { isAccessible = true }.get(state)
         val local = router.javaClass.getDeclaredField("local").apply { isAccessible = true }.get(router)
-        listOf(local, router).forEach { engine ->
+        // The standard player behind the choice of players, whose state the choice passes on.
+        val standard = (local as? app.noctorium.playback.ChosenPlaybackEngine)
+            ?.let { ChosenField.get(it) } ?: local
+        listOf(standard, router).forEach { engine ->
             @Suppress("UNCHECKED_CAST")
             val flow = engine.javaClass.getDeclaredField("mutableState").apply { isAccessible = true }.get(engine) as MutableStateFlow<PlaybackState>
             flow.value = playback
         }
+        // Passed on by a coroutine; waited for, so what is drawn next is this.
+        (local as? app.noctorium.playback.ChosenPlaybackEngine)?.let { chosen ->
+            val until = System.currentTimeMillis() + 2_000
+            while (chosen.state.value != playback && System.currentTimeMillis() < until) Thread.sleep(5)
+        }
+    }
+
+    private object ChosenField {
+        private val field = app.noctorium.playback.ChosenPlaybackEngine::class.java.getDeclaredField("standard").apply { isAccessible = true }
+        fun get(chosen: Any): Any = field.get(chosen)
     }
 
     /**

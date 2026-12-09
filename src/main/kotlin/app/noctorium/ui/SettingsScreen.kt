@@ -343,6 +343,7 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         SettingsPage.PLAYBACK_QUEUE -> PlaybackQueueSettingsPanel(settings.preferences, state)
         SettingsPage.ENGINE -> SettingsPageColumn {
             EngineCard(settings.preferences, state)
+            PlayerCard(settings.preferences, state)
             SongCacheCard(settings.preferences, state)
         }
         SettingsPage.LYRICS -> LyricsSettingsPanel(settings.preferences, state)
@@ -586,6 +587,7 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         SettingsPage.ENGINE -> TileText(
             page.title,
             (if (preferences.noctoriumEngine) "Noctorium engine" else "Original engine") +
+                (if (preferences.noctoriumPlayer) " · Noctorium player" else "") +
                 " · song cache " + (if (preferences.songCache) "on" else "off"),
             preferences.noctoriumEngine,
         )

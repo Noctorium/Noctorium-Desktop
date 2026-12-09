@@ -5006,6 +5006,37 @@ internal fun EngineCard(preferences: NoctoriumPreferences, state: AppState) {
     }
 }
 
+/** Which player plays, the standard one (mpv) or Noctorium's own: on the Engine and song cache page, beside the engine. */
+@Composable
+internal fun PlayerCard(preferences: NoctoriumPreferences, state: AppState) {
+    val fallback by state.playerFallback.collectAsState()
+    SettingsPanelCard {
+        CardHeading(Icons.Default.PlayCircle, "Player")
+        Spacer(Modifier.height(4.dp))
+        SettingAnchor("Player") {
+            Column {
+                listOf(
+                    false to ("Standard player" to "mpv, as Noctorium has always used. The default."),
+                    true to ("Noctorium player" to "Noctorium's own, new and growing. Not yet: equaliser, volume booster, speed, crossfade, visualiser. A song it cannot play yet plays on the standard one."),
+                ).forEach { (ours, text) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { state.setNoctoriumPlayer(ours) }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        RadioButton(preferences.noctoriumPlayer == ours, { state.setNoctoriumPlayer(ours) })
+                        Column(Modifier.weight(1f).padding(top = 11.dp, bottom = 6.dp)) {
+                            Text(text.first, fontSize = 13.sp)
+                            Text(text.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Text("Changes from the next song.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                if (preferences.noctoriumPlayer) fallback?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+            }
+        }
+    }
+}
+
 /** Keeping songs as they play, how much room they have, and emptying it: on the Engine and song cache page. */
 @Composable
 internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {

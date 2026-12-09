@@ -378,6 +378,8 @@ internal object SettingsIndex {
         page(SettingsPage.ENGINE) {
             setting("Engine", "What finds songs and their audio: the original or the Noctorium engine.", "engine", "default engine", "new engine")
             setting("Noctorium engine", "Noctorium's own way of finding songs, or the original.", "engine", "yt-dlp", "faster", "extractor", anchor = "Engine")
+            setting("Player", "What plays the music: the standard player (mpv) or Noctorium's own.", "player", "mpv", "audio player", "playback")
+            setting("Noctorium player", "Noctorium's own player, new; the standard one stays the default.", "player", "own player", "new player", anchor = "Player")
             setting("Song cache", "Songs kept as they play, to play again at once and offline.", "cache", "offline", "keep songs", "storage", "empty cache", "clear cache")
             setting("Keep songs as they play", "Songs kept on this computer once loaded whole.", "cache", "offline", "keep songs")
             setting("At most","How much the song cache may keep before the songs played longest ago make room.", "cache size", "storage", "limit", "gigabytes")

@@ -40,7 +40,11 @@ fun desktopAppState(): AppState {
         downloads = downloads,
         // Handed the download library to consult, so a track kept on the disk plays from there and asks
         // the network for nothing.
-        playbackEngine = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()),
+        // The standard player, mpv, and Noctorium's own, built only if it is chosen.
+        playbackEngine = app.noctorium.playback.ChosenPlaybackEngine(
+            standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()),
+            buildOurs = { app.noctorium.playback.NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()) },
+        ),
         accountProbe = AccountProbe(),
         discordPresence = DiscordPresenceManager(),
         // What this machine calls itself, which is what shows up in the list on the phone. See computerName
