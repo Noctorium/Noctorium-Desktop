@@ -876,6 +876,15 @@ internal val ICON_VARIANTS: Map<String, IconVariants> = listOf(
         "user-plus",
     ),
     v(
+        "Filled.Group",
+        { Icons.Filled.Group },
+        { Icons.Outlined.Group },
+        { Icons.Rounded.Group },
+        { Icons.Sharp.Group },
+        { Icons.TwoTone.Group },
+        "users",
+    ),
+    v(
         "Filled.PhoneAndroid",
         { Icons.Filled.PhoneAndroid },
         { Icons.Outlined.PhoneAndroid },

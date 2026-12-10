@@ -168,6 +168,10 @@ internal object SettingsIndex {
                 "Surfaces", "Solid panels, or liquid glass with the page bending through it.",
                 "glass", "liquid glass", "blur", "transparency", "translucent", "acrylic", "frosted",
             )
+            setting(
+                "Material 3 Expressive", "Big rounded shapes and surfaces tinted by the accent, the way Material 3 draws them.",
+                "material 3", "material you", "md3", "m3", "expressive", "tonal", "android look",
+            )
             setting("Corners", "How round the corners of cards, buttons and covers are.", "rounded corners", "square", "roundness", "radius")
             setting(
                 "Icons", "How every button, menu and page draws its icons: Standard, Outlined, Rounded, Sharp, Two-tone or Line.",
@@ -246,8 +250,13 @@ internal object SettingsIndex {
             setting("Like icon", "A heart, a star or a thumb.", "heart", "star", "thumb", "favourite", "favorite")
             setting("Button shape", "Round, square or plain buttons.", "round", "square", "flat")
             setting("Button order", "Which of the tools in the player bar comes first.", "reorder", "arrange", "move buttons")
+            setting("Use my own player bar", "The bar built in its editor, in place of the chosen layout.", "custom bar")
+            setting("Progress", "Where the bar of your own shows how far into the song it is.", "progress line", "seek line")
+            setting("Edit the player bar", "A player bar of your own: which parts, where, in what order and how big.", "custom player bar", "player bar editor", "build my own bar", "bar height", "customise bar", "customize bar")
         }
         page(SettingsPage.NOW_PLAYING) {
+            setting("Use my own Now playing", "Now playing as built in its editor, in place of the chosen layout.", "custom now playing")
+            setting("Edit Now playing", "Now playing of your own: which parts, in what order, and how big.", "custom now playing", "now playing editor", "rearrange now playing", "layout editor")
             setting("Now playing", "The screen the player bar opens: its layout, the cover, the backdrop and the panel.", "full screen player", "player screen")
             setting(
                 "Layout", "How the now playing screen is arranged: side by side, stage, focus, immersive, split, turntable, poster, sing along, playlist.",
@@ -271,6 +280,10 @@ internal object SettingsIndex {
             setting(
                 "Visualiser", "Bars or a level meter drawn from the sound itself, in the Playlist layout's info bar.",
                 "visualizer", "spectrum", "analyser", "analyzer", "audio bars", "vu meter", "level meter", "sound bars",
+            )
+            setting(
+                "Visualiser on Now playing", "On its button, in a band under the cover, or large behind everything.",
+                "visualizer place", "under the cover", "behind now playing", "visualiser backdrop",
             )
             setting(
                 "Columns", "Which columns the Playlist layout's table has, and in what order.",

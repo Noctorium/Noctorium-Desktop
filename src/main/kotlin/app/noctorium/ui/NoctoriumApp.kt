@@ -60,6 +60,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -361,7 +363,7 @@ fun NoctoriumApp(
         SeeThroughWindow.Glazing.CLEAR -> theme.glazed(blurred = false)
         SeeThroughWindow.Glazing.BLURRED -> theme.glazed()
     }
-    SkinnedMaterialTheme(skin, drawnTheme, accent, preferences.font, preferences.cornerStyle, classicPalette) {
+    SkinnedMaterialTheme(skin, drawnTheme, accent, preferences.font, preferences.cornerStyle, classicPalette, expressive = preferences.materialExpressive) {
       // Text size, applied to the density rather than to the typography.
       //
       // Almost every size in this application is written at the call site as a literal `.sp`, so scaling
@@ -422,7 +424,9 @@ fun NoctoriumApp(
             // A Glow theme's light on the page, under everything on it: the sidebar and the player bar are drawn
             // in the page's colour over it and stay dark, the screens leave it showing between what they hold.
             // The moving background goes over the glow and the picture, under everything else; never under a Windows skin.
-            Row(Modifier.weight(1f).pageGlow().pageMotion(if (skin.isWindows) PageMotion.NONE else preferences.pageMotionNow(), preferences.motionWithBeat, appState)) {
+            // Under glass, GlassContent draws it over its wash instead.
+            val glassMotion = preferences.surfaceStyle.isGlass && !skin.isWindows
+            Row(Modifier.weight(1f).pageGlow().pageMotion(if (skin.isWindows || glassMotion) PageMotion.NONE else preferences.pageMotionNow(), preferences.motionWithBeat, appState)) {
                 // With the Settings button on Home, the sidebar leaves Settings out.
                 val settingsInRail = preferences.settingsButton == SettingsButton.TOOLBAR
                 val rail: @Composable () -> Unit = {
@@ -510,6 +514,8 @@ internal fun BoxScope.GlassContent(
     var cover by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().glassSource(backdrop)) {
         GlassWash(queue.current?.artworkUrl, queue.current?.provider ?: ProviderType.LOCAL, background)
+        // The moving background over the wash, which is opaque and hid it, so the glass bends it too.
+        Box(Modifier.fillMaxSize().pageMotion(preferences.pageMotionNow(), preferences.motionWithBeat, state))
         val covered = with(density) { cover.toDp() }
         if (playerAtTop) {
             // At the top the screens start below the pane rather than under it. Half of them have a
@@ -2111,10 +2117,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
         Row(Modifier.fillMaxWidth().widthIn(max = 860.dp), verticalAlignment = Alignment.Bottom) {
             ScreenTitle("Search", 32.sp)
             Spacer(Modifier.width(14.dp))
-            SearchKindPicker(ui.searchKind, state::setSearchKind, Modifier.padding(bottom = 7.dp))
-            Spacer(Modifier.weight(1f))
-            // Song Find in the corner: which song is playing near this computer, then play it here.
-            SongFindButton(state, Modifier.padding(bottom = 2.dp))
+            SearchKindPicker(ui.searchKind, state::setSearchKind, Modifier.padding(bottom = 7.dp), kinds = state.searchKinds())
         }
         Spacer(Modifier.height(18.dp))
         val radio = ui.searchKind == SearchKind.RADIO
@@ -2130,6 +2133,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
                     else if (ui.searchKind == SearchKind.ARTISTS) "An artist's name, on every service or with !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one"
                     else if (ui.searchKind == SearchKind.PLAYLISTS) "A playlist's name or a mood: “lofi”, “gym”, “90s hits”, or !ytm, !sc for one service"
                     else if (ui.searchKind == SearchKind.LYRICS) "A line of the song you remember: “waiting in a car, waiting for a ride in the dark”"
+                    else if (ui.searchKind == SearchKind.USERS) "A username or a name: see what they are listening to"
                     else "Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one service",
                 )
             },
@@ -2140,7 +2144,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
                 .onPreviewKeyEvent { it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter) && state.openSearchLink(ui.searchQuery) },
         )
         Spacer(Modifier.height(12.dp))
-        if (radio) RadioCountryPicker(ui, state::setRadioCountry) else if (ui.searchKind != SearchKind.LYRICS) SearchModePicker(ui.activeSearchMode, state::setSearchMode)
+        if (radio) RadioCountryPicker(ui, state::setRadioCountry) else if (ui.searchKind != SearchKind.LYRICS && ui.searchKind != SearchKind.USERS) SearchModePicker(ui.activeSearchMode, state::setSearchMode)
         Spacer(Modifier.height(18.dp))
         val settings by state.settings.collectAsState()
         // A TikTok link is not searched: its song is found and put in "From TikTok", said here as it goes.
@@ -2151,6 +2155,10 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
         if (radio) {
             val playback by state.playback.collectAsState()
             RadioResults(ui, state, playback.track)
+            return@Column
+        }
+        if (ui.searchKind == SearchKind.USERS) {
+            UsersResults(state, Modifier.verticalScroll(rememberScrollState()).padding(bottom = chromeBottom()))
             return@Column
         }
         when {
@@ -3014,6 +3022,8 @@ internal fun PlayerBar(queue: QueueState, playback: PlaybackState, state: AppSta
 
 @Composable
 private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: AppState) {
+    // The bar as its editor built it, in place of every style.
+    state.settings.collectAsState().value.preferences.customPlayerBar.takeIf { it.on }?.let { return CustomPlayerBarView(it.normalised(), queue, playback, state) }
     when (state.settings.collectAsState().value.preferences.playerBarStyle) {
         PlayerBarStyle.INLINE -> return InlinePlayerBar(queue, playback, state)
         PlayerBarStyle.CENTERED -> return CenteredPlayerBar(queue, playback, state)
@@ -3193,6 +3203,9 @@ private enum class HeroArrangement {
 
     /** One band: a small cover and everything else in a row after it. */
     BANNER,
+
+    /** The listener's own, from Now playing's editor: its blocks top to bottom. */
+    CUSTOM,
 }
 
 /** The column beside the lyrics in the sing-along layout. */
@@ -3222,6 +3235,14 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
     Box(Modifier.fillMaxSize()) {
         // The backdrop takes its colour from the cover, so the room changes with the record.
         NowPlayingBackground(current, preferences.nowPlayingBackdrop, state, preferences.visualiser)
+        // Behind everything: the sound large and soft across the foot of the screen, under the cover and controls.
+        if (preferences.visualiserPlace == app.noctorium.settings.VisualiserPlace.BEHIND) {
+            AudioVisualiser(
+                visualiserShown(preferences.visualiser, state.audioAnalysisKind),
+                state,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.6f).graphicsLayer { alpha = .3f },
+            )
+        }
         // The backdrop runs on under a bar that floats; what is on it stops short, or the controls at its foot
         // would be under the bar with no way to reach them, since this screen does not scroll. A cover that runs to
         // the screen's edges runs on under it too, and its layout keeps its own controls clear.
@@ -3243,9 +3264,14 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
                     )
                 }
             }
-            // One arrangement easing into the next, so a change made from the menu is seen happening.
-            MotionContent(arrangement, Modifier.fillMaxSize()) { shown ->
-                NowPlayingArranged(shown, queue, current, playback, state, look.panelWidth.widthDp.dp, { arranging = true }, panel, queue.hasNext)
+            // Now playing as its editor built it, in place of every layout.
+            if (preferences.customNowPlaying.on) {
+                HeroWindow(Modifier.fillMaxSize(), current) { inner -> NowPlayingHero(current, playback, state, HeroArrangement.CUSTOM, { arranging = true }, inner, queue.hasNext) }
+            } else {
+                // One arrangement easing into the next, so a change made from the menu is seen happening.
+                MotionContent(arrangement, Modifier.fillMaxSize()) { shown ->
+                    NowPlayingArranged(shown, queue, current, playback, state, look.panelWidth.widthDp.dp, { arranging = true }, panel, queue.hasNext)
+                }
             }
         }
         // Anchored to the top right whatever the layout, so the menu stays put while the screen rearranges
@@ -3362,13 +3388,52 @@ private fun NowPlayingHero(
     val soundOpen by state.visualiserShown.collectAsState()
     // The visualiser button puts the sound where the cover was, in the style chosen in Settings or Bars where that is off.
     val cover: @Composable (Dp) -> Unit = { size ->
-        if (soundOpen) AudioVisualiser(preferences.visualiser.orBars(), state, Modifier.size(size))
-        else NowPlayingCover(track, playback.isPlaying, look.cover, size)
+        when {
+            soundOpen -> AudioVisualiser(preferences.visualiser.orBars(), state, Modifier.size(size))
+            // Under the cover: the cover a little smaller and a band of the sound below it, in the same room.
+            preferences.visualiserPlace == app.noctorium.settings.VisualiserPlace.UNDER_COVER && preferences.visualiser != VisualiserStyle.OFF -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                NowPlayingCover(track, playback.isPlaying, look.cover, size * .84f)
+                Spacer(Modifier.height(size * .03f))
+                AudioVisualiser(visualiserShown(preferences.visualiser, state.audioAnalysisKind), state, Modifier.width(size * .84f).height(size * .13f))
+            }
+            else -> NowPlayingCover(track, playback.isPlaying, look.cover, size)
+        }
     }
     val follow: @Composable (Modifier) -> Unit = { if (look.followButton) FollowArtistChip(track, state, it) }
     val footer: @Composable () -> Unit = { HeroFooter(track, playback, state, look, arrange) }
 
     when (arrangement) {
+        HeroArrangement.CUSTOM -> Column(
+            modifier.padding(horizontal = 28.dp, vertical = 18.dp).widthIn(max = 720.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val blocks = preferences.customNowPlaying.normalised().shownBlocks
+            blocks.forEach { item ->
+                val size = item.size.scale
+                when (item.block) {
+                    NowPlayingBlock.COVER -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        cover(minOf(430.dp * scale * size, maxWidth * .9f, maxHeight))
+                    }
+                    NowPlayingBlock.TITLE -> {
+                        Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = (24 * size).sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(track.artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink(.62f), fontSize = (14 * size).sp, modifier = Modifier.opensArtistOf(track, state))
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    NowPlayingBlock.SEEKBAR -> seekBar(Modifier.fillMaxWidth())
+                    NowPlayingBlock.CONTROLS -> TransportControls(playback, state, hasNext)
+                    NowPlayingBlock.TOOLS -> footer()
+                    NowPlayingBlock.LYRICS -> Box(Modifier.fillMaxWidth().height((180 * size).dp)) { LyricsPanel(track, state) }
+                    NowPlayingBlock.UP_NEXT -> {
+                        val queue = state.shownQueue.collectAsState().value
+                        val next = queue.tracks.getOrNull(queue.currentIndex + 1) ?: queue.suggestions.firstOrNull()
+                        Text(next?.let { "Up next: ${it.title} · ${it.artistLine}" } ?: "Nothing up next", color = ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
+                    }
+                    NowPlayingBlock.VISUALISER -> AudioVisualiser(preferences.visualiser.orBars(), state, Modifier.fillMaxWidth().height((56 * size).dp).padding(vertical = 4.dp))
+                }
+            }
+            if (blocks.none { it.block == NowPlayingBlock.COVER }) Spacer(Modifier.weight(1f))
+        }
+
         HeroArrangement.STANDARD -> Column(modifier.padding(horizontal = 28.dp, vertical = 18.dp)) {
             // Title and artist lead, above the cover, the way a record sleeve is captioned.
             Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp)
@@ -3555,8 +3620,11 @@ internal fun HeroFooter(track: Track, playback: PlaybackState, state: AppState, 
             Icon(Icons.Default.Link, "Copy link", Modifier.size(17.dp), tint = ink(.6f))
         }
         val soundOpen by state.visualiserShown.collectAsState()
-        IconButton({ state.setVisualiserOpen(!soundOpen) }, Modifier.size(34.dp)) {
-            Icon(Icons.Default.GraphicEq, "Visualiser", Modifier.size(18.dp), tint = if (soundOpen) MaterialTheme.colorScheme.primary else ink(.6f))
+        // The button only where the visualiser lives on it; elsewhere it is always there.
+        if (state.settings.collectAsState().value.preferences.visualiserPlace == app.noctorium.settings.VisualiserPlace.BUTTON) {
+            IconButton({ state.setVisualiserOpen(!soundOpen) }, Modifier.size(34.dp)) {
+                Icon(Icons.Default.GraphicEq, "Visualiser", Modifier.size(18.dp), tint = if (soundOpen) MaterialTheme.colorScheme.primary else ink(.6f))
+            }
         }
         Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -3982,7 +4050,9 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
                     val sung = if (index == activeIndex && look.highlight == LyricsHighlight.WORDS) {
                         Karaoke.sung(line, result.lines.getOrNull(index + 1)?.startTimeMs, positionMs)
                     } else -1
-                    LyricLineText(line, active = index == activeIndex, synced = result.synced, large = large, look = look, sung = sung)
+                    // A click on a synced line jumps the song there.
+                    val at = line.startTimeMs.takeIf { result.synced }
+                    LyricLineText(line, active = index == activeIndex, synced = result.synced, large = large, look = look, sung = sung, onClick = at?.let { { state.seekTo(it) } })
                 }
                 result.attribution?.let { attribution ->
                     item {
@@ -4001,7 +4071,7 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
  * drew.
  */
 @Composable
-internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, large: Boolean = false, look: LyricsLook = LyricsLook(), sung: Int = -1) {
+internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, large: Boolean = false, look: LyricsLook = LyricsLook(), sung: Int = -1, onClick: (() -> Unit)? = null) {
     // The line being sung brightens into the accent, and the one before fades back, rather than flicking.
     // Without the dimming the others stay at full strength, and the accent alone says which line is sung.
     // Word by word, the line is bright and its words fill with the accent as they are sung.
@@ -4051,6 +4121,7 @@ internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, la
         style = if (active && look.glow) LocalTextStyle.current.copy(shadow = Shadow(MaterialTheme.colorScheme.primary.copy(alpha = .75f), Offset.Zero, 22f)) else LocalTextStyle.current,
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onClick))
             .then(if (pill) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = .16f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
             .animateContentSize(),
     )
@@ -4845,6 +4916,8 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
         SettingsPanelCard { MiniPlayerSkinRow(preferences, state) }
 
         ButtonsCard(preferences, state)
+
+        PlayerBarEditorCard(preferences, state)
     }
 }
 
@@ -4855,6 +4928,8 @@ internal fun NowPlayingSettingsPanel(preferences: NoctoriumPreferences, state: A
         NowPlayingSettingsCard(preferences, state)
 
         PlaylistLayoutCard(preferences, state)
+
+        NowPlayingEditorCard(preferences, state)
 
         LyricsLookCard(preferences.lyrics, state)
     }
@@ -5144,6 +5219,13 @@ internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppSta
         )
         Spacer(Modifier.height(6.dp))
         Text(preferences.surfaceStyle.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        Spacer(Modifier.height(16.dp))
+        ToggleRow(
+            "Material 3 Expressive",
+            "Big rounded shapes and surfaces tinted by the accent, the way Material 3 draws them. The corners below give way to it.",
+            preferences.materialExpressive,
+            change = state::setMaterialExpressive,
+        )
         Spacer(Modifier.height(16.dp))
         ChoiceRow("Corners", CornerStyle.entries, preferences.cornerStyle, { it.displayName }, state::setCornerStyle)
     }
@@ -7200,7 +7282,8 @@ internal fun SettingsPanelCard(content: @Composable ColumnScope.() -> Unit) {
         return
     }
     // Solid on a Glow theme, as a card is: the light is the page's, round the cards rather than through them.
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 720.dp)) {
+    val shape = if (MaterialTheme.shapes === app.noctorium.ui.skins.ExpressiveShapes) MaterialTheme.shapes.large else RoundedCornerShape(16.dp)
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = shape, modifier = Modifier.widthIn(max = 720.dp)) {
         Column(Modifier.fillMaxWidth().padding(22.dp), content = content)
     }
 }

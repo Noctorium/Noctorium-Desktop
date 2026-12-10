@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -67,6 +68,7 @@ internal fun SearchKind.icon() = when (this) {
     SearchKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
     SearchKind.MUSIC -> Icons.Default.MusicNote
     SearchKind.LYRICS -> Icons.Default.Lyrics
+    SearchKind.USERS -> Icons.Default.Group
 }
 
 /** What each kind of search finds, under its name in the menu. */
@@ -76,6 +78,7 @@ internal fun SearchKind.about(): String = when (this) {
     SearchKind.ARTISTS -> "Artists, each opening their page on their service"
     SearchKind.PLAYLISTS -> "Playlists from YouTube Music, SoundCloud and the rest"
     SearchKind.LYRICS -> "Songs from a line of their words, by YouTube Music"
+    SearchKind.USERS -> "People on Noctorium, and what they are listening to"
 }
 
 /**
@@ -84,7 +87,7 @@ internal fun SearchKind.about(): String = when (this) {
  * not as a button, and is lit only while the pointer is on it.
  */
 @Composable
-internal fun SearchKindPicker(kind: SearchKind, choose: (SearchKind) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchKindPicker(kind: SearchKind, choose: (SearchKind) -> Unit, modifier: Modifier = Modifier, kinds: List<SearchKind> = SearchKind.entries) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
@@ -100,7 +103,7 @@ internal fun SearchKindPicker(kind: SearchKind, choose: (SearchKind) -> Unit, mo
             Icon(Icons.Default.ArrowDropDown, "Music, radio or artists", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
         }
         DropdownMenu(open, { open = false }) {
-            SearchKind.entries.forEach { option ->
+            kinds.forEach { option ->
                 DropdownMenuItem(
                     text = {
                         Column {

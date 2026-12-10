@@ -112,6 +112,6 @@ internal fun BadgeTheme(preset: ThemePreset, content: @Composable () -> Unit) {
         preferences.font,
         preferences.cornerStyle,
         preferences.windows98Palette,
-        content,
+        content = content,
     )
 }

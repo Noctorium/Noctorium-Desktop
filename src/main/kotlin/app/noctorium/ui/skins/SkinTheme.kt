@@ -115,6 +115,8 @@ fun SkinnedMaterialTheme(
     corners: CornerStyle,
     /** What the 98 skin is drawn in: 98's own grey, or Noctorium 98's night. Nothing else reads it. */
     palette: Windows98Palette = Windows98Palette.STANDARD,
+    /** Material 3 Expressive: its big rounded shapes and accent-tinted surfaces, under the standard skin only. */
+    expressive: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Set before anything below reads it, so the whole window is drawn in one palette from its first frame; see
@@ -122,9 +124,10 @@ fun SkinnedMaterialTheme(
     // nothing, so this costs a recomposition only when the theme does.
     Classic.palette = palette
     val typography = remember(skin, font) { skinTypography(skin, font) }
+    val m3 = expressive && skin == ThemeSkin.STANDARD
     MaterialTheme(
-        colorScheme = skinColorScheme(skin, theme, accent),
-        shapes = skinShapes(skin, corners),
+        colorScheme = skinColorScheme(skin, theme, accent).let { if (m3) it.expressive() else it },
+        shapes = if (m3) ExpressiveShapes else skinShapes(skin, corners),
         typography = typography,
     ) {
         if (!skin.isWindows) {
@@ -207,4 +210,33 @@ internal fun WindowColours(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = window, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
         CompositionLocalProvider(LocalContentColor provides ink, LocalGround provides Ground.FACE, LocalPane provides null, content = content)
     }
+}
+
+/** Material 3 Expressive's shapes: much rounder than Noctorium's, the large ones nearly pills. */
+internal val ExpressiveShapes = Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(40.dp),
+)
+
+/** Expressive's tonal colour: containers and surfaces leaning towards the accent, as Material 3 builds them from a seed. */
+internal fun androidx.compose.material3.ColorScheme.expressive(): androidx.compose.material3.ColorScheme {
+    fun Color.toward(to: Color, by: Float) = androidx.compose.ui.graphics.lerp(this, to, by)
+    return copy(
+        // The page itself leans to the accent too, as a Material 3 scheme from a seed colour does.
+        background = background.toward(primary, .07f),
+        surface = surface.toward(primary, .07f),
+        primaryContainer = surface.toward(primary, .35f),
+        onPrimaryContainer = onSurface.toward(primary, .25f),
+        secondaryContainer = surface.toward(primary, .22f),
+        onSecondaryContainer = onSurface,
+        surfaceVariant = surfaceVariant.toward(primary, .12f),
+        surfaceContainerLowest = surfaceContainerLowest.toward(primary, .03f),
+        surfaceContainerLow = surfaceContainerLow.toward(primary, .05f),
+        surfaceContainer = surfaceContainer.toward(primary, .07f),
+        surfaceContainerHigh = surfaceContainerHigh.toward(primary, .09f),
+        surfaceContainerHighest = surfaceContainerHighest.toward(primary, .11f),
+    )
 }

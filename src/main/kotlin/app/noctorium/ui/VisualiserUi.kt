@@ -26,6 +26,7 @@ import app.noctorium.core.AppState
 import app.noctorium.playback.AudioAnalysis
 import app.noctorium.playback.AudioAnalysisKind
 import app.noctorium.playback.Visualiser
+import app.noctorium.playback.VisualiserMotion
 import app.noctorium.settings.ThemeSkin
 import app.noctorium.settings.VisualiserStyle
 import app.noctorium.ui.skins.Classic
@@ -54,52 +55,12 @@ import kotlin.math.max
  */
 internal val LocalAudioAnalysis = staticCompositionLocalOf<StateFlow<AudioAnalysis?>?> { null }
 
-/** How fast a bar falls once the sound under it has gone, in heights a second: all the way down in about half a second. */
-internal const val VISUALISER_FALL_PER_SECOND = 2.2f
-
-/** How long a peak's cap stays where the bar left it before it too falls, and how fast it falls then. */
-internal const val VISUALISER_PEAK_HOLD_MS = 450L
-internal const val VISUALISER_PEAK_FALL_PER_SECOND = .9f
-
-/**
- * One step of the bars' motion: up to the new level at once, and down no faster than [fallPerSecond] allows, so the
- * twenty or so frames a second the player measures read as movement rather than as a flicker.
- */
-internal fun approach(shown: Float, measured: Float, elapsedSeconds: Float, fallPerSecond: Float = VISUALISER_FALL_PER_SECOND): Float =
-    if (measured >= shown) measured else max(measured, shown - fallPerSecond * elapsedSeconds)
-
 /**
  * What [style] draws while the player can give [available] at best: bars, a level meter, or nothing ([VisualiserStyle.OFF]).
  * A frame holding less than that -- levels while mpv is still finding out how many channels a song has -- is drawn as
  * what it holds; see [AudioAnalysis.kind].
  */
 internal fun visualiserShown(style: VisualiserStyle, available: AudioAnalysisKind): VisualiserStyle = style.shownWith(available)
-
-/** The bars and caps as they stand on screen, eased towards each frame the player measures. */
-private class Motion(bands: Int, channels: Int) {
-    val bands = FloatArray(bands)
-    val caps = FloatArray(bands)
-    val capHeld = LongArray(bands)
-    val rms = FloatArray(channels)
-    val peaks = FloatArray(channels)
-
-    fun step(frame: AudioAnalysis?, elapsedSeconds: Float, nowMs: Long) {
-        for (i in bands.indices) {
-            val measured = frame?.bands?.getOrNull(i) ?: 0f
-            bands[i] = approach(bands[i], measured, elapsedSeconds)
-            if (bands[i] >= caps[i]) {
-                caps[i] = bands[i]
-                capHeld[i] = nowMs
-            } else if (nowMs - capHeld[i] > VISUALISER_PEAK_HOLD_MS) {
-                caps[i] = approach(caps[i], bands[i], elapsedSeconds, VISUALISER_PEAK_FALL_PER_SECOND)
-            }
-        }
-        for (c in rms.indices) {
-            rms[c] = approach(rms[c], frame?.rms?.getOrNull(c) ?: 0f, elapsedSeconds)
-            peaks[c] = approach(peaks[c], frame?.peaks?.getOrNull(c) ?: 0f, elapsedSeconds, VISUALISER_PEAK_FALL_PER_SECOND)
-        }
-    }
-}
 
 /**
  * The visualiser in [style], from the player's sound: [VisualiserStyle.BARS] or [VisualiserStyle.LEVEL_METER],
@@ -116,7 +77,10 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
     if (style == VisualiserStyle.OFF) return
     val frame by source.collectAsState()
     val latest by rememberUpdatedState(frame)
-    val motion = remember { Motion(Visualiser.BAND_COUNT, 2) }
+    val skin = skin()
+    // Many thin bars in the ordinary look; the ten blocks of a player of the time under 98 and XP.
+    val motion = remember(skin) { VisualiserMotion(if (skin == ThemeSkin.STANDARD) VisualiserMotion.DEFAULT_BARS else Visualiser.BAND_COUNT) }
+    val moving = LocalMotion.current
     // Bumped every frame the screen draws while anything is moving, which is what redraws the canvas.
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(motion) {
@@ -125,14 +89,13 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
             withFrameNanos { now ->
                 val elapsed = ((now - last) / 1e9f).coerceIn(0f, .1f)
                 last = now
-                motion.step(latest, elapsed, now / 1_000_000)
+                motion.step(latest, elapsed, moving)
                 tick = now
             }
         }
     }
     val accent = MaterialTheme.colorScheme.primary
     val quiet = ink(.1f)
-    val skin = skin()
     Canvas(modifier) {
         // Read so that each frame's tick redraws it.
         tick
@@ -168,18 +131,18 @@ internal fun AudioVisualiser(style: VisualiserStyle, source: StateFlow<AudioAnal
 }
 
 /** The sound in the style chosen. */
-private fun DrawScope.drawSound(style: VisualiserStyle, motion: Motion, colour: Color, quiet: Color, cap: Color, square: Boolean = false) = when (style) {
-    VisualiserStyle.BARS -> drawBands(motion, colour, quiet, cap, square)
-    VisualiserStyle.WAVE -> drawSoundWave(motion.bands, colour)
-    VisualiserStyle.MIRROR -> drawSoundMirror(motion.bands, colour, quiet)
-    VisualiserStyle.DOTS -> drawSoundDots(motion.bands, colour, quiet)
-    VisualiserStyle.RING -> drawSoundRing(motion.bands, colour, quiet)
+private fun DrawScope.drawSound(style: VisualiserStyle, motion: VisualiserMotion, colour: Color, quiet: Color, cap: Color, square: Boolean = false) = when (style) {
+    VisualiserStyle.BARS -> if (square) drawBands(motion, colour, quiet, cap) else drawSoundBars(motion.bars, motion.caps, colour, quiet)
+    VisualiserStyle.WAVE -> drawSoundWave(motion.bars, colour)
+    VisualiserStyle.MIRROR -> drawSoundMirror(motion.bars, colour, quiet)
+    VisualiserStyle.DOTS -> drawSoundDots(motion.bars, colour, quiet)
+    VisualiserStyle.RING -> drawSoundRing(motion.bars, colour, quiet)
     VisualiserStyle.LEVEL_METER, VisualiserStyle.OFF -> drawMeters(motion, colour, quiet, square)
 }
 
-/** Ten bars from the bass up, each with a cap at the highest it reached a moment ago, over a faint track for each. */
-private fun DrawScope.drawBands(motion: Motion, colour: Color, track: Color, cap: Color, square: Boolean = false) {
-    val count = motion.bands.size
+/** Under 98 and XP: ten square bars from the bass up, each with a cap at the highest it reached a moment ago, over a faint track. */
+private fun DrawScope.drawBands(motion: VisualiserMotion, colour: Color, track: Color, cap: Color, square: Boolean = true) {
+    val count = motion.bars.size
     val gap = if (square) floor(2.dp.toPx()) else 3.dp.toPx()
     val width = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
     val capHeight = 2.dp.toPx()
@@ -188,7 +151,7 @@ private fun DrawScope.drawBands(motion: Motion, colour: Color, track: Color, cap
     for (i in 0 until count) {
         val left = i * (width + gap)
         drawRoundRect(track, Offset(left, 0f), Size(width, size.height), corner)
-        val height = usable * motion.bands[i].coerceIn(0f, 1f)
+        val height = usable * motion.bars[i].coerceIn(0f, 1f)
         if (height > 0f) {
             drawRoundRect(
                 Brush.verticalGradient(listOf(colour, colour.copy(alpha = .55f)), startY = size.height - height, endY = size.height),
@@ -206,7 +169,7 @@ private fun DrawScope.drawBands(motion: Motion, colour: Color, track: Color, cap
  * Each channel's level as a mixing desk's meter: a row of segments lit from the left as far as the sound's strength,
  * the loudest few in amber and red, and a mark where the peak is.
  */
-private fun DrawScope.drawMeters(motion: Motion, colour: Color, track: Color, square: Boolean = false) {
+private fun DrawScope.drawMeters(motion: VisualiserMotion, colour: Color, track: Color, square: Boolean = false) {
     val channels = motion.rms.size
     val gap = 4.dp.toPx()
     val rowHeight = ((size.height - gap * (channels - 1)) / channels).coerceAtMost(16.dp.toPx())

@@ -161,13 +161,6 @@ class PlayerLookTest {
 
     // --- The visualiser ---
 
-    @Test
-    fun `a bar rises at once and falls no faster than it may`() {
-        assertEquals(.8f, approach(.2f, .8f, .01f))
-        assertEquals(.8f - VISUALISER_FALL_PER_SECOND * .1f, approach(.8f, 0f, .1f), .0001f)
-        // Not past what was measured, however long it has been.
-        assertEquals(.3f, approach(.8f, .3f, 10f))
-    }
 
     @Test
     fun `the visualiser draws what the player can give`() {

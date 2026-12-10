@@ -254,6 +254,7 @@ internal fun PlaylistLayoutCard(preferences: NoctoriumPreferences, state: AppSta
         )
         Spacer(Modifier.height(15.dp))
         ChoiceRow("Visualiser", VisualiserStyle.entries, preferences.visualiser, { it.displayName }, state::setVisualiser)
+        ChoiceRow("Visualiser on Now playing", app.noctorium.settings.VisualiserPlace.entries, preferences.visualiserPlace, { it.displayName }, state::setVisualiserPlace)
         Spacer(Modifier.height(6.dp))
         Text(
             preferences.visualiser.description + " Drawn from the sound itself, so where the player cannot hear it — " +

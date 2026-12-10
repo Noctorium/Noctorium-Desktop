@@ -189,6 +189,8 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
         }
     }
 
+    // People are found on the Search page itself, which has room for a profile.
+    val quickKinds = state.searchKinds() - SearchKind.USERS
     fun switchKind(kind: SearchKind) {
         state.setSearchKind(kind)
         // The box's words, searched as the other kind: the page's own query may be from some other search.
@@ -199,7 +201,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
     val keys = Modifier.onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         if (isKindSwitch(event.key, event.isCtrlPressed, event.isMetaPressed)) {
-            switchKind(SearchKind.entries[(ui.searchKind.ordinal + 1) % SearchKind.entries.size])
+            quickKinds.let { kinds -> switchKind(kinds[(kinds.indexOf(ui.searchKind) + 1) % kinds.size]) }
             return@onPreviewKeyEvent true
         }
         val key = quickSearchKey(event.key, event.isShiftPressed, if (isMacPlatform) event.isMetaPressed else event.isCtrlPressed) ?: return@onPreviewKeyEvent false
@@ -226,7 +228,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
         val window: @Composable () -> Unit = {
             SkinWindow(title = { Text("Quick search") }, modifier = modifier, onClose = { leave(QuickExit.CLOSED) }) {
                 Column(Modifier.padding(10.dp)) {
-                    SearchKindPicker(ui.searchKind, ::switchKind)
+                    SearchKindPicker(ui.searchKind, ::switchKind, kinds = quickKinds)
                     Spacer(Modifier.height(4.dp))
                     OutlinedTextField(
                         value = text,
@@ -259,7 +261,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
     ) {
         Column {
             // Music or Radio, small, above the line you type on -- Ctrl+F again flips it.
-            SearchKindPicker(ui.searchKind, ::switchKind, Modifier.padding(start = 14.dp, top = 10.dp))
+            SearchKindPicker(ui.searchKind, ::switchKind, Modifier.padding(start = 14.dp, top = 10.dp), kinds = quickKinds)
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
@@ -472,6 +474,7 @@ internal fun NoctoriumLook(state: AppState, content: @Composable () -> Unit) {
         preferences.font,
         preferences.cornerStyle,
         preferences.windows98Palette,
+        expressive = preferences.materialExpressive,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             LocalTyping provides typing,
