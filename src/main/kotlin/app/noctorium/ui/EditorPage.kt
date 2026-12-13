@@ -37,7 +37,6 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Stop
@@ -661,7 +660,7 @@ private fun barIcon(element: BarElement): ImageVector = when (element) {
     BarElement.SEEK -> Icons.Default.LinearScale
     BarElement.STOP -> Icons.Default.Stop
     BarElement.ADD -> Icons.AutoMirrored.Filled.PlaylistAdd
-    BarElement.MENU -> Icons.Default.MoreHoriz
+    BarElement.MENU -> Icons.Default.MoreVert
     BarElement.CLOCK -> Icons.Default.Schedule
     BarElement.BACK_10 -> Icons.Default.Replay10
     BarElement.FORWARD_10 -> Icons.Default.Forward10
