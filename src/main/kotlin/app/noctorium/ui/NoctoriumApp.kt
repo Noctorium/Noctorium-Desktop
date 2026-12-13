@@ -3191,7 +3191,7 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
 private data class NowPlayingArrangement(val layout: NowPlayingLayout, val panel: Boolean, val wide: Boolean)
 
 /** How the track, its controls and its cover are set out, within whatever room the layout gives them. */
-private enum class HeroArrangement {
+internal enum class HeroArrangement {
     /** Title and controls above the cover, the way the screen always was. */
     STANDARD,
 
@@ -3233,8 +3233,10 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
     }
 
     Box(Modifier.fillMaxSize()) {
-        // The backdrop takes its colour from the cover, so the room changes with the record.
-        NowPlayingBackground(current, preferences.nowPlayingBackdrop, state, preferences.visualiser)
+        // The backdrop takes its colour from the cover, so the room changes with the record -- or, for a Now playing of
+        // one's own with a background of its own, is that.
+        val ownBackground = preferences.customNowPlaying.on && CustomNowPlayingBackground(preferences.customNowPlaying, current)
+        if (!ownBackground) NowPlayingBackground(current, preferences.nowPlayingBackdrop, state, preferences.visualiser)
         // Behind everything: the sound large and soft across the foot of the screen, under the cover and controls.
         if (preferences.visualiserPlace == app.noctorium.settings.VisualiserPlace.BEHIND) {
             AudioVisualiser(
@@ -3370,7 +3372,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, title: String = "Noctorium
 }
 
 @Composable
-private fun NowPlayingHero(
+internal fun NowPlayingHero(
     track: Track,
     playback: PlaybackState,
     state: AppState,
@@ -3403,35 +3405,16 @@ private fun NowPlayingHero(
     val footer: @Composable () -> Unit = { HeroFooter(track, playback, state, look, arrange) }
 
     when (arrangement) {
-        HeroArrangement.CUSTOM -> Column(
-            modifier.padding(horizontal = 28.dp, vertical = 18.dp).widthIn(max = 720.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val blocks = preferences.customNowPlaying.normalised().shownBlocks
-            blocks.forEach { item ->
-                val size = item.size.scale
-                when (item.block) {
-                    NowPlayingBlock.COVER -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        cover(minOf(430.dp * scale * size, maxWidth * .9f, maxHeight))
-                    }
-                    NowPlayingBlock.TITLE -> {
-                        Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = (24 * size).sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Text(track.artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink(.62f), fontSize = (14 * size).sp, modifier = Modifier.opensArtistOf(track, state))
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    NowPlayingBlock.SEEKBAR -> seekBar(Modifier.fillMaxWidth())
-                    NowPlayingBlock.CONTROLS -> TransportControls(playback, state, hasNext)
-                    NowPlayingBlock.TOOLS -> footer()
-                    NowPlayingBlock.LYRICS -> Box(Modifier.fillMaxWidth().height((180 * size).dp)) { LyricsPanel(track, state) }
-                    NowPlayingBlock.UP_NEXT -> {
-                        val queue = state.shownQueue.collectAsState().value
-                        val next = queue.tracks.getOrNull(queue.currentIndex + 1) ?: queue.suggestions.firstOrNull()
-                        Text(next?.let { "Up next: ${it.title} · ${it.artistLine}" } ?: "Nothing up next", color = ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
-                    }
-                    NowPlayingBlock.VISUALISER -> AudioVisualiser(preferences.visualiser.orBars(), state, Modifier.fillMaxWidth().height((56 * size).dp).padding(vertical = 4.dp))
-                }
+        HeroArrangement.CUSTOM -> {
+            val layout = preferences.customNowPlaying.normalised()
+            // Drawn in the custom background's own writing colour where it has one, so light colours stay readable.
+            val writing = if (layout.background == app.noctorium.settings.NowPlayingBackground.CUSTOM) inkOn(Color(layout.backgroundArgb)) else androidx.compose.material3.LocalContentColor.current
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides writing) {
+                Column(
+                    modifier.padding(horizontal = (layout.padding ?: 28).dp, vertical = 18.dp).widthIn(max = layout.maxWidth.dp).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) { CustomNowPlayingBlocks(layout, track, playback, state, hasNext, scale, cover, seekBar, footer) }
             }
-            if (blocks.none { it.block == NowPlayingBlock.COVER }) Spacer(Modifier.weight(1f))
         }
 
         HeroArrangement.STANDARD -> Column(modifier.padding(horizontal = 28.dp, vertical = 18.dp)) {
@@ -4835,6 +4818,8 @@ private fun PlaybackError(message: String) {
 @Composable
 internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPageColumn {
+        PlayerBarEditorCard(preferences, state)
+
         SettingsPanelCard {
             CardHeading(Icons.Default.Tune, "Player bar")
             Spacer(Modifier.height(6.dp))
@@ -4916,8 +4901,6 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
         SettingsPanelCard { MiniPlayerSkinRow(preferences, state) }
 
         ButtonsCard(preferences, state)
-
-        PlayerBarEditorCard(preferences, state)
     }
 }
 
@@ -4925,11 +4908,11 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
 @Composable
 internal fun NowPlayingSettingsPanel(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPageColumn {
+        NowPlayingEditorCard(preferences, state)
+
         NowPlayingSettingsCard(preferences, state)
 
         PlaylistLayoutCard(preferences, state)
-
-        NowPlayingEditorCard(preferences, state)
 
         LyricsLookCard(preferences.lyrics, state)
     }
@@ -5128,6 +5111,13 @@ internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {
             "Once a song has loaded whole it is kept on this computer, so playing it again starts at once and works with no internet. With either engine. Never radio.",
             preferences.songCache,
             change = state::setSongCache,
+        )
+        ToggleRow(
+            "Load the next song ahead",
+            "While a song plays, the next one in the queue is saved whole, so skipping to it starts at once. Not on a metered connection, and only with the song cache on.",
+            preferences.loadNextAhead && preferences.songCache,
+            enabled = preferences.songCache,
+            change = state::setLoadNextAhead,
         )
         ChoiceRow("At most", app.noctorium.playback.SongCache.SIZES_MB, preferences.songCacheMb, { app.noctorium.playback.SongCache.describe(it * app.noctorium.playback.SongCache.MB) }, state::setSongCacheSize)
         Spacer(Modifier.height(8.dp))

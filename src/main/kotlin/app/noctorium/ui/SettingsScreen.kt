@@ -215,6 +215,9 @@ internal fun openSettingsSearch(state: AppState, query: String) {
  */
 internal fun openCustomization(state: AppState) = openSettingsPage(state, SettingsPage.PLAYER_BAR)
 
+/** The editor page open, if one is: kept here so the window's tours can open one too. */
+internal val openEditorPage = mutableStateOf<PlayerEditorKind?>(null)
+
 @Composable
 internal fun SettingsScreen(state: AppState) {
     val settings by state.settings.collectAsState()
@@ -238,17 +241,30 @@ internal fun SettingsScreen(state: AppState) {
             pendingSettingsPage = null
         }
     }
+    var editor by openEditorPage
     val open: (SettingsPage, String?) -> Unit = { to, setting ->
         page = to
         anchor = setting
         request++
+        // The search's "Customize player bar" and "Customize Now playing" go straight into their pages.
+        editor = PlayerEditorKind.entries.firstOrNull { it.title == setting && it.page == to }
     }
     // Going into a page and back out again slides, the way a phone's settings do, rather than cutting.
     MotionContent(page, Modifier.fillMaxSize(), kind = MotionKind.PAGE, forward = { _, to -> to != null }) { shown ->
         if (shown != null) {
-            SettingsDetailHeader(shown, { page = null; anchor = null }) {
-                CompositionLocalProvider(LocalSettingsAnchors provides SettingsAnchors(anchor, request)) {
-                    SettingsPageContent(shown, settings, state)
+            // An editor page is a page further in, opened from the page it belongs to and going back to it.
+            MotionContent(editor?.takeIf { it.page == shown }, Modifier.fillMaxSize(), kind = MotionKind.PAGE, forward = { _, to -> to != null }) { editing ->
+                if (editing != null) {
+                    PlayerEditorPage(editing, state) { editor = null }
+                } else {
+                    SettingsDetailHeader(shown, { page = null; anchor = null; editor = null }) {
+                        CompositionLocalProvider(
+                            LocalSettingsAnchors provides SettingsAnchors(anchor, request),
+                            LocalOpenEditor provides { editor = it },
+                        ) {
+                            SettingsPageContent(shown, settings, state)
+                        }
+                    }
                 }
             }
         } else {

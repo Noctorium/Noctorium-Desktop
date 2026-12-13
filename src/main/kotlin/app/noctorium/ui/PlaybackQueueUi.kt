@@ -345,6 +345,12 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
         SettingsPanelCard {
             CardHeading(Icons.AutoMirrored.Filled.QueueMusic, "The queue")
             Spacer(Modifier.height(12.dp))
+            ToggleRow(
+                "Same loudness for every song",
+                "Each song is measured once, then played at the same loudness as the rest: no reaching for the volume between an old record and a new one. From a song's second play, or once it has loaded whole.",
+                preferences.sameLoudness,
+                change = state::setSameLoudness,
+            )
             SettingAnchor("Crossfade") {
                 ChoiceRow("Crossfade", Crossfade.CHOICES, preferences.crossfadeSeconds, ::sleepFadeLabel, state::setCrossfade)
             }

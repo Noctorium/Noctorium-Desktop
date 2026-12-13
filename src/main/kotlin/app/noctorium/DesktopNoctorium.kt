@@ -42,7 +42,7 @@ fun desktopAppState(): AppState {
         // the network for nothing.
         // The standard player, mpv, and Noctorium's own, built only if it is chosen.
         playbackEngine = app.noctorium.playback.ChosenPlaybackEngine(
-            standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()),
+            standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder(), songLevels = app.noctorium.playback.SongLevels.inAppFolder()),
             buildOurs = { app.noctorium.playback.NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()) },
         ),
         accountProbe = AccountProbe(),

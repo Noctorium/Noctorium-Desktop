@@ -91,6 +91,21 @@ internal class WindowTour(private val state: AppState, private val folder: File)
         scene.sendPointerEvent(PointerEventType.Release, at)
     }
 
+    /** Pressed at [from], moved to [to] in steps with frames between, and let go there. */
+    fun drag(from: Offset, to: Offset, steps: Int = 12, midway: String? = null) {
+        val scene = checkNotNull(scene)
+        scene.sendPointerEvent(PointerEventType.Move, from)
+        scene.sendPointerEvent(PointerEventType.Press, from)
+        settle(1)
+        for (i in 1..steps) {
+            scene.sendPointerEvent(PointerEventType.Move, from + (to - from) * (i / steps.toFloat()))
+            settle(1)
+            if (i == steps - 1 && midway != null) capture(midway, frames = 1)
+        }
+        scene.sendPointerEvent(PointerEventType.Release, to)
+        settle(2)
+    }
+
     fun hover(at: Offset) {
         checkNotNull(scene).sendPointerEvent(PointerEventType.Move, at)
     }

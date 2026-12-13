@@ -251,12 +251,11 @@ internal object SettingsIndex {
             setting("Button shape", "Round, square or plain buttons.", "round", "square", "flat")
             setting("Button order", "Which of the tools in the player bar comes first.", "reorder", "arrange", "move buttons")
             setting("Use my own player bar", "The bar built in its editor, in place of the chosen layout.", "custom bar")
-            setting("Progress", "Where the bar of your own shows how far into the song it is.", "progress line", "seek line")
-            setting("Edit the player bar", "A player bar of your own: which parts, where, in what order and how big.", "custom player bar", "player bar editor", "build my own bar", "bar height", "customise bar", "customize bar")
+            setting("Customize player bar", "A page to build a player bar of your own: its parts, where they go, their size and colour, and the bar's face.", "custom player bar", "player bar editor", "edit the player bar", "build my own bar", "bar height", "customise bar", "customize bar", "customise player bar", "progress line", "seek line", "floating bar", "bar colour")
         }
         page(SettingsPage.NOW_PLAYING) {
             setting("Use my own Now playing", "Now playing as built in its editor, in place of the chosen layout.", "custom now playing")
-            setting("Edit Now playing", "Now playing of your own: which parts, in what order, and how big.", "custom now playing", "now playing editor", "rearrange now playing", "layout editor")
+            setting("Customize Now playing", "A page to build Now playing of your own: its blocks top to bottom, their size and colour, and its background.", "custom now playing", "now playing editor", "edit now playing", "rearrange now playing", "layout editor", "customise now playing")
             setting("Now playing", "The screen the player bar opens: its layout, the cover, the backdrop and the panel.", "full screen player", "player screen")
             setting(
                 "Layout", "How the now playing screen is arranged: side by side, stage, focus, immersive, split, turntable, poster, sing along, playlist.",
@@ -378,6 +377,7 @@ internal object SettingsIndex {
                 "remember queue", "restore queue", "resume", "save queue", "restore session",
             )
             setting("Sleep timer", "How the sleep timer ends the music.", "sleep", "timer", "bedtime", "stop playing after")
+            setting("Same loudness for every song", "Each song measured once and played as loud as the rest.", "loudness", "normalize", "normalise", "volume leveling", "replaygain", "same volume")
             setting("Crossfade", "Each song fades into the next instead of stopping first.", "crossfade", "fade", "blend", "mix", "transition", "gap")
             setting("Radio mix", "How much of a radio is songs you already play and like.", "radio", "mood", "familiar", "new", "discover")
             setting("Radio: your songs or new ones", "From all new songs to all yours.", "radio mix", "familiar", "discover")
@@ -395,6 +395,7 @@ internal object SettingsIndex {
             setting("Noctorium player", "Noctorium's own player, new; the standard one stays the default.", "player", "own player", "new player", anchor = "Player")
             setting("Song cache", "Songs kept as they play, to play again at once and offline.", "cache", "offline", "keep songs", "storage", "empty cache", "clear cache")
             setting("Keep songs as they play", "Songs kept on this computer once loaded whole.", "cache", "offline", "keep songs")
+            setting("Load the next song ahead", "The next song saved whole while this one plays, so skipping is instant.", "preload", "skip", "next song", "instant")
             setting("At most","How much the song cache may keep before the songs played longest ago make room.", "cache size", "storage", "limit", "gigabytes")
         }
         page(SettingsPage.LYRICS) {

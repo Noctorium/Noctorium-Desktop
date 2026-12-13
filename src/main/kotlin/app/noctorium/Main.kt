@@ -21,6 +21,7 @@ import app.noctorium.platform.LaunchAtLogin
 import app.noctorium.platform.MacBundle
 import app.noctorium.platform.SelfTest
 import app.noctorium.platform.SingleInstance
+import app.noctorium.platform.SkiaRenderer
 import app.noctorium.playback.PlaybackStatus
 import app.noctorium.settings.AppDirectories
 import app.noctorium.ui.AppIcon
@@ -260,6 +261,7 @@ fun main(args: Array<String>) {
         val glass = settings.preferences.seeThrough && SeeThroughWindow.supported
         val frameless = glass && SeeThroughWindow.frameless
         SeeThroughWindow.clearNextWindow = glass && SeeThroughWindow.inPlace
+        SkiaRenderer.chooseFor(glass)
         key(glass) {
         Window(
             onCloseRequest = {

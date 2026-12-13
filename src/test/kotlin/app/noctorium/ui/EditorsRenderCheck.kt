@@ -2,11 +2,9 @@ package app.noctorium.ui
 
 import app.noctorium.core.Destination
 import app.noctorium.desktopAppState
-import app.noctorium.settings.BarElement
-import app.noctorium.settings.BarZone
-import app.noctorium.settings.NowPlayingBlock
+import app.noctorium.settings.CustomNowPlaying
+import app.noctorium.settings.CustomPlayerBar
 import app.noctorium.settings.PageMotion
-import app.noctorium.settings.PartSize
 import app.noctorium.settings.SurfaceStyle
 import app.noctorium.settings.ThemePreset
 import app.noctorium.settings.VisualiserPlace
@@ -53,27 +51,17 @@ class EditorsRenderCheck {
             tour.capture("visualiser-behind", frames = 12)
             state.setVisualiserPlace(VisualiserPlace.BUTTON)
 
-            state.editPlayerBar {
-                copy(on = true, height = 80)
-                    .with(BarElement.SHUFFLE) { copy(shown = true) }
-                    .with(BarElement.PREVIOUS) { copy(shown = true) }
-                    .with(BarElement.REPEAT) { copy(shown = true) }
-                    .with(BarElement.TIME) { copy(shown = true, zone = BarZone.END) }
-                    .with(BarElement.PLAY) { copy(size = PartSize.LARGE) }
-            }
-            tour.open(1280, 3600)
-            tour.fill()
-            tour.settingsPage("PLAYER_BAR", "Edit the player bar")
+            state.editPlayerBar { CustomPlayerBar.PRESETS.first { it.name == "Full controls" }.value.copy(height = 76) }
+            tour.settingsPage("PLAYER_BAR")
+            openEditorPage.value = PlayerEditorKind.BAR
             tour.capture("player-bar-editor", frames = 16)
+            openEditorPage.value = null
 
-            state.editNowPlaying {
-                copy(on = true)
-                    .with(NowPlayingBlock.UP_NEXT) { copy(shown = true) }
-                    .with(NowPlayingBlock.VISUALISER) { copy(shown = true) }
-                    .moved(NowPlayingBlock.TITLE, -1)
-            }
-            tour.settingsPage("NOW_PLAYING", "Edit Now playing")
+            state.editNowPlaying { CustomNowPlaying.PRESETS.first { it.name == "Record" }.value }
+            tour.settingsPage("NOW_PLAYING")
+            openEditorPage.value = PlayerEditorKind.NOW_PLAYING
             tour.capture("now-playing-editor", frames = 16)
+            openEditorPage.value = null
             tour.go(Destination.NOW_PLAYING)
             tour.capture("now-playing-custom", frames = 16)
         } finally {

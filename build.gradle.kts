@@ -384,6 +384,7 @@ tasks.test {
     System.getProperty("noctorium.renderShareCard")?.let { systemProperty("noctorium.renderShareCard", it) }
     System.getProperty("noctorium.renderNew")?.let { systemProperty("noctorium.renderNew", it) }
     System.getProperty("noctorium.renderEditors")?.let { systemProperty("noctorium.renderEditors", it) }
+    System.getProperty("noctorium.editorMouse")?.let { systemProperty("noctorium.editorMouse", it) }
     // A live run wants the real programs, and the test folder above has none of its own. They are named
     // through the same variables a listener can set, so the lookup being tested is the real one.
     val installed = System.getenv("LOCALAPPDATA")?.let { file("$it/Noctorium/bin") }
