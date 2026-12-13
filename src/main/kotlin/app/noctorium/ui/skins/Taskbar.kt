@@ -258,7 +258,7 @@ private fun trayButton(skin: ThemeSkin): Dp = if (skin.isWindows) 22.dp else 34.
  * rounded right end and the name in white bold italic.
  */
 @Composable
-private fun StartButton(skin: ThemeSkin, open: Boolean, action: () -> Unit) {
+internal fun StartButton(skin: ThemeSkin, open: Boolean, action: () -> Unit) {
     when (skin) {
         ThemeSkin.WINDOWS_98 -> PushButton(
             action,

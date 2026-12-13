@@ -468,7 +468,7 @@ fun NoctoriumApp(
                         Box(Modifier.weight(1f)) {
                             GlassContent(queue, playback, appState, MaterialTheme.colorScheme.background, playerAtTop, screens)
                         }
-                    } else if (preferences.playerBarStyle.floats) {
+                    } else if (preferences.barFloats) {
                         Box(Modifier.weight(1f)) { FloatingContent(queue, playback, appState, playerAtTop, screens) }
                     } else {
                         val bar: @Composable () -> Unit = {
@@ -3012,7 +3012,7 @@ internal fun PlayerBar(queue: QueueState, playback: PlaybackState, state: AppSta
     val preferences = state.settings.collectAsState().value.preferences
     val atTop = preferences.playerBarPosition == PlayerBarPosition.TOP
     // A band across a bar that takes a strip of the window; a pill under one that floats, and inside a pane of glass.
-    val pill = preferences.playerBarStyle.floats || (LocalInGlass.current && !skinned())
+    val pill = preferences.barFloats || (LocalInGlass.current && !skinned())
     Column(Modifier.fillMaxWidth()) {
         if (atTop) ConnectStrip(state, pill)
         PlayerBarLayout(queue, playback, state)

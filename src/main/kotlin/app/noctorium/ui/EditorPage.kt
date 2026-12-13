@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LinearScale
 import androidx.compose.material.icons.filled.Lyrics
@@ -119,7 +120,10 @@ import app.noctorium.playback.PlaybackState
 import app.noctorium.playback.PlaybackStatus
 import app.noctorium.playback.QueueState
 import app.noctorium.settings.BarElement
+import app.noctorium.settings.BarItem
 import app.noctorium.settings.BarZone
+import app.noctorium.settings.BlockItem
+import app.noctorium.settings.NowPlayingZone
 import app.noctorium.settings.ChoiceOption
 import app.noctorium.settings.ColourOption
 import app.noctorium.settings.CustomNowPlaying
@@ -228,7 +232,6 @@ internal fun PlayerEditorPage(kind: PlayerEditorKind, state: AppState, back: () 
 }
 
 private const val TRAY = "tray"
-private const val BLOCKS = "blocks"
 
 @Composable
 private fun BarEditor(state: AppState, back: () -> Unit) {
@@ -239,7 +242,9 @@ private fun BarEditor(state: AppState, back: () -> Unit) {
     val item = picked?.let { bar.items.getOrNull(it) }
     fun drop(index: Int, lane: String, at: Int) {
         val element = bar.items.getOrNull(index)?.element
-        session.edit(null) { b -> if (lane == TRAY) b.hide(index) else b.moveTo(index, BarZone.valueOf(lane), at) }
+        session.edit(null) { b ->
+            if (lane == TRAY) b.hide(index) else lane.split(':').let { (zone, line) -> b.moveTo(index, BarZone.valueOf(zone), at, line.toInt()) }
+        }
         val after = state.settings.value.preferences.customPlayerBar.normalised()
         picked = element?.takeIf { !it.repeatable }?.let { e -> after.items.indexOfFirst { it.element == e }.takeIf { it >= 0 } }
     }
@@ -254,19 +259,25 @@ private fun BarEditor(state: AppState, back: () -> Unit) {
         }
     }, parts = {
         EditorOnSwitch("Use my own player bar", bar.on) { on -> session.edit(null, switch = true) { it.copy(on = on) } }
-        Presets(CustomPlayerBar.PRESETS) { preset -> session.edit(null) { preset.value }; picked = null }
-        SectionTitle("Parts", "Drag a part to move it, into the tray to put it away. Click one to change it.")
+        Presets(CustomPlayerBar.PRESETS.filter { it.shownOn(phone = false) }) { preset -> session.edit(null) { preset.value }; picked = null }
+        SectionTitle("Parts", "Drag a part from the tray onto the bar -- the seek bar too -- or between places and rows. Click one to change it.")
+        fun chips(parts: List<IndexedValue<BarItem>>) = parts.map { (i, it) -> BoardChip(i, it.element.displayName, barIcon(it.element)) }
         DragBoard(
-            lanes = BarZone.entries.map { zone ->
-                BoardLane(zone.name, zone.displayName, bar.placed(zone).map { (i, it) -> BoardChip(i, it.element.displayName, barIcon(it.element)) })
-            } + BoardLane(TRAY, "Not shown", bar.hidden.filter { it.value.element.availableOn(phone = false) }.map { (i, it) -> BoardChip(i, it.element.displayName, barIcon(it.element)) }),
+            lanes = listOf(BoardLane(TRAY, "Not shown -- drag onto the bar", chips(bar.hidden.filter { it.value.element.availableOn(phone = false) }))) +
+                (0 until bar.boardLines).flatMap { line ->
+                    BarZone.entries.map { zone ->
+                        BoardLane("${zone.name}:$line", if (line == 0) zone.displayName else "${zone.displayName}, row ${line + 1}", chips(bar.placed(zone, line)), group = line)
+                    }
+                },
             picked = picked, pick = { picked = it }, drop = ::drop,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
             TextButton({ session.edit(null) { it.add(BarElement.SPACER, BarZone.START) } }) { Text("+ Space", fontSize = 12.sp) }
             TextButton({ session.edit(null) { it.add(BarElement.DIVIDER, BarZone.START) } }) { Text("+ Divider", fontSize = 12.sp) }
         }
-        TextButton({ session.edit(null) { CustomPlayerBar(on = true).normalised() }; picked = null }) { Text("Start again from today's bar", fontSize = 12.sp) }
+        TextButton({ session.edit(null) { CustomPlayerBar.of(state.settings.value.preferences.playerBarStyle) }; picked = null }) {
+            Text("Start again from the bar I use now (${preferences.playerBarStyle.displayName})", fontSize = 12.sp)
+        }
     }) {
         if (item != null && picked != null) {
             val index = picked!!
@@ -288,7 +299,7 @@ private fun NowPlayingEditor(state: AppState, back: () -> Unit) {
     val item = picked?.let { layout.blocks.getOrNull(it) }
     fun drop(index: Int, lane: String, at: Int) {
         val block = layout.blocks.getOrNull(index)?.block
-        session.edit(null) { l -> if (lane == TRAY) l.hide(index) else l.moveTo(index, at) }
+        session.edit(null) { l -> if (lane == TRAY) l.hide(index) else l.moveTo(index, NowPlayingZone.valueOf(lane), at) }
         val after = state.settings.value.preferences.customNowPlaying.normalised()
         picked = block?.takeIf { !it.repeatable }?.let { b -> after.blocks.indexOfFirst { it.block == b }.takeIf { it >= 0 } }
     }
@@ -296,16 +307,22 @@ private fun NowPlayingEditor(state: AppState, back: () -> Unit) {
     EditorScaffold(PlayerEditorKind.NOW_PLAYING, session, back, preview = { NowPlayingPreview(state, preferences, layout, picked) { picked = it } }, parts = {
         EditorOnSwitch("Use my own Now playing", layout.on) { on -> session.edit(null, switch = true) { it.copy(on = on) } }
         Presets(CustomNowPlaying.PRESETS) { preset -> session.edit(null) { preset.value }; picked = null }
-        SectionTitle("Blocks", "Top to bottom. Drag a block to move it, into the tray to put it away. Click one to change it.")
+        SectionTitle("Blocks", "Laid out like the screen: drag a block into the top, a column or the foot, top to bottom in each. Click one to change it.")
+        fun chips(blocks: List<IndexedValue<BlockItem>>) = blocks.map { (i, it) -> BoardChip(i, it.block.displayName, blockIcon(it.block)) }
         DragBoard(
             lanes = listOf(
-                BoardLane(BLOCKS, "On the screen", layout.placed.map { (i, it) -> BoardChip(i, it.block.displayName, blockIcon(it.block)) }, vertical = true),
-                BoardLane(TRAY, "Not shown", layout.hidden.filter { it.value.block.availableOn(phone = false) }.map { (i, it) -> BoardChip(i, it.block.displayName, blockIcon(it.block)) }),
-            ),
+                BoardLane(TRAY, "Not shown -- drag onto the screen", chips(layout.hidden.filter { it.value.block.availableOn(phone = false) })),
+                BoardLane(NowPlayingZone.TOP.name, "Across the top", chips(layout.placed(NowPlayingZone.TOP)), vertical = true),
+            ) + listOf(NowPlayingZone.LEFT, NowPlayingZone.MIDDLE, NowPlayingZone.RIGHT).map { zone ->
+                BoardLane(zone.name, zone.displayName, chips(layout.placed(zone)), vertical = true, group = 0)
+            } + BoardLane(NowPlayingZone.BOTTOM.name, "Across the foot", chips(layout.placed(NowPlayingZone.BOTTOM)), vertical = true),
             picked = picked, pick = { picked = it }, drop = ::drop,
         )
         TextButton({ session.edit(null) { it.add(NowPlayingBlock.SPACER) } }, Modifier.padding(vertical = 6.dp)) { Text("+ Space", fontSize = 12.sp) }
-        TextButton({ session.edit(null) { CustomNowPlaying(on = true).normalised() }; picked = null }) { Text("Start again from today's Now playing", fontSize = 12.sp) }
+        val using = preferences.desktop.nowPlaying.layout
+        TextButton({ session.edit(null) { CustomNowPlaying.of(using) ?: CustomNowPlaying(on = true).normalised() }; picked = null }) {
+            Text("Start again from the Now playing I use now (${using.displayName})", fontSize = 12.sp)
+        }
     }) {
         if (item != null && picked != null) {
             val index = picked!!
@@ -446,8 +463,11 @@ private fun NowPlayingPreview(state: AppState, preferences: NoctoriumPreferences
 /** A part as the board shows it. */
 private class BoardChip(val index: Int, val label: String, val icon: ImageVector)
 
-/** A row of parts parts can be dragged into: a place on the bar, the screen's column, or the tray. */
-private class BoardLane(val key: String, val title: String, val chips: List<BoardChip>, val vertical: Boolean = false)
+/**
+ * A row of parts parts can be dragged into: a place on the bar, a place on the screen, or the tray. Lanes one after
+ * another with the same [group] sit side by side, as the bar's places and the screen's columns do.
+ */
+private class BoardLane(val key: String, val title: String, val chips: List<BoardChip>, val vertical: Boolean = false, val group: Int? = null)
 
 /**
  * The parts, by where they are: dragged, a part follows the pointer and lands where it is let go -- before the part it
@@ -484,9 +504,16 @@ private fun DragBoard(lanes: List<BoardLane>, picked: Int?, pick: (Int) -> Unit,
     }
 
     Box(Modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInRoot() }) {
+        // Lanes of one group side by side; the rest each across the board.
+        val blocks = lanes.fold(mutableListOf<MutableList<BoardLane>>()) { acc, lane ->
+            if (lane.group != null && acc.lastOrNull()?.first()?.group == lane.group) acc.last().add(lane) else acc.add(mutableListOf(lane))
+            acc
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            lanes.forEach { lane ->
-                Text(lane.title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            blocks.forEach { block ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    block.forEach { lane -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(lane.title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 val lit = over == lane.key
                 val laneModifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     .onGloballyPositioned { laneRects[lane.key] = it.boundsInRoot() }
@@ -520,6 +547,8 @@ private fun DragBoard(lanes: List<BoardLane>, picked: Int?, pick: (Int) -> Unit,
                         lane.chips.forEach { key(it.index) { chip(it) } }
                         if (lane.chips.isEmpty()) EmptyLane()
                     }
+                }
+                    } }
                 }
             }
         }
@@ -664,6 +693,7 @@ private fun barIcon(element: BarElement): ImageVector = when (element) {
     BarElement.CLOCK -> Icons.Default.Schedule
     BarElement.BACK_10 -> Icons.Default.Replay10
     BarElement.FORWARD_10 -> Icons.Default.Forward10
+    BarElement.HOME -> Icons.Default.Home
     BarElement.SPACER -> Icons.Default.ViewColumn
     BarElement.DIVIDER -> Icons.Default.MoreVert
 }

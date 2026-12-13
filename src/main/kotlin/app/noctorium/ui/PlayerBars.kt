@@ -317,6 +317,9 @@ internal fun SpotlightPlayerBar(queue: QueueState, playback: PlaybackState, stat
  */
 internal val PlayerBarStyle.floats: Boolean get() = this == PlayerBarStyle.FLOATING || this == PlayerBarStyle.ISLAND
 
+/** Whether the bar in use floats over the page: a bar of one's own when it is set to float, else the style's. */
+internal val app.noctorium.settings.NoctoriumPreferences.barFloats: Boolean get() = if (customPlayerBar.on) customPlayerBar.floating else playerBarStyle.floats
+
 /** The Floating bar's height, and the Island's at rest. */
 internal val FLOATING_HEIGHT = 64.dp
 private val ISLAND_HEIGHT = 52.dp
