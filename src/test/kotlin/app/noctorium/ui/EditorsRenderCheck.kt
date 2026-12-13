@@ -1,4 +1,4 @@
-package app.noctorium.ui
+﻿package app.noctorium.ui
 
 import app.noctorium.core.Destination
 import app.noctorium.desktopAppState
@@ -26,6 +26,7 @@ class EditorsRenderCheck {
         val tour = WindowTour(state, root)
         try {
             state.setUpdateCheckOnLaunch(false)
+            state.finishSetup()
             state.setTheme(ThemePreset.NOCTORIUM_NIGHT)
             tour.open(1280, 800)
             tour.fill()
@@ -64,6 +65,44 @@ class EditorsRenderCheck {
             openEditorPage.value = null
             tour.go(Destination.NOW_PLAYING)
             tour.capture("now-playing-custom", frames = 16)
+        } finally {
+            tour.close()
+        }
+    }
+
+    /** The seek bar as a part, the lowest bar's one-line title, and Now playing in rows. */
+    @Test
+    fun `the seek bar part, a low bar and blocks side by side draw`() {
+        val root = System.getProperty("noctorium.renderEditors")?.let(::File) ?: return
+        val state = desktopAppState()
+        val tour = WindowTour(state, root)
+        try {
+            state.setUpdateCheckOnLaunch(false)
+            state.finishSetup()
+            state.setTheme(ThemePreset.NOCTORIUM_NIGHT)
+            tour.open(1280, 800)
+            tour.fill()
+
+            state.editPlayerBar { CustomPlayerBar.PRESETS.first { it.name == "Toolbar style" }.value }
+            tour.go(Destination.HOME)
+            tour.capture("bar-toolbar-style", frames = 12)
+            state.editPlayerBar { CustomPlayerBar.PRESETS.first().value.copy(height = CustomPlayerBar.LOWEST) }
+            tour.capture("bar-lowest", frames = 12)
+            state.editPlayerBar { CustomPlayerBar.PRESETS.first().value.copy(height = 44) }
+            tour.capture("bar-lowest-two-lines", frames = 12)
+            state.editPlayerBar { CustomPlayerBar.PRESETS.first { it.name == "Toolbar style" }.value }
+            tour.settingsPage("PLAYER_BAR")
+            openEditorPage.value = PlayerEditorKind.BAR
+            tour.capture("bar-editor-toolbar-style", frames = 16)
+            openEditorPage.value = null
+
+            state.editNowPlaying { CustomNowPlaying.PRESETS.first { it.name == "Side by side" }.value }
+            tour.go(Destination.NOW_PLAYING)
+            tour.capture("now-playing-side-by-side", frames = 16)
+            tour.settingsPage("NOW_PLAYING")
+            openEditorPage.value = PlayerEditorKind.NOW_PLAYING
+            tour.capture("now-playing-editor-side-by-side", frames = 16)
+            openEditorPage.value = null
         } finally {
             tour.close()
         }

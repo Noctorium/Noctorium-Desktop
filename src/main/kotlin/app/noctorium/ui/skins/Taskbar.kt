@@ -513,9 +513,9 @@ private fun TrayIcons(skin: ThemeSkin, queue: QueueState, playback: PlaybackStat
     if (PlayerButton.DEVICES in shown) DevicesButton(state, Modifier.size(button))
 }
 
-/** The time, as the clock in the corner of the screen showed it, moving on at each minute. */
+/** The time now, in the short form of the locale, moving on at each minute. */
 @Composable
-private fun Clock(skin: ThemeSkin) {
+internal fun rememberClockText(): String {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -525,7 +525,13 @@ private fun Clock(skin: ThemeSkin) {
         }
     }
     // Newer locale data puts a narrow no-break space before AM and PM, which the period's fonts have no letter for.
-    val text = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)).replace(' ', ' ').replace(' ', ' ')
+    return now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)).replace(' ', ' ').replace(' ', ' ')
+}
+
+/** The time, as the clock in the corner of the screen showed it, moving on at each minute. */
+@Composable
+private fun Clock(skin: ThemeSkin) {
+    val text = rememberClockText()
     Text(
         text,
         fontSize = if (skin.isWindows) 11.sp else 12.sp,

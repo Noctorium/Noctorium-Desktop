@@ -33,8 +33,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Album
@@ -652,6 +658,13 @@ private fun barIcon(element: BarElement): ImageVector = when (element) {
     BarElement.VISUALISER -> Icons.Default.GraphicEq
     BarElement.SPEED -> Icons.Default.Speed
     BarElement.SLEEP -> Icons.Default.Bedtime
+    BarElement.SEEK -> Icons.Default.LinearScale
+    BarElement.STOP -> Icons.Default.Stop
+    BarElement.ADD -> Icons.AutoMirrored.Filled.PlaylistAdd
+    BarElement.MENU -> Icons.Default.MoreHoriz
+    BarElement.CLOCK -> Icons.Default.Schedule
+    BarElement.BACK_10 -> Icons.Default.Replay10
+    BarElement.FORWARD_10 -> Icons.Default.Forward10
     BarElement.SPACER -> Icons.Default.ViewColumn
     BarElement.DIVIDER -> Icons.Default.MoreVert
 }
@@ -669,5 +682,6 @@ private fun blockIcon(block: NowPlayingBlock): ImageVector = when (block) {
     NowPlayingBlock.INFO -> Icons.Default.LibraryMusic
     NowPlayingBlock.QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
     NowPlayingBlock.VOLUME -> Icons.AutoMirrored.Filled.VolumeUp
+    NowPlayingBlock.LIKE -> Icons.Default.FavoriteBorder
     NowPlayingBlock.SPACER -> Icons.Default.ViewColumn
 }

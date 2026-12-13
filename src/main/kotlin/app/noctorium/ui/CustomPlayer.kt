@@ -28,8 +28,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
@@ -48,7 +53,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +70,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -94,10 +104,14 @@ import app.noctorium.settings.PartSize
 import app.noctorium.settings.PlayStyle
 import app.noctorium.settings.TimeShown
 import app.noctorium.settings.TitleLines
+import app.noctorium.settings.JUMP_MS
+import app.noctorium.settings.VerticalPlace
 import app.noctorium.settings.queueLength
+import app.noctorium.settings.seekWidth
 import app.noctorium.settings.spacerHeight
 import app.noctorium.settings.spacerWidth
 import app.noctorium.ui.icons.Icon
+import app.noctorium.ui.skins.rememberClockText
 import app.noctorium.ui.skins.skinShape
 
 /*
@@ -213,7 +227,7 @@ internal fun CustomPlayerBarView(bar: CustomPlayerBar, queue: QueueState, playba
                 Row(Modifier.fillMaxWidth().height(bar.height.dp).padding(horizontal = (bar.padding ?: 18).dp), verticalAlignment = Alignment.CenterVertically) {
                     // The two sides share the room and the middle stays the middle -- unless the title or a space
                     // that fills is in the middle, which then takes it.
-                    val growing = BarZone.entries.filter { zone -> bar.inZone(zone).any { it.element == BarElement.SPACER && spacerWidth(it.size) == null } || (zone == BarZone.CENTRE && bar.inZone(zone).any { it.element == BarElement.TITLE }) }
+                    val growing = BarZone.entries.filter { zone -> bar.fills(zone) || (zone == BarZone.CENTRE && bar.inZone(zone).any { it.element == BarElement.TITLE }) }
                     fun grows(zone: BarZone) = if (BarZone.CENTRE in growing) zone == BarZone.CENTRE else zone != BarZone.CENTRE
                     BarZone.entries.forEach { zone ->
                         val arrangement = if (zone == BarZone.END) Arrangement.spacedBy(bar.spacing.dp, Alignment.End) else Arrangement.spacedBy(bar.spacing.dp)
@@ -240,17 +254,41 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
     when (item.element) {
         BarElement.TITLE -> Box(if (weighted) Modifier.weight(1f).then(tag) else Modifier.widthIn(max = 260.dp).then(tag)) {
             InPartColour(ink) {
-                Column {
-                    val title = track?.title ?: "Nothing playing"
-                    val marquee = if (item.title == TitleLines.SCROLLING) Modifier.basicMarquee() else Modifier
-                    Text(title, maxLines = 1, overflow = if (item.title == TitleLines.SCROLLING) TextOverflow.Clip else TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = (14 * scale).sp, modifier = marquee)
-                    if (item.title != TitleLines.TITLE) Text(track?.artistLine.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = quiet, fontSize = (12 * scale).sp, modifier = marquee)
+                val title = track?.title ?: "Nothing playing"
+                val marquee = if (item.title == TitleLines.SCROLLING) Modifier.basicMarquee() else Modifier
+                val cut = if (item.title == TitleLines.SCROLLING) TextOverflow.Clip else TextOverflow.Ellipsis
+                val artist = track?.artistLine.orEmpty().takeIf { item.title != TitleLines.TITLE && it.isNotEmpty() }
+                if (bar.twoLineTitle(item, LocalDensity.current.fontScale) || artist == null) {
+                    Column {
+                        // Tight line heights: the theme's own 24 sp lines would need a taller bar than twoLineTitle allows for.
+                        Text(title, maxLines = 1, overflow = cut, fontWeight = FontWeight.SemiBold, fontSize = (14 * scale).sp, lineHeight = (18 * scale).sp, modifier = marquee)
+                        if (artist != null) Text(artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = quiet, fontSize = (12 * scale).sp, lineHeight = (16 * scale).sp, modifier = marquee)
+                    }
+                } else {
+                    // Too low a bar for two lines: the artist after the title on one, so neither is cut in half.
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(title) }
+                            withStyle(SpanStyle(color = quiet)) { append(" · $artist") }
+                        },
+                        maxLines = 1, overflow = cut, fontSize = (13 * scale).sp, modifier = marquee,
+                    )
                 }
             }
         }
         BarElement.SPACER -> {
             val width = spacerWidth(item.size)
             Spacer(if (width == null && weighted) Modifier.weight(1f).then(tag) else Modifier.width((width ?: 24).dp).then(tag))
+        }
+        BarElement.SEEK -> {
+            val width = seekWidth(item.size)
+            val room = if (width == null && weighted) Modifier.weight(1f) else Modifier.width((width ?: 200).dp)
+            val preferences = state.settings.collectAsState().value.preferences
+            Box(room.padding(horizontal = 6.dp).then(tag), contentAlignment = Alignment.Center) {
+                InPartColour(ink) {
+                    PlaybackProgressBar(playback, state::seekTo, Modifier.fillMaxWidth(), preferences.progressBarStyle, preferences.timeDisplay, compact = true, timesAfter = item.timesAfter)
+                }
+            }
         }
         else -> Box(tag, contentAlignment = Alignment.Center) {
             InPartColour(ink) {
@@ -303,7 +341,28 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                     BarElement.SPEED -> SpeedButton(playback, state, size = (36 * scale).dp)
                     BarElement.SLEEP -> SleepTimerButton(state, size = (34 * scale).dp)
                     BarElement.DIVIDER -> Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height((bar.height * .45f).dp).background(LocalContentColor.current.copy(alpha = .25f)))
-                    BarElement.TITLE, BarElement.SPACER -> Unit
+                    BarElement.STOP -> IconButton(state::stop, enabled = track != null) { Icon(Icons.Default.Stop, "Stop", Modifier.size(icon)) }
+                    BarElement.ADD -> {
+                        var adding by remember { mutableStateOf(false) }
+                        IconButton({ adding = true }, enabled = track != null) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist", Modifier.size(icon)) }
+                        if (adding && track != null) {
+                            val library by state.library.collectAsState()
+                            AddToPlaylistDialog(track, library.localPlaylists, state) { adding = false }
+                        }
+                    }
+                    BarElement.MENU -> Box {
+                        var open by remember { mutableStateOf(false) }
+                        IconButton({ open = true }, enabled = track != null) { Icon(Icons.Default.MoreVert, "Song menu", Modifier.size(icon), tint = quiet) }
+                        if (track != null) SongMenu(track, state, open) { open = false }
+                    }
+                    BarElement.CLOCK -> Text(rememberClockText(), fontSize = (12 * scale).sp, color = quiet, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+                    BarElement.BACK_10 -> IconButton({ state.seekTo((playback.positionMs - JUMP_MS).coerceAtLeast(0)) }, enabled = track != null) {
+                        Icon(Icons.Default.Replay10, "Back 10 seconds", Modifier.size(icon))
+                    }
+                    BarElement.FORWARD_10 -> IconButton({ state.seekTo((playback.positionMs + JUMP_MS).coerceAtMost(playback.durationMs.coerceAtLeast(0))) }, enabled = track != null && playback.durationMs > 0) {
+                        Icon(Icons.Default.Forward10, "Forward 10 seconds", Modifier.size(icon))
+                    }
+                    BarElement.TITLE, BarElement.SPACER, BarElement.SEEK -> Unit
                 }
             }
         }
@@ -376,35 +435,70 @@ private fun BlockAlign?.horizontal(standard: Alignment.Horizontal): Alignment.Ho
     null -> standard
 }
 
-/** Whether [item] takes whatever room the rest leave. */
+/** Whether [item], in a row of its own, takes whatever room the rest leave. */
 private fun fills(item: BlockItem) = item.block == NowPlayingBlock.COVER ||
     (item.block == NowPlayingBlock.LYRICS && item.size == PartSize.HUGE) ||
     (item.block == NowPlayingBlock.SPACER && spacerHeight(item.size) == null)
 
+/** Where a block of [this] alignment sits in the room it is given; null is the middle, as it always was. */
+private fun BlockAlign?.box(): Alignment = when (this) {
+    BlockAlign.START -> Alignment.CenterStart
+    BlockAlign.END -> Alignment.CenterEnd
+    else -> Alignment.Center
+}
+
 /**
  * Now playing as the editor has it, top to bottom: drawn by NowPlayingHero, which hands over its own [cover], [seekBar]
- * and [footer] so a block is the very part the other layouts draw.
+ * and [footer] so a block is the very part the other layouts draw. Blocks set beside the one above share its row.
  */
 @Composable
 internal fun ColumnScope.CustomNowPlayingBlocks(
     layout: CustomNowPlaying, track: Track, playback: PlaybackState, state: AppState, hasNext: Boolean, coverScale: Float,
     cover: @Composable (Dp) -> Unit, seekBar: @Composable (Modifier) -> Unit, footer: @Composable () -> Unit,
 ) {
-    val placed = layout.placed
-    placed.forEach { (index, item) ->
-        if (item.gapAbove > 0 && item.block != NowPlayingBlock.SPACER) Spacer(Modifier.height(item.gapAbove.dp))
-        val size = item.size.scale
-        val tag = Modifier.editorPart(index)
-        val tint = partInk(item.colour, item.argb, track.artworkUrl)
-        val across = item.align.horizontal(Alignment.CenterHorizontally)
-        InPartColour(tint) {
-            when (item.block) {
-                NowPlayingBlock.COVER -> BoxWithConstraints(
-                    Modifier.weight(1f).fillMaxWidth().then(tag),
-                    contentAlignment = when (item.align) { BlockAlign.START -> Alignment.CenterStart; BlockAlign.END -> Alignment.CenterEnd; else -> Alignment.Center },
-                ) {
-                    val side = minOf(430.dp * coverScale * size, maxWidth * .9f, maxHeight)
-                    val shape = coverShape(item.cover, 12.dp)
+    val rows = layout.rows
+    val filled = rows.any { it.size == 1 && fills(it.single().value) }
+    if (!filled && layout.vertical != null && layout.vertical != VerticalPlace.TOP) Spacer(Modifier.weight(1f))
+    rows.forEach { row ->
+        val first = row.first().value
+        if (first.gapAbove > 0 && first.block != NowPlayingBlock.SPACER) Spacer(Modifier.height(first.gapAbove.dp))
+        if (row.size == 1) {
+            val (index, item) = row.single()
+            val align = item.align ?: layout.align
+            Box(if (fills(item)) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth(), contentAlignment = align.box()) {
+                NowPlayingBlockView(index, item, align, inRow = false, fill = fills(item), track, playback, state, hasNext, coverScale, cover, seekBar, footer)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                row.forEach { (index, item) ->
+                    // In a row, writing reads best from the left unless asked otherwise.
+                    val align = item.align ?: layout.align ?: BlockAlign.START
+                    Box(if (item.block == NowPlayingBlock.COVER) Modifier else Modifier.weight(1f), contentAlignment = align.box()) {
+                        NowPlayingBlockView(index, item, align, inRow = true, fill = false, track, playback, state, hasNext, coverScale, cover, seekBar, footer)
+                    }
+                }
+            }
+        }
+    }
+    if (!filled && layout.vertical != VerticalPlace.BOTTOM) Spacer(Modifier.weight(1f))
+}
+
+@Composable
+private fun NowPlayingBlockView(
+    index: Int, item: BlockItem, align: BlockAlign?, inRow: Boolean, fill: Boolean,
+    track: Track, playback: PlaybackState, state: AppState, hasNext: Boolean, coverScale: Float,
+    cover: @Composable (Dp) -> Unit, seekBar: @Composable (Modifier) -> Unit, footer: @Composable () -> Unit,
+) {
+    val size = item.size.scale
+    val tag = Modifier.editorPart(index)
+    val tint = partInk(item.colour, item.argb, track.artworkUrl)
+    val across = align.horizontal(Alignment.CenterHorizontally)
+    val wide = Modifier.fillMaxWidth((item.width ?: 100) / 100f)
+    InPartColour(tint) {
+        when (item.block) {
+            NowPlayingBlock.COVER -> {
+                val shape = coverShape(item.cover, 12.dp)
+                val drawn: @Composable (Dp) -> Unit = { side ->
                     Box(
                         Modifier
                             .then(if (item.shadow) Modifier.shadow(24.dp, shape) else Modifier)
@@ -412,71 +506,92 @@ internal fun ColumnScope.CustomNowPlayingBlocks(
                             .then(if (item.cover != CoverShape.ROUNDED) Modifier.clip(shape) else Modifier),
                     ) { cover(side) }
                 }
-                NowPlayingBlock.TITLE -> Column(Modifier.fillMaxWidth().then(tag), horizontalAlignment = across) {
-                    val align = when (across) { Alignment.Start -> TextAlign.Start; Alignment.End -> TextAlign.End; else -> TextAlign.Center }
-                    Text(track.title, maxLines = item.maxLines, overflow = TextOverflow.Ellipsis, fontSize = (24 * size).sp, fontWeight = FontWeight.Bold, textAlign = align)
-                    Text(track.artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint ?: ink(.62f), fontSize = (14 * size).sp, modifier = Modifier.opensArtistOf(track, state))
-                    Spacer(Modifier.height(10.dp))
-                }
-                NowPlayingBlock.SEEKBAR -> Box(Modifier.fillMaxWidth().then(tag)) { seekBar(Modifier.fillMaxWidth()) }
-                NowPlayingBlock.CONTROLS -> Box(tag) {
-                    ScaledBy(size) {
-                        val queue = state.shownQueue.collectAsState().value
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val side = item.sideButtons ?: false
-                            if (side) IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, "Shuffle", tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else ink(.62f)) }
-                            TransportControls(playback, state, hasNext)
-                            if (side) IconButton(state::cycleRepeat) {
-                                Icon(if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "Repeat", tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else ink(.62f))
-                            }
+                if (inRow) Box(tag) { drawn((120 * size).dp) }
+                else BoxWithConstraints(Modifier.fillMaxSize().then(tag), contentAlignment = align.box()) { drawn(minOf(430.dp * coverScale * size, maxWidth * .9f, maxHeight)) }
+            }
+            NowPlayingBlock.TITLE -> Column(wide.then(tag), horizontalAlignment = across) {
+                val written = when (across) { Alignment.Start -> TextAlign.Start; Alignment.End -> TextAlign.End; else -> TextAlign.Center }
+                Text(track.title, maxLines = item.maxLines, overflow = TextOverflow.Ellipsis, fontSize = (24 * size).sp, fontWeight = FontWeight.Bold, textAlign = written)
+                Text(track.artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint ?: ink(.62f), fontSize = (14 * size).sp, modifier = Modifier.opensArtistOf(track, state))
+                if (!inRow) Spacer(Modifier.height(10.dp))
+            }
+            NowPlayingBlock.SEEKBAR -> Box(wide.then(tag)) { seekBar(Modifier.fillMaxWidth()) }
+            NowPlayingBlock.CONTROLS -> Box(tag) {
+                ScaledBy(size) {
+                    val queue = state.shownQueue.collectAsState().value
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val side = item.sideButtons ?: false
+                        if (side) IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, "Shuffle", tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else ink(.62f)) }
+                        TransportControls(playback, state, hasNext)
+                        if (side) IconButton(state::cycleRepeat) {
+                            Icon(if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "Repeat", tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else ink(.62f))
                         }
                     }
                 }
-                NowPlayingBlock.TOOLS -> Box(Modifier.fillMaxWidth().then(tag)) { footer() }
-                NowPlayingBlock.LYRICS -> {
-                    val room = if (item.size == PartSize.HUGE) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height((180 * size).dp)
-                    Box(room.then(tag)) { LyricLines(track, state, across) }
+            }
+            NowPlayingBlock.TOOLS -> Box(wide.then(tag)) { footer() }
+            NowPlayingBlock.LYRICS -> {
+                val room = when {
+                    fill -> Modifier.fillMaxSize()
+                    item.size == PartSize.HUGE -> wide.height(360.dp)
+                    else -> wide.height((180 * size).dp)
                 }
-                NowPlayingBlock.UP_NEXT -> Box(Modifier.fillMaxWidth().then(tag), contentAlignment = if (across == Alignment.Start) Alignment.CenterStart else if (across == Alignment.End) Alignment.CenterEnd else Alignment.Center) {
-                    val queue = state.shownQueue.collectAsState().value
-                    val next = queue.tracks.getOrNull(queue.currentIndex + 1) ?: queue.suggestions.firstOrNull()
-                    Text(next?.let { "Up next: ${it.title} · ${it.artistLine}" } ?: "Nothing up next", color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
-                }
-                NowPlayingBlock.VISUALISER -> {
-                    val style = state.settings.collectAsState().value.preferences.visualiser.orBars()
-                    AudioVisualiser(style, state, Modifier.fillMaxWidth().height((56 * size).dp).padding(vertical = 4.dp).then(tag))
-                }
-                NowPlayingBlock.ARTIST -> Box(Modifier.fillMaxWidth().then(tag), contentAlignment = if (across == Alignment.Start) Alignment.CenterStart else if (across == Alignment.End) Alignment.CenterEnd else Alignment.Center) {
-                    FollowArtistChip(track, state)
-                }
-                NowPlayingBlock.INFO -> Box(Modifier.fillMaxWidth().then(tag), contentAlignment = if (across == Alignment.Start) Alignment.CenterStart else if (across == Alignment.End) Alignment.CenterEnd else Alignment.Center) {
-                    Text(listOfNotNull(track.album?.title, track.provider.displayName).joinToString(" · "), color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 4.dp))
-                }
-                NowPlayingBlock.QUEUE -> Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).padding(vertical = 4.dp).then(tag)) {
-                    val queue = state.shownQueue.collectAsState().value
-                    val from = queue.currentIndex + 1
-                    queue.tracks.drop(from).take(queueLength(item.size)).forEachIndexed { i, next ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { state.jumpToQueueItem(from + i) }.padding(vertical = 4.dp, horizontal = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RemoteArtwork(next.artworkUrl, next.provider, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(next.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(next.artistLine, color = ink(.62f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                Box(room.then(tag)) { LyricLines(track, state, across) }
+            }
+            NowPlayingBlock.UP_NEXT -> Box(wide.then(tag), contentAlignment = align.box()) {
+                val queue = state.shownQueue.collectAsState().value
+                val next = queue.tracks.getOrNull(queue.currentIndex + 1) ?: queue.suggestions.firstOrNull()
+                Text(next?.let { "Up next: ${it.title} · ${it.artistLine}" } ?: "Nothing up next", color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
+            }
+            NowPlayingBlock.VISUALISER -> {
+                val style = state.settings.collectAsState().value.preferences.visualiser.orBars()
+                AudioVisualiser(style, state, wide.height((56 * size).dp).padding(vertical = 4.dp).then(tag))
+            }
+            NowPlayingBlock.ARTIST -> Box(tag) { FollowArtistChip(track, state) }
+            NowPlayingBlock.INFO -> Box(tag) {
+                Text(listOfNotNull(track.album?.title, track.provider.displayName).joinToString(" · "), color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 4.dp))
+            }
+            NowPlayingBlock.QUEUE -> Column(wide.widthIn(max = 520.dp).padding(vertical = 4.dp).then(tag)) {
+                val queue = state.shownQueue.collectAsState().value
+                val from = queue.currentIndex + 1
+                queue.tracks.drop(from).take(queueLength(item.size)).forEachIndexed { i, next ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { state.jumpToQueueItem(from + i) }.padding(vertical = 4.dp, horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RemoteArtwork(next.artworkUrl, next.provider, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(next.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(next.artistLine, color = ink(.62f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (queue.tracks.size <= from) Text("Nothing up next", color = ink(.62f), fontSize = 12.sp)
                 }
-                NowPlayingBlock.VOLUME -> Box(Modifier.fillMaxWidth().then(tag), contentAlignment = Alignment.Center) { VolumeControl(playback, state) }
-                NowPlayingBlock.SPACER -> {
-                    val height = spacerHeight(item.size)
-                    Spacer(if (height == null) Modifier.weight(1f).fillMaxWidth().then(tag) else Modifier.fillMaxWidth().height(height.dp).then(tag))
+                if (queue.tracks.size <= from) Text("Nothing up next", color = ink(.62f), fontSize = 12.sp)
+            }
+            NowPlayingBlock.VOLUME -> Box(wide.then(tag), contentAlignment = align.box()) { VolumeControl(playback, state) }
+            NowPlayingBlock.LIKE -> Row(tag, verticalAlignment = Alignment.CenterVertically) {
+                ScaledBy(size) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LikeButton(track, state)
+                        Box {
+                            var open by remember { mutableStateOf(false) }
+                            IconButton({ open = true }) { Icon(Icons.Default.MoreVert, "Song menu", tint = tint ?: ink(.62f)) }
+                            SongMenu(track, state, open) { open = false }
+                        }
+                    }
                 }
+            }
+            NowPlayingBlock.SPACER -> {
+                val height = spacerHeight(item.size)
+                Spacer(
+                    when {
+                        inRow -> Modifier.width(24.dp).then(tag)
+                        height == null -> Modifier.fillMaxSize().then(tag)
+                        else -> Modifier.fillMaxWidth().height(height.dp).then(tag)
+                    },
+                )
             }
         }
     }
-    if (placed.none { fills(it.value) }) Spacer(Modifier.weight(1f))
 }
