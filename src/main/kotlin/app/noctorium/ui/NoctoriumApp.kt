@@ -688,13 +688,19 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
     // As tall as its playlists, and never pushing Settings out of the window.
     LazyColumn(Modifier.weight(1f, fill = false).classicScrollbar(list), state = list) {
         items(library.localPlaylists, key = { "local:${it.id}" }) { playlist ->
-            SidebarPlaylist(playlist.title, compact) {
+            val first = playlist.tracks.firstOrNull()
+            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }) {
                 state.openLocalPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
         }
         items(ordered, key = { "playlist:${it.playlistKey}" }) { playlist ->
-            SidebarPlaylist(playlist.title, compact) {
+            val icon: @Composable () -> Unit = when {
+                playlist.isLikedCollection() -> { { SidebarPlaylistIcon(null, null, Icons.Default.Favorite) } }
+                playlist.isArtistPage() -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider, Icons.Default.Person, CircleShape) } }
+                else -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider) } }
+            }
+            SidebarPlaylist(playlist.title, compact, icon) {
                 state.openPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -706,19 +712,45 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
 }
 
 @Composable
-private fun SidebarPlaylist(title: String, compact: Boolean, open: () -> Unit) {
-    Text(
-        title,
+internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable () -> Unit, open: () -> Unit) {
+    Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = open)
             .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 13.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(if (compact) 18.dp else 22.dp)) { icon() }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            title,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A playlist's cover, small, or [fallback] on a tinted tile when it has none -- liked songs always the heart. */
+@Composable
+internal fun SidebarPlaylistIcon(
+    url: String?,
+    provider: ProviderType?,
+    fallback: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.QueueMusic,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(4.dp),
+) {
+    Box(
+        Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .6f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (url != null && provider != null) {
+            RemoteArtwork(url, provider, Modifier.fillMaxSize())
+        } else {
+            Icon(fallback, null, Modifier.fillMaxSize(.7f), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
 }
 
 /**
