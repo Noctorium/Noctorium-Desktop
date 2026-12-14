@@ -689,7 +689,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
     LazyColumn(Modifier.weight(1f, fill = false).classicScrollbar(list), state = list) {
         items(library.localPlaylists, key = { "local:${it.id}" }) { playlist ->
             val first = playlist.tracks.firstOrNull()
-            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }) {
+            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }, { NoctoriumBadge() }) {
                 state.openLocalPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -700,7 +700,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
                 playlist.isArtistPage() -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider, Icons.Default.Person, CircleShape) } }
                 else -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider) } }
             }
-            SidebarPlaylist(playlist.title, compact, icon) {
+            SidebarPlaylist(playlist.title, compact, icon, { ProviderBadge(playlist.provider, compact = true) }) {
                 state.openPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -712,7 +712,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
 }
 
 @Composable
-internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable () -> Unit, open: () -> Unit) {
+internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable () -> Unit, badge: @Composable () -> Unit, open: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -725,11 +725,17 @@ internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable 
         Spacer(Modifier.width(8.dp))
         Text(
             title,
+            Modifier.weight(1f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        // Rows too short for a badge leave it out.
+        if (!compact) {
+            Spacer(Modifier.width(6.dp))
+            badge()
+        }
     }
 }
 
@@ -1488,7 +1494,7 @@ internal fun localPlaylistLine(playlist: LocalPlaylist): String {
 }
 
 @Composable
-private fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: () -> Unit) {
+internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: () -> Unit) {
     ListRow(onClick = open, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(13.dp)) {
         Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -1514,6 +1520,8 @@ private fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: () 
             IconButton({ state.copyPlaylistShareLink(playlist) }) {
                 Icon(Icons.Default.Share, "Copy share link", Modifier.size(18.dp))
             }
+            NoctoriumBadge()
+            Spacer(Modifier.width(8.dp))
             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -1874,7 +1882,7 @@ private fun SoundCloudNamePrompt(state: AppState) {
 }
 
 @Composable
-private fun PlaylistRow(playlist: Playlist, open: () -> Unit) {
+internal fun PlaylistRow(playlist: Playlist, open: () -> Unit) {
     ListRow(onClick = open, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(13.dp)) {
         Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(skinShape(RoundedCornerShape(9.dp))), contentAlignment = Alignment.Center) {

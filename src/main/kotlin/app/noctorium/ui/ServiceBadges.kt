@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -100,6 +105,39 @@ internal fun ProviderBadge(provider: ProviderType, compact: Boolean = false) {
         }
     }
 }
+
+/**
+ * The compact badge of a Noctorium playlist, beside the services' own: the same chip, as tall and with the same
+ * corners, with the app's mark filling it -- or "NOC" on Noctorium's purple, when the badges are letters.
+ */
+@Composable
+internal fun NoctoriumBadge() {
+    val corners = skinCorners(RoundedCornerShape(6.dp))
+    if (LocalServiceBadgeStyle.current == ServiceBadgeStyle.LETTERS) {
+        BadgeLetters("NOC", Modifier.clip(corners).background(NoctoriumPurpleStrong.copy(alpha = .9f)).padding(horizontal = 6.dp, vertical = 4.dp))
+        return
+    }
+    HoverHint("Noctorium") {
+        Layout(
+            content = {
+                BadgeLetters("NOC")
+                // The app's icon is a white mark on a black tile: its brightness made its opacity leaves the mark alone.
+                Image(painterResource("noctorium-mark.png"), null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(WHITE_BY_BRIGHTNESS))
+            },
+            modifier = Modifier.clip(corners).background(NoctoriumPurpleStrong.copy(alpha = .9f))
+                .semantics { contentDescription = "Noctorium" }.padding(4.dp),
+        ) { (line, mark), _ ->
+            // Sized and centred as a service's mark is (see CompactMark).
+            val side = line.measure(Constraints()).height
+            val size = maxOf((side * MARK_SHARE).roundToInt(), MARK_AT_LEAST.roundToPx()).coerceAtMost(side)
+            val drawn = mark.measure(Constraints.fixed(size, size))
+            layout(side, side) { drawn.place((side - size) / 2, (side - size) / 2) }
+        }
+    }
+}
+
+/** White everywhere, as opaque as the picture is bright. */
+private val WHITE_BY_BRIGHTNESS = ColorMatrix(floatArrayOf(0f, 0f, 0f, 0f, 255f, 0f, 0f, 0f, 0f, 255f, 0f, 0f, 0f, 0f, 255f, 1f, 0f, 0f, 0f, 0f))
 
 /**
  * A compact badge's mark, in a square as tall as the badge's [letters] would be. The letters are measured and never
