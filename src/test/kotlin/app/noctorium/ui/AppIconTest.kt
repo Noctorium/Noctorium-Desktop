@@ -54,8 +54,9 @@ class AppIconTest {
      */
     @Test
     fun `the picture survives every size, dark field and bright figure both`() {
-        AppIcon.SIZES.forEach { size ->
-            val image = AppIcon.image(size)
+        // Both pictures; the new one's figure is purple lines, so bright is judged by its brightest channel.
+        for (style in app.noctorium.settings.AppIconStyle.entries) AppIcon.SIZES.forEach { size ->
+            val image = AppIcon.image(size, style)
             var darkest = 255
             var brightest = 0
             for (x in 0 until size) {
@@ -64,11 +65,12 @@ class AppIconTest {
                     if (pixel ushr 24 < 128) continue
                     val luma = luma(pixel)
                     if (luma < darkest) darkest = luma
-                    if (luma > brightest) brightest = luma
+                    val channel = maxOf(pixel shr 16 and 0xFF, pixel shr 8 and 0xFF, pixel and 0xFF)
+                    if (channel > brightest) brightest = channel
                 }
             }
-            assertTrue(darkest < 40, "the $size icon has no dark field: darkest is $darkest")
-            assertTrue(brightest > 170, "the $size icon has no bright figure: brightest is $brightest")
+            assertTrue(darkest < 40, "the $style $size icon has no dark field: darkest is $darkest")
+            assertTrue(brightest > 170, "the $style $size icon has no bright figure: brightest is $brightest")
         }
     }
 

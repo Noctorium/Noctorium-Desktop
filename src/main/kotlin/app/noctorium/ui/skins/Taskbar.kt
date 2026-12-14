@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -269,7 +270,7 @@ internal fun StartButton(skin: ThemeSkin, open: Boolean, action: () -> Unit) {
             minWidth = 0.dp,
             minHeight = 22.dp,
         ) {
-            Image(painterResource("noctorium-mark.png"), null, Modifier.size(16.dp), contentScale = ContentScale.Crop)
+            Image(noctoriumMark(), null, Modifier.size(16.dp), contentScale = ContentScale.Crop)
             Spacer(Modifier.width(3.dp))
             Text("Noctorium", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -303,7 +304,7 @@ internal fun StartButton(skin: ThemeSkin, open: Boolean, action: () -> Unit) {
                     .padding(start = 8.dp, end = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource("noctorium-mark.png"), null, Modifier.size(20.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
+                Image(noctoriumMark(), null, Modifier.size(20.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
                 Spacer(Modifier.width(5.dp))
                 androidx.compose.material3.Text(
                     "Noctorium",
@@ -326,7 +327,7 @@ internal fun StartButton(skin: ThemeSkin, open: Boolean, action: () -> Unit) {
             color = if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = .06f),
         ) {
             Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource("noctorium-mark.png"), null, Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+                Image(noctoriumMark(), null, Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
                 Spacer(Modifier.width(8.dp))
                 Text("Noctorium", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }

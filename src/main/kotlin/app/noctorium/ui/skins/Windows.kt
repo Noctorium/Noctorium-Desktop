@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -99,7 +100,7 @@ internal fun TitleBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painterResource("noctorium-mark.png"),
+            noctoriumMark(),
             null,
             Modifier.size(16.dp).clip(RoundedCornerShape(if (xp) 3.dp else 0.dp)),
             contentScale = ContentScale.Crop,

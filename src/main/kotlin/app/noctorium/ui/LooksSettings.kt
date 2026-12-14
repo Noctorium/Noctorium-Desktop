@@ -45,6 +45,10 @@ import app.noctorium.settings.IconSet
 import app.noctorium.settings.NoctoriumPreferences
 import app.noctorium.settings.QueueColumn
 import app.noctorium.settings.ServiceBadgeStyle
+import app.noctorium.settings.AppIconStyle
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import app.noctorium.settings.VisualiserStyle
 import app.noctorium.ui.icons.DESKTOP_ICON_SETS
 import app.noctorium.ui.icons.Icon
@@ -101,6 +105,66 @@ internal fun IconSetCard(preferences: NoctoriumPreferences, state: AppState) {
         IconSetPicker(chosen, state::setIconSet)
         Spacer(Modifier.height(16.dp))
         ServiceBadgeStylePicker(preferences.serviceBadgeStyle, state::setServiceBadgeStyle)
+        Spacer(Modifier.height(16.dp))
+        AppIconPicker(preferences.appIconStyle, state::setAppIconStyle)
+    }
+}
+
+/** What the App icon choice is called, on the card and in the search. */
+internal const val APP_ICON = "App icon"
+
+/** Noctorium's own icon -- the window's, the taskbar's, the tray's and the mark inside -- each choice shown by itself. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AppIconPicker(selected: AppIconStyle, choose: (AppIconStyle) -> Unit) = SettingAnchor(APP_ICON) {
+    val sample: @Composable (AppIconStyle) -> Unit = { style ->
+        Image(painterResource(AppIcon.resource(style)), style.displayName, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+    }
+    if (skinned()) {
+        Column {
+            Text("$APP_ICON:", fontSize = 12.sp)
+            Spacer(Modifier.height(5.dp))
+            AppIconStyle.entries.forEach { style ->
+                PreviewedOption(style.displayName, style.description, style == selected, { choose(style) }) { sample(style) }
+            }
+        }
+        return@SettingAnchor
+    }
+    Column {
+        Text(APP_ICON, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIconStyle.entries.forEach { style ->
+                val active = style == selected
+                Surface(
+                    onClick = { choose(style) },
+                    shape = skinShape(RoundedCornerShape(12.dp)),
+                    color = if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .55f) else ink(.04f),
+                    border = BorderStroke(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else ink(.1f)),
+                    modifier = Modifier.width(214.dp).fillMaxRowHeight(),
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        sample(style)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                style.displayName,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(style.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "The window, the taskbar, the tray and the mark inside Noctorium. The installed shortcut keeps the new icon.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+        )
     }
 }
 

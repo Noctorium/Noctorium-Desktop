@@ -380,6 +380,7 @@ fun NoctoriumApp(
           LocalUiSound provides appState::sound,
           LocalIconSet provides preferences.iconSet.onDesktop(),
           LocalServiceBadgeStyle provides preferences.serviceBadgeStyle,
+          LocalAppIconStyle provides preferences.appIconStyle,
           LocalCoverColour provides artworkColour,
           LocalPagePicture provides pagePicture,
           LocalButtonShape provides preferences.buttonShape,
@@ -612,12 +613,12 @@ private fun NavigationRail(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = if (look.iconsOnly) 10.dp else 16.dp, vertical = 18.dp),
     ) {
         if (look.iconsOnly) {
-            Image(painterResource("noctorium-mark.png"), "Noctorium", Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).align(Alignment.CenterHorizontally), contentScale = ContentScale.Crop)
+            Image(noctoriumMark(), "Noctorium", Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).align(Alignment.CenterHorizontally), contentScale = ContentScale.Crop)
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             // The same artwork the window, the taskbar and the phone's launcher show, so the mark beside
             // the name and the mark in the title bar are recognisably one thing.
             Image(
-                painterResource("noctorium-mark.png"),
+                noctoriumMark(),
                 null,
                 Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)),
                 contentScale = ContentScale.Crop,

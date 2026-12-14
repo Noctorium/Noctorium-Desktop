@@ -92,6 +92,7 @@ fun main(args: Array<String>) {
         // the tray's Play, Next and Previous drive that device then.
         val playback by appState.shownPlayback.collectAsState()
         val desktop = settings.preferences.desktop
+    val iconStyle = settings.preferences.appIconStyle
 
         val trayAvailable = remember { DesktopTray.supported && !GraphicsEnvironment.isHeadless() }
         // Where there is no tray to wait in, a start into it opens the window minimised instead, so it is
@@ -206,6 +207,15 @@ fun main(args: Array<String>) {
             if (inTray) tray?.install()
             onDispose { tray?.close() }
         }
+        // The tray and the Mac's dock follow the App icon setting too; the windows' own icons are set below.
+        LaunchedEffect(tray, iconStyle) {
+            tray?.iconStyle(iconStyle)
+            runCatching {
+                if (java.awt.Taskbar.isTaskbarSupported() && java.awt.Taskbar.getTaskbar().isSupported(java.awt.Taskbar.Feature.ICON_IMAGE)) {
+                    java.awt.Taskbar.getTaskbar().iconImage = AppIcon.image(512, iconStyle)
+                }
+            }
+        }
         LaunchedEffect(tray, playback.track, playback.status) {
             tray?.show(playback.track?.title, playback.track?.artistLine, playback.status == PlaybackStatus.PLAYING)
         }
@@ -285,7 +295,7 @@ fun main(args: Array<String>) {
             title = "Noctorium",
             // Alt-Tab and the window itself take one image; the sizes below are for everywhere that wants a
             // smaller one and would otherwise scale this one down.
-            icon = BitmapPainter(AppIcon.image(256).toComposeImageBitmap()),
+            icon = remember(iconStyle) { BitmapPainter(AppIcon.image(256, iconStyle).toComposeImageBitmap()) },
             state = windowState,
             undecorated = frameless,
             transparent = frameless,
@@ -293,7 +303,7 @@ fun main(args: Array<String>) {
             window.minimumSize = Dimension(760, 560)
             LaunchedEffect(window) { frame.set(window) }
             // Each size is drawn at its own size, so the taskbar's small icon is rendered rather than shrunk.
-            window.iconImages = AppIcon.images()
+            window.iconImages = remember(iconStyle) { AppIcon.images(iconStyle) }
             LaunchedEffect(raises) { if (raises > 0) raise(window) }
             // The title bar's close button asks as the frame's would, so closing into the tray works the same.
             val titleBar: (@Composable () -> Unit)? = if (!frameless) null else {
@@ -320,7 +330,7 @@ fun main(args: Array<String>) {
                 onCloseRequest = open,
                 state = miniState,
                 title = "Noctorium",
-                icon = BitmapPainter(AppIcon.image(64).toComposeImageBitmap()),
+                icon = remember(iconStyle) { BitmapPainter(AppIcon.image(64, iconStyle).toComposeImageBitmap()) },
                 alwaysOnTop = true,
             ) {
                 window.minimumSize = Dimension(300, 130)
@@ -344,7 +354,7 @@ fun main(args: Array<String>) {
                 onCloseRequest = { closeQuickWindow(QuickExit.CLOSED) },
                 state = quickState,
                 title = "Noctorium quick search",
-                icon = BitmapPainter(AppIcon.image(64).toComposeImageBitmap()),
+                icon = remember(iconStyle) { BitmapPainter(AppIcon.image(64, iconStyle).toComposeImageBitmap()) },
                 undecorated = true,
                 transparent = true,
                 resizable = false,

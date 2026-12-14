@@ -185,6 +185,10 @@ internal object SettingsIndex {
                 "logo", "logos", "service logos", "service icons", "brand icons", "provider icons", "badge", "badges",
                 "marks", "letters", "abbreviations", "youtube logo", "spotify logo", "soundcloud logo", "simple icons",
             )
+            setting(
+                APP_ICON, "Noctorium's own icon on the window, the taskbar and the tray: the new purple drawing, or the classic winged one.",
+                "app icon", "window icon", "taskbar icon", "tray icon", "old icon", "classic icon", "new icon", "change icon", "icon changer",
+            )
             setting("Looks", "The theme, bars, seek bar, font, volume and lyrics together, in one click; and your own, kept, exported and imported.", "presets", "whole look", "style", "skin", "export", "import", "undo look")
             setting("Day and night", "A theme for the day and another for the night.", "automatic theme", "schedule")
             setting("When each is on", "One theme, with the system's light and dark, or by the clock.", "follow system", "auto dark", "automatic", "sunset")

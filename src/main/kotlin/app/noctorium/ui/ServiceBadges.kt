@@ -46,6 +46,13 @@ import kotlin.math.roundToInt
 /** How the badges are drawn, provided at the window's root from the settings. Marks wherever nothing provides it. */
 val LocalServiceBadgeStyle = staticCompositionLocalOf { ServiceBadgeStyle.MARKS }
 
+/** Noctorium's own icon, from the App icon setting, provided beside the badges' style. */
+val LocalAppIconStyle = staticCompositionLocalOf { app.noctorium.settings.AppIconStyle.NEW }
+
+/** Noctorium's mark inside the window, in the App icon setting's picture. */
+@Composable
+fun noctoriumMark() = painterResource(AppIcon.resource(LocalAppIconStyle.current))
+
 /** The size the letters are written at. */
 private val LETTER_SIZE = 9.sp
 
@@ -122,7 +129,7 @@ internal fun NoctoriumBadge() {
             content = {
                 BadgeLetters("NOC")
                 // The app's icon is a white mark on a black tile: its brightness made its opacity leaves the mark alone.
-                Image(painterResource("noctorium-mark.png"), null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(WHITE_BY_BRIGHTNESS))
+                Image(noctoriumMark(), null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(WHITE_BY_BRIGHTNESS))
             },
             modifier = Modifier.clip(corners).background(NoctoriumPurpleStrong.copy(alpha = .9f))
                 .semantics { contentDescription = "Noctorium" }.padding(4.dp),

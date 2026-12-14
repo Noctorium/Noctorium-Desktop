@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -147,7 +148,7 @@ private fun Throbber() {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(painterResource("noctorium-mark.png"), "Noctorium", Modifier.size(32.dp), contentScale = ContentScale.Crop)
+        Image(noctoriumMark(), "Noctorium", Modifier.size(32.dp), contentScale = ContentScale.Crop)
     }
 }
 

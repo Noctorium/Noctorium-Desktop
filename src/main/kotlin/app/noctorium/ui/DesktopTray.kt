@@ -27,11 +27,19 @@ class DesktopTray(
     private val previous: () -> Unit,
     private val quit: () -> Unit,
 ) : AutoCloseable {
+    /** The tray's picture in the App icon setting's choice. */
+    fun iconStyle(style: app.noctorium.settings.AppIconStyle) {
+        icon.image = trayImage(style)
+    }
+
+    private fun trayImage(style: app.noctorium.settings.AppIconStyle) =
+        BaseMultiResolutionImage(*listOf(16, 20, 24, 32, 40, 48, 64).map { AppIcon.image(it, style) }.toTypedArray())
+
     private val playItem = MenuItem("Play").apply { addActionListener { playPause() } }
 
     private val icon = TrayIcon(
         // Every size the tray might ask for, so a scaled display gets a sharp one rather than a blurred 16.
-        BaseMultiResolutionImage(*listOf(16, 20, 24, 32, 40, 48, 64).map(AppIcon::image).toTypedArray()),
+        trayImage(app.noctorium.settings.AppIconStyle.NEW),
         "Noctorium",
         PopupMenu().apply {
             add(MenuItem("Open Noctorium").apply { addActionListener { open() } })
