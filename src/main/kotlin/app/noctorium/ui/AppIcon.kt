@@ -79,6 +79,7 @@ object AppIcon {
     private val scaledCache = java.util.concurrent.ConcurrentHashMap<Pair<Int, AppIconStyle>, BufferedImage>()
 
     private fun scaled(target: Int, style: AppIconStyle): BufferedImage = scaledCache.getOrPut(target to style) {
+        if (style == AppIconStyle.NEW && target <= SMALL) return@getOrPut small(target)
         var current = artwork(style)
         var width = current.width
         while (width / 2 > target) {
@@ -100,6 +101,51 @@ object AppIcon {
         } finally {
             g.dispose()
         }
+        return out
+    }
+
+    /**
+     * Up to this size the new drawing is drawn as [small]: the taskbar, the title bar, Alt-Tab and the marks in the
+     * window. 64 rather than 32 because Windows shrinks the 32-pixel icon to the taskbar's 24 itself.
+     */
+    private const val SMALL = 64
+
+    /**
+     * The new drawing for a small icon. Its lines are about a thousandth of the picture wide, so shrunk as they are they
+     * fade into the black and blur: thickened first to about a third of a pixel at [target], then averaged down.
+     */
+    private fun small(target: Int): BufferedImage {
+        val art = artwork(AppIconStyle.NEW)
+        var current = thicken(art, (art.width / target * 0.35).toInt())
+        var width = current.width
+        while (width / 2 > target) {
+            width /= 2
+            current = resize(current, width)
+        }
+        return resize(current, target)
+    }
+
+    /** Each pixel the brightest within [radius] of it: a square max filter, rows then columns. */
+    private fun thicken(source: BufferedImage, radius: Int): BufferedImage {
+        val w = source.width
+        val h = source.height
+        val pixels = source.getRGB(0, 0, w, h, null, 0, w)
+        fun pass(input: IntArray, horizontal: Boolean): IntArray {
+            val out = IntArray(input.size)
+            for (y in 0 until h) for (x in 0 until w) {
+                var a = 0; var r = 0; var g = 0; var b = 0
+                for (d in -radius..radius) {
+                    val sx = if (horizontal) (x + d).coerceIn(0, w - 1) else x
+                    val sy = if (horizontal) y else (y + d).coerceIn(0, h - 1)
+                    val p = input[sy * w + sx]
+                    a = maxOf(a, p ushr 24); r = maxOf(r, (p shr 16) and 0xFF); g = maxOf(g, (p shr 8) and 0xFF); b = maxOf(b, p and 0xFF)
+                }
+                out[y * w + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            }
+            return out
+        }
+        val out = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+        out.setRGB(0, 0, w, h, pass(pass(pixels, true), false), 0, w)
         return out
     }
 

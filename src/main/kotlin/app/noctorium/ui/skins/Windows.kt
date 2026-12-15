@@ -100,7 +100,7 @@ internal fun TitleBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            noctoriumMark(),
+            noctoriumMark(16.dp),
             null,
             Modifier.size(16.dp).clip(RoundedCornerShape(if (xp) 3.dp else 0.dp)),
             contentScale = ContentScale.Crop,

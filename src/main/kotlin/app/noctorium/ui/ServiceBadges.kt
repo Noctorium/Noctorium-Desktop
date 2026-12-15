@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,9 +49,18 @@ val LocalServiceBadgeStyle = staticCompositionLocalOf { ServiceBadgeStyle.MARKS 
 /** Noctorium's own icon, from the App icon setting, provided beside the badges' style. */
 val LocalAppIconStyle = staticCompositionLocalOf { app.noctorium.settings.AppIconStyle.NEW }
 
-/** Noctorium's mark inside the window, in the App icon setting's picture. */
+/**
+ * Noctorium's mark inside the window, in the App icon setting's picture, drawn at [size]'s own pixels: the 1024-pixel
+ * file shrunk by Compose as it draws blurs the new drawing's thin lines.
+ */
 @Composable
-fun noctoriumMark() = painterResource(AppIcon.resource(LocalAppIconStyle.current))
+fun noctoriumMark(size: androidx.compose.ui.unit.Dp): androidx.compose.ui.graphics.painter.Painter {
+    val style = LocalAppIconStyle.current
+    val pixels = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(8)
+    return androidx.compose.runtime.remember(style, pixels) {
+        androidx.compose.ui.graphics.painter.BitmapPainter(AppIcon.squareImage(pixels, style).toComposeImageBitmap())
+    }
+}
 
 /** The size the letters are written at. */
 private val LETTER_SIZE = 9.sp
@@ -129,7 +138,7 @@ internal fun NoctoriumBadge() {
             content = {
                 BadgeLetters("NOC")
                 // The app's icon is a white mark on a black tile: its brightness made its opacity leaves the mark alone.
-                Image(noctoriumMark(), null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(WHITE_BY_BRIGHTNESS))
+                Image(noctoriumMark(22.dp), null, contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(WHITE_BY_BRIGHTNESS))
             },
             modifier = Modifier.clip(corners).background(NoctoriumPurpleStrong.copy(alpha = .9f))
                 .semantics { contentDescription = "Noctorium" }.padding(4.dp),

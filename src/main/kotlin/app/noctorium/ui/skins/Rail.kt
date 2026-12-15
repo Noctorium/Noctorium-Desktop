@@ -148,7 +148,7 @@ private fun Throbber() {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(noctoriumMark(), "Noctorium", Modifier.size(32.dp), contentScale = ContentScale.Crop)
+        Image(noctoriumMark(32.dp), "Noctorium", Modifier.size(32.dp), contentScale = ContentScale.Crop)
     }
 }
 

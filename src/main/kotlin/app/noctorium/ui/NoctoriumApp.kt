@@ -42,7 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -65,6 +64,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
@@ -613,12 +613,12 @@ private fun NavigationRail(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = if (look.iconsOnly) 10.dp else 16.dp, vertical = 18.dp),
     ) {
         if (look.iconsOnly) {
-            Image(noctoriumMark(), "Noctorium", Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).align(Alignment.CenterHorizontally), contentScale = ContentScale.Crop)
+            Image(noctoriumMark(34.dp), "Noctorium", Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).align(Alignment.CenterHorizontally), contentScale = ContentScale.Crop)
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             // The same artwork the window, the taskbar and the phone's launcher show, so the mark beside
             // the name and the mark in the title bar are recognisably one thing.
             Image(
-                noctoriumMark(),
+                noctoriumMark(34.dp),
                 null,
                 Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)),
                 contentScale = ContentScale.Crop,
@@ -696,12 +696,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
             }
         }
         items(ordered, key = { "playlist:${it.playlistKey}" }) { playlist ->
-            val icon: @Composable () -> Unit = when {
-                playlist.isLikedCollection() -> { { SidebarPlaylistIcon(null, null, Icons.Default.Favorite) } }
-                playlist.isArtistPage() -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider, Icons.Default.Person, CircleShape) } }
-                else -> { { SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider) } }
-            }
-            SidebarPlaylist(playlist.title, compact, icon, { ProviderBadge(playlist.provider, compact = true) }) {
+            SidebarPlaylist(playlist.title, compact, { PlaylistIcon(playlist) }, { ProviderBadge(playlist.provider, compact = true) }) {
                 state.openPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -735,9 +730,33 @@ internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable 
         // Rows too short for a badge leave it out.
         if (!compact) {
             Spacer(Modifier.width(6.dp))
-            badge()
+            // The whole badge shrunk to a little under the playlist's icon: at its own size it stood taller than it.
+            Box(
+                Modifier.layout { measurable, _ ->
+                    val drawn = measurable.measure(androidx.compose.ui.unit.Constraints())
+                    val scale = SIDEBAR_BADGE.toPx() / drawn.height
+                    layout((drawn.width * scale).roundToInt(), (drawn.height * scale).roundToInt()) {
+                        drawn.placeWithLayer(0, 0) {
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        }
+                    }
+                },
+            ) { badge() }
         }
     }
+}
+
+/** How tall a playlist's badge is in the sidebar. */
+private val SIDEBAR_BADGE = 18.dp
+
+/** A playlist's icon, in the sidebar and the Library alike: the heart for liked songs, an artist's round picture, else its cover. */
+@Composable
+internal fun PlaylistIcon(playlist: Playlist, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(4.dp)) = when {
+    playlist.isLikedCollection() -> SidebarPlaylistIcon(null, null, Icons.Default.Favorite, shape)
+    playlist.isArtistPage() -> SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider, Icons.Default.Person, CircleShape)
+    else -> SidebarPlaylistIcon(playlist.artworkUrl, playlist.provider, shape = shape)
 }
 
 /** A playlist's cover, small, or [fallback] on a tinted tile when it has none -- liked songs always the heart. */
@@ -1502,7 +1521,12 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
                 Modifier.size(52.dp).clip(skinShape(RoundedCornerShape(9.dp)))
                     .background(Brush.linearGradient(listOf(NoctoriumLavender, NoctoriumPurpleStrong))),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Filled.QueueMusic, null, Modifier.size(24.dp), tint = Color.White) }
+            ) {
+                // Its first song's cover, as in the sidebar.
+                val first = playlist.tracks.firstOrNull()
+                first?.artworkUrl?.let { RemoteArtwork(it, first.provider, Modifier.fillMaxSize()) }
+                    ?: Icon(Icons.AutoMirrored.Filled.QueueMusic, null, Modifier.size(24.dp), tint = Color.White)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1886,16 +1910,7 @@ private fun SoundCloudNamePrompt(state: AppState) {
 internal fun PlaylistRow(playlist: Playlist, open: () -> Unit) {
     ListRow(onClick = open, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(13.dp)) {
         Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).clip(skinShape(RoundedCornerShape(9.dp))), contentAlignment = Alignment.Center) {
-                if (playlist.artworkUrl != null) {
-                    RemoteArtwork(playlist.artworkUrl, playlist.provider, Modifier.fillMaxSize())
-                } else {
-                    Box(
-                        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .6f)),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, Modifier.size(24.dp)) }
-                }
-            }
+            Box(Modifier.size(52.dp)) { PlaylistIcon(playlist, skinShape(RoundedCornerShape(9.dp))) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(playlist.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
