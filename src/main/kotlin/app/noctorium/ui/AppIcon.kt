@@ -28,7 +28,7 @@ object AppIcon {
     private const val CORNER_RATIO = 12f / 36f
 
     /** The sizes Windows picks between for the title bar, the task bar, Alt-Tab and the shell. */
-    val SIZES = listOf(16, 20, 24, 32, 48, 64, 128, 256)
+    val SIZES = listOf(16, 20, 24, 30, 32, 36, 40, 48, 64, 128, 256)
 
     /**
      * The artwork, read once.

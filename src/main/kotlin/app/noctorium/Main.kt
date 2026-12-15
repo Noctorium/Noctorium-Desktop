@@ -302,8 +302,13 @@ fun main(args: Array<String>) {
         ) {
             window.minimumSize = Dimension(760, 560)
             LaunchedEffect(window) { frame.set(window) }
-            // Each size is drawn at its own size, so the taskbar's small icon is rendered rather than shrunk.
-            window.iconImages = remember(iconStyle) { AppIcon.images(iconStyle) }
+            // Each size is drawn at its own size, so the taskbar's small icon is rendered rather than shrunk; on
+            // Windows the taskbar's own size is then handed over too, as Java's choice is shrunk there.
+            val icons = remember(iconStyle) { AppIcon.images(iconStyle) }
+            LaunchedEffect(window, icons) {
+                window.iconImages = icons
+                app.noctorium.ui.WindowsIcon.apply(window, iconStyle)
+            }
             LaunchedEffect(raises) { if (raises > 0) raise(window) }
             // The title bar's close button asks as the frame's would, so closing into the tray works the same.
             val titleBar: (@Composable () -> Unit)? = if (!frameless) null else {

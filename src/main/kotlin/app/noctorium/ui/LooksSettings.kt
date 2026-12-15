@@ -48,7 +48,8 @@ import app.noctorium.settings.ServiceBadgeStyle
 import app.noctorium.settings.AppIconStyle
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import app.noctorium.settings.VisualiserStyle
 import app.noctorium.ui.icons.DESKTOP_ICON_SETS
 import app.noctorium.ui.icons.Icon
@@ -118,7 +119,10 @@ internal const val APP_ICON = "App icon"
 @Composable
 internal fun AppIconPicker(selected: AppIconStyle, choose: (AppIconStyle) -> Unit) = SettingAnchor(APP_ICON) {
     val sample: @Composable (AppIconStyle) -> Unit = { style ->
-        Image(painterResource(AppIcon.resource(style)), style.displayName, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+        // At 40 dp's own pixels, as everywhere else: the 1024-pixel file shrunk while drawn blurs the new drawing.
+        val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
+        val painter = remember(style, pixels) { androidx.compose.ui.graphics.painter.BitmapPainter(AppIcon.squareImage(pixels, style).toComposeImageBitmap()) }
+        Image(painter, style.displayName, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
     }
     if (skinned()) {
         Column {

@@ -62,7 +62,9 @@ fun FrameWindowScope.FramelessTitleBar(state: WindowState, close: () -> Unit) {
             Modifier.fillMaxWidth().fillMaxHeight(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = remember { BitmapPainter(AppIcon.image(32).toComposeImageBitmap()) }
+            // Drawn at the pixels 16 dp takes on this screen, so it is never scaled.
+            val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+            val icon = remember(pixels) { BitmapPainter(AppIcon.image(pixels).toComposeImageBitmap(), filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
             Spacer(Modifier.width(10.dp))
             Image(icon, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
