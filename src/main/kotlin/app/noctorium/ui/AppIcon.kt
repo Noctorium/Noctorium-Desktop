@@ -65,6 +65,26 @@ object AppIcon {
         return image
     }
 
+    /**
+     * The new drawing [size] pixels square for a web page that shows it at [shownAt] -- twice that, for a sharp
+     * screen -- its lines thick enough for [shownAt]. With [rounded], the icon's corners cut out.
+     */
+    fun forPage(size: Int, shownAt: Int, rounded: Boolean = false): BufferedImage {
+        val drawn = small(size, shownAt)
+        if (!rounded) return drawn
+        val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            val radius = size * CORNER_RATIO
+            g.clip = RoundRectangle2D.Float(0f, 0f, size.toFloat(), size.toFloat(), radius * 2, radius * 2)
+            g.drawImage(drawn, 0, 0, null)
+        } finally {
+            g.dispose()
+        }
+        return image
+    }
+
     /** Every size at once, for handing to a window that will choose between them itself. */
     fun images(style: AppIconStyle = AppIconStyle.NEW): List<BufferedImage> = SIZES.map { image(it, style) }
 
@@ -112,17 +132,39 @@ object AppIcon {
 
     /**
      * The new drawing for a small icon. Its lines are about a thousandth of the picture wide, so shrunk as they are they
-     * fade into the black and blur: thickened first to about a third of a pixel at [target], then averaged down.
+     * fade into the black and blur: thickened first to about a third of a pixel at [target], then each pixel the exact
+     * average of the square it stands for (bilinear halving smeared them over their neighbours), then [brightened].
      */
-    private fun small(target: Int): BufferedImage {
-        val art = artwork(AppIconStyle.NEW)
-        var current = thicken(art, (art.width / target * 0.35).toInt())
-        var width = current.width
-        while (width / 2 > target) {
-            width /= 2
-            current = resize(current, width)
+    private fun small(target: Int, linesFor: Int = target): BufferedImage {
+        val source = artwork(AppIconStyle.NEW)
+        val art = thicken(source, (source.width / linesFor * 0.35).toInt())
+        val w = art.width
+        val pixels = art.getRGB(0, 0, w, w, null, 0, w)
+        val out = BufferedImage(target, target, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until target) for (x in 0 until target) {
+            val x0 = x * w / target; val x1 = (x + 1) * w / target
+            val y0 = y * w / target; val y1 = (y + 1) * w / target
+            var r = 0L; var g = 0L; var b = 0L
+            for (yy in y0 until y1) for (xx in x0 until x1) {
+                val p = pixels[yy * w + xx]
+                r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF
+            }
+            val n = ((x1 - x0) * (y1 - y0)).toLong()
+            out.setRGB(x, y, brightened((r / n).toInt(), (g / n).toInt(), (b / n).toInt()))
         }
-        return resize(current, target)
+        return out
+    }
+
+    /**
+     * A line averaged with the black round it comes out a dim purple: lifted back towards the drawing's own, the
+     * dimmer the more (the brightest channel to the power of a half), keeping its hue. Black stays black.
+     */
+    private fun brightened(r: Int, g: Int, b: Int): Int {
+        val most = maxOf(r, g, b)
+        if (most == 0) return 0xFF shl 24
+        val lift = minOf(255.0 / most, Math.pow(most / 255.0, -0.5))
+        fun c(v: Int) = minOf(255, (v * lift).toInt())
+        return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
     }
 
     /** Each pixel the brightest within [radius] of it: a square max filter, rows then columns. */

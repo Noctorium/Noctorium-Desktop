@@ -66,7 +66,16 @@ class GenerateIconFiles {
             png(AppIcon.squareImage(FLUTTER_MARK, classic), at("$app/assets/noctorium-classic.png"))
         }
         if (repo("Noctorium-Installer")) {
-            png(AppIcon.image(128, new), at("Noctorium-Installer/pc/assets/noctorium-mark-128.png"))
+            // Pages draw the mark small: each made for the size it is shown at, twice over for sharp screens.
+        if (repo("Noctorium-Website")) for (shown in listOf(24, 28, 32)) {
+            png(AppIcon.forPage(shown * 2, shown), at("Noctorium-Website/public/mark-$shown.png"))
+        }
+        if (repo(".github")) png(AppIcon.forPage(224, 112, rounded = true), at(".github/profile/noctorium-112.png"))
+        // The Rust apps' window and taskbar icon, drawn at its size rather than shrunk by Windows.
+        for (app in listOf("Noctorium-Desktop-Rust", "Noctorium-song-find-desktop-rust", "Noctorium-Stats-Desktop", "noctorium-account-client-desktop-rust")) {
+            if (repo(app)) png(AppIcon.image(32, new), at("$app/assets/noctorium-window.png"))
+        }
+        png(AppIcon.image(128, new), at("Noctorium-Installer/pc/assets/noctorium-mark-128.png"))
             png(AppIcon.image(128, classic), at("Noctorium-Installer/pc/assets/noctorium-mark-classic-128.png"))
         }
         if (repo("Noctorium-Base")) png(AppIcon.image(128, new), at("Noctorium-Base/core/src/main/resources/app/noctorium/remote/logo.png"))

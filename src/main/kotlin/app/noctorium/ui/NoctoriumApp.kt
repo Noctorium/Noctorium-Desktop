@@ -674,9 +674,15 @@ private fun NavigationRail(
  */
 @Composable
 private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
-    val library by state.library.collectAsState()
+    val unordered by state.library.collectAsState()
+    val preferences = state.settings.collectAsState().value.preferences
+    val pinned = preferences.pinnedPlaylists
+    val library = remember(unordered, pinned, preferences.playlistPlayedAt) { unordered.ordered(preferences) }
     LaunchedEffect(Unit) { state.refreshLibrary() }
-    val ordered = remember(library.playlists) { library.playlists.sortedBy { !it.isLikedCollection() } }
+    // Pinned first, then liked songs, then the rest by when they were last played.
+    val ordered = remember(library.playlists) {
+        library.playlists.sortedBy { if (it.libraryKey in pinned) 0 else if (it.isLikedCollection()) 1 else 2 }
+    }
     Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
     Text(
         "PLAYLISTS",
@@ -690,13 +696,13 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
     LazyColumn(Modifier.weight(1f, fill = false).classicScrollbar(list), state = list) {
         items(library.localPlaylists, key = { "local:${it.id}" }) { playlist ->
             val first = playlist.tracks.firstOrNull()
-            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }, { NoctoriumBadge() }) {
+            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }, { NoctoriumBadge() }, playlist.libraryKey in pinned) {
                 state.openLocalPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
         }
         items(ordered, key = { "playlist:${it.playlistKey}" }) { playlist ->
-            SidebarPlaylist(playlist.title, compact, { PlaylistIcon(playlist) }, { ProviderBadge(playlist.provider, compact = true) }) {
+            SidebarPlaylist(playlist.title, compact, { PlaylistIcon(playlist) }, { ProviderBadge(playlist.provider, compact = true) }, playlist.libraryKey in pinned) {
                 state.openPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -708,7 +714,14 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
 }
 
 @Composable
-internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable () -> Unit, badge: @Composable () -> Unit, open: () -> Unit) {
+internal fun SidebarPlaylist(
+    title: String,
+    compact: Boolean,
+    icon: @Composable () -> Unit,
+    badge: @Composable () -> Unit,
+    pinned: Boolean = false,
+    open: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -727,6 +740,7 @@ internal fun SidebarPlaylist(title: String, compact: Boolean, icon: @Composable 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (pinned) Icon(Icons.Default.PushPin, "Pinned", Modifier.padding(start = 4.dp).size(12.dp), tint = MaterialTheme.colorScheme.primary)
         // Rows too short for a badge leave it out.
         if (!compact) {
             Spacer(Modifier.width(6.dp))
@@ -1331,7 +1345,7 @@ private fun LibraryScreen(state: AppState) {
         when {
             shown.startsWith("local:") -> local?.let { LocalPlaylistDetail(it, library.notice, library.noticeIsProblem, state) }
             shown.startsWith("playlist:") -> service?.let { PlaylistDetail(it, library, state) }
-            else -> LibraryList(library, state, { newPlaylistOpen = true }, { importOpen = true }, { smartOpen = true })
+            else -> LibraryList(library.ordered(state.settings.collectAsState().value.preferences), state, { newPlaylistOpen = true }, { importOpen = true }, { smartOpen = true })
         }
     }
 }
@@ -1420,7 +1434,7 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
                     item { SoundCloudNamePrompt(state) }
                 }
                 items(library.playlists.filterNot { it.isLikedCollection() }, key = { it.playlistKey }) { playlist ->
-                    PlaylistRow(playlist) { state.openPlaylist(playlist) }
+                    PlaylistRow(playlist, state) { state.openPlaylist(playlist) }
                 }
             }
         }
@@ -1513,6 +1527,20 @@ internal fun localPlaylistLine(playlist: LocalPlaylist): String {
     return "${playlist.trackCount} ${if (playlist.trackCount == 1) "track" else "tracks"}$kind • $made"
 }
 
+/** Pins the playlist to the top of the Library and the sidebar, or unpins it: lit while it is pinned. */
+@Composable
+private fun PinButton(state: AppState, key: String) {
+    val pinned = key in state.settings.collectAsState().value.preferences.pinnedPlaylists
+    IconButton({ state.togglePin(key) }) {
+        Icon(
+            Icons.Default.PushPin,
+            if (pinned) "Unpin" else "Pin to the top",
+            Modifier.size(18.dp),
+            tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f),
+        )
+    }
+}
+
 @Composable
 internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: () -> Unit) {
     ListRow(onClick = open, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(13.dp)) {
@@ -1542,6 +1570,7 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
                     fontSize = 11.sp,
                 )
             }
+            PinButton(state, playlist.libraryKey)
             IconButton({ state.copyPlaylistShareLink(playlist) }) {
                 Icon(Icons.Default.Share, "Copy share link", Modifier.size(18.dp))
             }
@@ -1907,7 +1936,7 @@ private fun SoundCloudNamePrompt(state: AppState) {
 }
 
 @Composable
-internal fun PlaylistRow(playlist: Playlist, open: () -> Unit) {
+internal fun PlaylistRow(playlist: Playlist, state: AppState? = null, open: () -> Unit) {
     ListRow(onClick = open, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f).solidOnGlow(), shape = RoundedCornerShape(13.dp)) {
         Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp)) { PlaylistIcon(playlist, skinShape(RoundedCornerShape(9.dp))) }
@@ -1925,6 +1954,7 @@ internal fun PlaylistRow(playlist: Playlist, open: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (state != null) PinButton(state, playlist.libraryKey)
             VisibilityBadge(playlist.shownVisibility, compact = true)
             Spacer(Modifier.width(7.dp))
             ProviderBadge(playlist.provider, compact = true)
