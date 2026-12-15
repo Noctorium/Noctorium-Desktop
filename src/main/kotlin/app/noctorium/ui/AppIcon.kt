@@ -67,10 +67,11 @@ object AppIcon {
 
     /**
      * The new drawing [size] pixels square for a web page that shows it at [shownAt] -- twice that, for a sharp
-     * screen -- its lines thick enough for [shownAt]. With [rounded], the icon's corners cut out.
+     * screen. With [rounded], the icon's corners cut out.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun forPage(size: Int, shownAt: Int, rounded: Boolean = false): BufferedImage {
-        val drawn = small(size, shownAt)
+        val drawn = fromSvg(size)
         if (!rounded) return drawn
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
@@ -99,14 +100,13 @@ object AppIcon {
     private val scaledCache = java.util.concurrent.ConcurrentHashMap<Pair<Int, AppIconStyle>, BufferedImage>()
 
     private fun scaled(target: Int, style: AppIconStyle): BufferedImage = scaledCache.getOrPut(target to style) {
-        if (style == AppIconStyle.NEW && target <= SMALL) return@getOrPut small(target)
+        // The new drawing comes from its vector, drawn straight at the size; the classic picture is a photo and halves.
+        if (style == AppIconStyle.NEW) return@getOrPut fromSvg(target)
         var current = artwork(style)
         var width = current.width
         while (width / 2 > target) {
             width /= 2
-            // The new drawing is thin lines on black: averaged, they fade into the black by sixteen pixels, so each
-            // step keeps the brightest of every four pixels instead. The classic picture is a photo and averages.
-            current = if (style == AppIconStyle.NEW) brightestHalf(current) else resize(current, width)
+            current = resize(current, width)
         }
         resize(current, target)
     }
@@ -125,37 +125,6 @@ object AppIcon {
     }
 
     /**
-     * Up to this size the new drawing is drawn as [small]: the taskbar, the title bar, Alt-Tab and the marks in the
-     * window. 64 rather than 32 because Windows shrinks the 32-pixel icon to the taskbar's 24 itself.
-     */
-    private const val SMALL = 64
-
-    /**
-     * The new drawing for a small icon. Its lines are about a thousandth of the picture wide, so shrunk as they are they
-     * fade into the black and blur: thickened first to about a third of a pixel at [target], then each pixel the exact
-     * average of the square it stands for (bilinear halving smeared them over their neighbours), then [brightened].
-     */
-    private fun small(target: Int, linesFor: Int = target): BufferedImage {
-        val source = artwork(AppIconStyle.NEW)
-        val art = thicken(source, (source.width / linesFor * 0.35).toInt())
-        val w = art.width
-        val pixels = art.getRGB(0, 0, w, w, null, 0, w)
-        val out = BufferedImage(target, target, BufferedImage.TYPE_INT_ARGB)
-        for (y in 0 until target) for (x in 0 until target) {
-            val x0 = x * w / target; val x1 = (x + 1) * w / target
-            val y0 = y * w / target; val y1 = (y + 1) * w / target
-            var r = 0L; var g = 0L; var b = 0L
-            for (yy in y0 until y1) for (xx in x0 until x1) {
-                val p = pixels[yy * w + xx]
-                r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF
-            }
-            val n = ((x1 - x0) * (y1 - y0)).toLong()
-            out.setRGB(x, y, brightened((r / n).toInt(), (g / n).toInt(), (b / n).toInt()))
-        }
-        return out
-    }
-
-    /**
      * A line averaged with the black round it comes out a dim purple: lifted back towards the drawing's own, the
      * dimmer the more (the brightest channel to the power of a half), keeping its hue. Black stays black.
      */
@@ -167,41 +136,24 @@ object AppIcon {
         return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
     }
 
-    /** Each pixel the brightest within [radius] of it: a square max filter, rows then columns. */
-    private fun thicken(source: BufferedImage, radius: Int): BufferedImage {
-        val w = source.width
-        val h = source.height
-        val pixels = source.getRGB(0, 0, w, h, null, 0, w)
-        fun pass(input: IntArray, horizontal: Boolean): IntArray {
-            val out = IntArray(input.size)
-            for (y in 0 until h) for (x in 0 until w) {
-                var a = 0; var r = 0; var g = 0; var b = 0
-                for (d in -radius..radius) {
-                    val sx = if (horizontal) (x + d).coerceIn(0, w - 1) else x
-                    val sy = if (horizontal) y else (y + d).coerceIn(0, h - 1)
-                    val p = input[sy * w + sx]
-                    a = maxOf(a, p ushr 24); r = maxOf(r, (p shr 16) and 0xFF); g = maxOf(g, (p shr 8) and 0xFF); b = maxOf(b, p and 0xFF)
-                }
-                out[y * w + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
-            }
-            return out
-        }
-        val out = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
-        out.setRGB(0, 0, w, h, pass(pass(pixels, true), false), 0, w)
-        return out
+    /** The new drawing as a vector, traced from the original picture: the source every size of it is drawn from. */
+    private val svg: String by lazy {
+        AppIcon::class.java.getResource("/noctorium-mark.svg")?.readText() ?: error("/noctorium-mark.svg is missing from the resources")
     }
 
-    /** Half the size, each pixel the brightest, channel by channel, of the four it stands for. */
-    private fun brightestHalf(source: BufferedImage): BufferedImage {
-        val size = source.width / 2
-        val out = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
-        for (y in 0 until size) for (x in 0 until size) {
-            var a = 0; var r = 0; var g = 0; var b = 0
-            for (dy in 0..1) for (dx in 0..1) {
-                val p = source.getRGB(x * 2 + dx, y * 2 + dy)
-                a = maxOf(a, p ushr 24); r = maxOf(r, (p shr 16) and 0xFF); g = maxOf(g, (p shr 8) and 0xFF); b = maxOf(b, p and 0xFF)
-            }
-            out.setRGB(x, y, (a shl 24) or (r shl 16) or (g shl 8) or b)
+    /** The vector drawing at [target] pixels on black, its lines [brightened] so the thin ones stay purple. */
+    internal fun fromSvg(target: Int, brighten: Boolean = true): BufferedImage {
+        val dom = org.jetbrains.skia.svg.SVGDOM(org.jetbrains.skia.Data.makeFromBytes(svg.toByteArray()))
+        dom.setContainerSize(1024f, 1024f)
+        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(target, target)
+        surface.canvas.clear(0xFF000000.toInt())
+        surface.canvas.scale(target / 1024f, target / 1024f)
+        dom.render(surface.canvas)
+        val png = surface.makeImageSnapshot().encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)?.bytes ?: error("The icon could not be drawn")
+        val out = toArgb(ImageIO.read(png.inputStream()))
+        if (brighten) for (y in 0 until target) for (x in 0 until target) {
+            val p = out.getRGB(x, y)
+            out.setRGB(x, y, brightened((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF))
         }
         return out
     }

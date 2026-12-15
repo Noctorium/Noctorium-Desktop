@@ -44,6 +44,10 @@ class GenerateIconFiles {
             at("$path-classic.png").writeBytes(AppIcon.pngBytes(style = classic))
         }
         if (repo("Noctorium-Mobile-Ios")) at("Noctorium-Mobile-Ios/icon/noctorium-classic-512.png").writeBytes(AppIcon.pngBytes(style = classic))
+        // The vector itself, for pages that show the mark sharp at any size and zoom.
+        for (path in listOf("Noctorium-Website/public/noctorium.svg", "noctorium-web-player/public/noctorium.svg")) {
+            if (repo(path.substringBefore('/'))) File("src/main/resources/noctorium-mark.svg").copyTo(at(path), overwrite = true)
+        }
 
         // Windows icons.
         for (path in listOf(
