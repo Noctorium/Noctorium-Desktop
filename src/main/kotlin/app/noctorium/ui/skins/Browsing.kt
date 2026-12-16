@@ -225,7 +225,7 @@ internal fun SkinTrackCard(
         Box(Modifier.size(width).coverFrame(skin, hovered)) {
             RemoteArtwork(track.artworkUrl, track.provider, Modifier.fillMaxSize().then(if (skin == ThemeSkin.WINDOWS_98) Modifier.padding(2.dp) else Modifier))
             if (hovered) Box(Modifier.fillMaxSize().background(skin.selection.copy(alpha = .28f)))
-            if (showBadge) Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { ProviderBadge(track.provider, compact = true) }
+            if (showBadge) Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { ProviderBadge(track.provider, compact = true, onArtwork = true) }
             if (hovered || alwaysShowControls) {
                 Box(Modifier.align(Alignment.TopEnd).padding(3.dp)) { CardButtonGround { menu() } }
                 PushButton(play, Modifier.align(Alignment.BottomEnd).padding(6.dp).size(28.dp), minWidth = 0.dp, minHeight = 0.dp, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {

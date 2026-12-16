@@ -91,23 +91,34 @@ private val MARK_AT_LEAST = 14.sp
  * so it carries the service's name for a screen reader, and as a hint when it is pointed at.
  */
 @Composable
-internal fun ProviderBadge(provider: ProviderType, compact: Boolean = false) {
+internal fun ProviderBadge(provider: ProviderType, compact: Boolean = false, onArtwork: Boolean = false) {
     val label = provider.badgeLabel(compact)
     val corners = skinCorners(RoundedCornerShape(6.dp))
-    val edge = provider.badgeEdge(darkPage = MaterialTheme.colorScheme.background.luminance() < .2f)
-    val chip = Modifier
+    val darkPage = MaterialTheme.colorScheme.background.luminance() < .2f
+    val edge = provider.badgeEdge(darkPage = darkPage)
+    val marks = LocalServiceBadgeStyle.current == ServiceBadgeStyle.MARKS
+    // Marks on the page are drawn as Noctorium Rust draws them: the service's mark in its own colour, with no chip.
+    // Over a cover a bare mark could be the cover's own colour, so there it keeps its chip.
+    val bare = marks && !onArtwork
+    val chip = if (bare) Modifier else Modifier
         .clip(corners)
         .background(provider.badgeColour().copy(alpha = .9f))
         // Drawn over the chip's own edge rather than outside it, so the badge is the same size with it as without.
         .then(if (edge != null) Modifier.border(1.dp, edge, corners) else Modifier)
-    if (LocalServiceBadgeStyle.current == ServiceBadgeStyle.LETTERS) {
+    if (!marks) {
         BadgeLetters(label, chip.padding(horizontal = if (compact) 6.dp else 7.dp, vertical = 4.dp))
         return
+    }
+    // Tidal's black would vanish on a dark page: there it takes the writing's colour, as in Noctorium Rust.
+    val ink = when {
+        !bare -> Color.White
+        provider == ProviderType.TIDAL && darkPage -> MaterialTheme.colorScheme.onSurface
+        else -> provider.badgeColour()
     }
     HoverHint(provider.displayName) {
         val named = chip.semantics(mergeDescendants = true) { contentDescription = provider.displayName }
         if (compact) {
-            CompactMark(provider, label, named.padding(4.dp))
+            CompactMark(provider, label, named.padding(4.dp), ink)
         } else {
             Row(
                 named.padding(horizontal = 7.dp, vertical = 4.dp),
@@ -115,8 +126,8 @@ internal fun ProviderBadge(provider: ProviderType, compact: Boolean = false) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val mark = with(LocalDensity.current) { MARK_BESIDE_NAME.toDp() }
-                Icon(provider.markVector(), null, Modifier.size(mark), tint = Color.White)
-                BadgeLetters(label)
+                Icon(provider.markVector(), null, Modifier.size(mark), tint = ink)
+                BadgeLetters(label, colour = ink)
             }
         }
     }
@@ -161,11 +172,11 @@ private val WHITE_BY_BRIGHTNESS = ColorMatrix(floatArrayOf(0f, 0f, 0f, 0f, 255f,
  * it is in writes: a row of a list, a Windows skin's smaller type, the text made bigger.
  */
 @Composable
-private fun CompactMark(provider: ProviderType, letters: String, modifier: Modifier) {
+private fun CompactMark(provider: ProviderType, letters: String, modifier: Modifier, ink: Color) {
     Layout(
         content = {
             BadgeLetters(letters)
-            Icon(provider.markVector(), null, tint = Color.White)
+            Icon(provider.markVector(), null, tint = ink)
         },
         modifier = modifier,
     ) { (line, mark), _ ->
@@ -180,8 +191,8 @@ private fun CompactMark(provider: ProviderType, letters: String, modifier: Modif
 }
 
 @Composable
-private fun BadgeLetters(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = Color.White, fontSize = LETTER_SIZE, fontWeight = FontWeight.Bold, modifier = modifier)
+private fun BadgeLetters(text: String, modifier: Modifier = Modifier, colour: Color = Color.White) {
+    Text(text, color = colour, fontSize = LETTER_SIZE, fontWeight = FontWeight.Bold, modifier = modifier)
 }
 
 /** Each service's colour, the badge's whichever way it is drawn. */

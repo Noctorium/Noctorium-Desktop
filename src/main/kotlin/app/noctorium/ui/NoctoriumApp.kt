@@ -1243,7 +1243,7 @@ private fun TrackCard(
             Box(Modifier.size(cardWidth).graphicsLayer { scaleX = lift; scaleY = lift }.clip(RoundedCornerShape(14.dp))) {
                 RemoteArtwork(track.artworkUrl, track.provider, Modifier.fillMaxSize())
                 if (showBadge) {
-                    Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { ProviderBadge(track.provider, compact = true) }
+                    Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { ProviderBadge(track.provider, compact = true, onArtwork = true) }
                 }
                 if (hovered) {
                     if (isHovered) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)))
