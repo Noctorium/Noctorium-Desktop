@@ -47,6 +47,9 @@ sealed interface Shortcut {
     /** The queue becomes the song playing alone. */
     data object ClearAllButCurrent : Shortcut
 
+    /** Noctorium Remote, Remote control v2, opened or brought up. */
+    data object OpenRemote : Shortcut
+
     data class Go(val destination: Destination) : Shortcut
 
     /** Opens or closes the lyrics beside the page. */
@@ -124,6 +127,7 @@ enum class ShortcutAction(
     // Nothing by default: it throws away the rest of the queue, which is not a thing to do by brushing a key.
     CLEAR_ALL_BUT_CURRENT("clearAllButCurrent", "Clear all but this song", ShortcutGroup.QUEUE, Shortcut.ClearAllButCurrent),
 
+    OPEN_REMOTE("openRemote", "Open Noctorium Remote", ShortcutGroup.PLACES, Shortcut.OpenRemote, global = true),
     QUICK_SEARCH("quickSearch", "Quick search", ShortcutGroup.PLACES, Shortcut.QuickSearch, listOf("Mod+F"), global = true, globalSuggestion = "Ctrl+Alt+Space"),
     SEARCH("search", "Search, with the caret in the box", ShortcutGroup.PLACES, Shortcut.Search, listOf("Slash")),
     GO_HOME("goHome", "Go to Home", ShortcutGroup.PLACES, Shortcut.Go(Destination.HOME), listOf("1")),

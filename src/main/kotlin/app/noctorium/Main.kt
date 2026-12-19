@@ -127,6 +127,8 @@ fun main(args: Array<String>) {
                 quitting = true
                 visible = false
                 globalHotKeys.close()
+                overlayControl.stop()
+                remoteV2.close()
                 frontEnds.close()
                 appState.close()
                 instance?.close()

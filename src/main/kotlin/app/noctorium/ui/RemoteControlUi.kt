@@ -118,6 +118,12 @@ internal fun RemoteControlSettingsPanel(remote: RemoteControlPreferences, status
         Modifier.fillMaxSize().scrollingPage().padding(bottom = chromeBottom()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val v2 = app.noctorium.remoteV2OrNull
+        val chosen = v2?.settings?.collectAsState()?.value
+        if (v2 != null && chosen != null) {
+            RemoteVersionCard(v2, chosen, shown)
+            if (chosen.version == "v2") return@Column
+        }
         SettingsPanelCard {
             SettingAnchor(REMOTE_CONTROL_SWITCH) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,6 +321,64 @@ private fun RemotePortField(remote: RemoteControlPreferences, state: AppState) {
                 color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
+        }
+    }
+}
+
+internal const val REMOTE_VERSION = "Which remote"
+internal const val REMOTE_V2_OPEN = "Noctorium Remote"
+
+/**
+ * v1 or v2: the page and API at localhost:6932, or Noctorium Remote -- a window of its own, built into Noctorium,
+ * with the player, the queue, search, the library, synced lyrics, a visualiser and a mini player.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RemoteVersionCard(v2: app.noctorium.frontend.RemoteV2, settings: app.noctorium.frontend.RemoteV2Settings, v1: RemoteControlStatus) {
+    val open by v2.open.collectAsState()
+    var problem by remember { mutableStateOf<String?>(null) }
+    SettingsPanelCard {
+        CardHeading(Icons.Default.SettingsRemote, REMOTE_VERSION)
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilterChip(settings.version == "v1", { v2.update { it.copy(version = "v1") } }, label = { Text("v1: page and API") })
+            androidx.compose.material3.FilterChip(settings.version == "v2", { v2.update { it.copy(version = "v2") } }, label = { Text("v2: Noctorium Remote") })
+        }
+        if (settings.version == "v2") {
+            Spacer(Modifier.height(12.dp))
+            SettingAnchor(REMOTE_V2_OPEN) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(REMOTE_V2_OPEN, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (open) "Open now." else "Noctorium's controls in a window of their own: the player, the queue you can drag, search, your library, synced lyrics, a visualiser and a mini player that stays on top. Built in, nothing to download. Open in browser shows the same Remote in your browser, on this computer only.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        androidx.compose.material3.Button({ problem = v2.open() }, enabled = !open) { Text(if (open) "Open" else "Open Remote") }
+                        androidx.compose.material3.TextButton({
+                            problem = v2.browserAddress().mapCatching { bridge.openOwnPage(it) }.exceptionOrNull()?.let { it.message ?: "No browser opened." }
+                        }) { Text("Open in browser") }
+                    }
+                }
+            }
+            problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
+            Spacer(Modifier.height(8.dp))
+            ToggleRow("Open with Noctorium", "Noctorium Remote opens each time Noctorium starts.", settings.openWithNoctorium) { on -> v2.update { it.copy(openWithNoctorium = on) } }
+            ToggleRow("Keep on top", "Above other windows, even when it is not the mini player. Applies the next time it opens.", settings.keepOnTop) { on -> v2.update { it.copy(keepOnTop = on) } }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "In the window: Space plays and pauses, the arrows seek and change the volume, L likes, / searches, M is the mini player and 1 to 5 change page. Settings › Shortcuts can give \"Open Noctorium Remote\" a key that works anywhere.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            if (v1 is RemoteControlStatus.Running) {
+                Spacer(Modifier.height(6.dp))
+                Text("Remote control v1 is still on at ${v1.address}. Choose v1 to switch it off.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
         }
     }
 }

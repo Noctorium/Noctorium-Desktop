@@ -311,6 +311,30 @@ internal object SettingsIndex {
         page(SettingsPage.FRONT_END) {
             setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app")
         }
+        page(SettingsPage.OVERLAY) {
+            setting("Noctorium Overlay", "A small player over games and full-screen windows.", "overlay", "in game", "game", "hud")
+            setting("Show the overlay", "Switch it on or off; it comes back with Noctorium.", "on top", "click through", "enable overlay")
+            setting("Presets", "Card, Pill, Minimal, Neon or Big cover.", "overlay look", "overlay style")
+            setting("When it shows", "Always, while playing, when a song starts, or only with the hotkey.", "overlay show", "fade")
+            setting("Where and how big", "Its corner, screen, size and width.", "overlay position", "overlay size")
+            setting("Move it with the mouse", "Drag the overlay where you want it.", "move overlay", "drag overlay")
+            setting("Look", "Colours, background, corners, border and writing size.", "overlay colours", "overlay opacity")
+            setting("Follow Noctorium's theme", "The overlay in this app's colours.", "overlay theme")
+            setting("Lit edge", "A soft light round the overlay's edge.", "neon")
+            setting("Shadow", "Under the overlay and its writing.", "overlay shadow")
+            setting("Bold title", "The song's name in bold on the overlay.", "overlay bold")
+            setting("What it shows", "Cover, artist, progress, up next, like, bars and notices.", "overlay parts")
+            setting("Cover", "The song's artwork on the overlay.", "overlay cover")
+            setting("Artist", "Under the title on the overlay.", "overlay artist")
+            setting("How far in", "How far into the song, on the overlay.", "overlay progress")
+            setting("Times", "Played and length on the overlay.", "overlay time")
+            setting("Up next", "The next song, on the overlay.", "overlay next")
+            setting("Like", "A heart on the overlay when the song is liked.", "overlay heart")
+            setting("Dancing bars", "A little equaliser on the overlay.", "overlay equaliser")
+            setting("Notices", "What Noctorium says, on the overlay.", "overlay notices")
+            setting("Key hint", "The overlay's line about its controls.", "overlay hint")
+            setting("Keys that work in games", "The overlay's own global keys: controls, play, next, like and volume.", "overlay keys", "in game keys")
+        }
         page(SettingsPage.BROWSER_CONTROL) {
             setting("Control from a browser", "This player's page for a browser on this computer, behind a key, with its address and QR code.", "remote", "remote control", "browser", "steam", "localhost", "qr", "web")
         }
@@ -645,6 +669,7 @@ internal object SettingsIndex {
             )
         }
         page(SettingsPage.REMOTE_CONTROL) {
+            setting(REMOTE_VERSION, "v1, the page and API at localhost:6932, or v2, Noctorium Remote in a window of its own.", "remote v2", "remote version", "v1", "v2", "noctorium remote", "remote window", "remote app", "tauri remote", "open remote")
             setting(
                 "Remote control", "Control Noctorium from a browser or a script, at http://localhost:6932.",
                 "remote", "controller", "web controller", "web remote", "localhost", "6932", "api", "http api", "rest api",

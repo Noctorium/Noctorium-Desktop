@@ -61,7 +61,7 @@ internal fun FrontEndSettingsPanel() {
             CardHeading(Icons.Default.Web, "Front end")
             Spacer(Modifier.height(8.dp))
             Text(
-                "Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open, except beside the overlay.",
+                "Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open. Noctorium Overlay has a page of its own.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -83,7 +83,7 @@ internal fun FrontEndSettingsPanel() {
 
 /** A front-end's [FrontEnd.warning], over the whole window, confirmed before it is downloaded. */
 @Composable
-private fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () -> Unit) {
+internal fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () -> Unit) {
     Dialog(onDismissRequest = cancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

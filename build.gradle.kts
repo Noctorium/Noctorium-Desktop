@@ -539,6 +539,51 @@ val fetchPlaybackTools by tasks.registering {
     }
 }
 
+/*
+ * Noctorium Remote (Settings › Remote control › v2), built from remote/ -- a Tauri window round the player server's
+ * remote.html -- and laid down in the app's resources beside mpv, so it ships inside every installer. It needs
+ * cargo, which GitHub's runners have; where there is none (or -PnoRemote) it is left out and Settings says so.
+ * Linux needs WebKitGTK's development files for it (libwebkit2gtk-4.1-dev).
+ */
+val remoteResourcesDir: Provider<Directory> = layout.buildDirectory.dir(
+    when {
+        isMacHost -> "appResources/macos-$macArch/bin"
+        hostOs.startsWith("windows") -> "appResources/windows-x64/bin"
+        isArmHost -> "appResources/linux-arm64/bin"
+        else -> "appResources/linux-x64/bin"
+    },
+)
+
+val buildRemote by tasks.registering {
+    description = "Builds Noctorium Remote (remote/) into the app's resources."
+    val target = remoteResourcesDir
+    val crate = layout.projectDirectory.dir("remote")
+    val skip = providers.gradleProperty("noRemote").isPresent
+    val cargoTarget = providers.environmentVariable("CARGO_TARGET_DIR").orElse(layout.buildDirectory.dir("remote-target").map { it.asFile.absolutePath })
+    val windows = hostOs.startsWith("windows")
+    inputs.dir(crate.dir("src"))
+    inputs.file(crate.file("Cargo.toml"))
+    outputs.dir(target)
+    doLast {
+        if (skip) return@doLast println("Noctorium Remote left out (-PnoRemote).")
+        val cargo = listOf("cargo", "${System.getProperty("user.home")}/.cargo/bin/cargo").firstOrNull { candidate ->
+            runCatching { ProcessBuilder(candidate, "--version").redirectErrorStream(true).start().waitFor() == 0 }.getOrDefault(false)
+        } ?: return@doLast println("No cargo here: Noctorium Remote is left out of this build.")
+        val build = ProcessBuilder(cargo, "build", "--release", "--locked")
+            .directory(crate.asFile)
+            .redirectErrorStream(true)
+            .also { it.environment()["CARGO_TARGET_DIR"] = cargoTarget.get() }
+            .start()
+        build.inputStream.bufferedReader().forEachLine(::println)
+        check(build.waitFor() == 0) { "Noctorium Remote did not build." }
+        val name = if (windows) "noctorium-remote.exe" else "noctorium-remote"
+        val built = File(cargoTarget.get(), "release/$name")
+        val placed = File(target.get().asFile.apply { mkdirs() }, name)
+        built.copyTo(placed, overwrite = true)
+        placed.setExecutable(true, false)
+        println("Bundled: $name (${placed.length() / 1024} KB)")
+    }
+}
 // Everything that produces something installable needs the tools in place first.
 listOf(
     // prepareAppResources is the one that actually copies them in; the rest are the entry points
@@ -550,7 +595,7 @@ listOf(
     "runDistributable",
     "run",
 ).forEach { name ->
-    tasks.matching { it.name == name }.configureEach { dependsOn(fetchPlaybackTools) }
+    tasks.matching { it.name == name }.configureEach { dependsOn(fetchPlaybackTools, buildRemote) }
 }
 
 /*

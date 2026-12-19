@@ -64,6 +64,8 @@ fun desktopAppState(): AppState {
         it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) }
         frontEnds = FrontEnds(it, engine, backend)
         browserControl = BrowserControl(frontEnds)
+        overlayControl = app.noctorium.frontend.OverlayControl(frontEnds).also { control -> control.startIfEnabled() }
+        remoteV2 = app.noctorium.frontend.RemoteV2(frontEnds).also { remote -> remote.startIfWanted() }
     }
 }
 
@@ -74,3 +76,17 @@ lateinit var frontEnds: FrontEnds
 /** Settings › Control from a browser, over [frontEnds]' server. Set by [desktopAppState]. */
 lateinit var browserControl: BrowserControl
     private set
+
+/** Settings › Noctorium Overlay: on or off, and how it looks. Set by [desktopAppState]. */
+lateinit var overlayControl: app.noctorium.frontend.OverlayControl
+    private set
+
+/** [overlayControl], or null where this app's AppState was not built (tests, previews). */
+internal val overlayControlOrNull: app.noctorium.frontend.OverlayControl? get() = if (::overlayControl.isInitialized) overlayControl else null
+
+/** Settings › Remote control's v2, Noctorium Remote. Set by [desktopAppState]. */
+lateinit var remoteV2: app.noctorium.frontend.RemoteV2
+    private set
+
+/** [remoteV2], or null where this app's AppState was not built (tests, previews). */
+internal val remoteV2OrNull: app.noctorium.frontend.RemoteV2? get() = if (::remoteV2.isInitialized) remoteV2 else null

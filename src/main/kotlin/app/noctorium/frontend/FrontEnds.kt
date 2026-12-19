@@ -91,13 +91,15 @@ class FrontEnds(
             override val version get() = this@FrontEnds.version()
             // This is the desktop app: there is no other one to copy sign-ins from.
             override val desktopSignIn = DesktopSessions { null }
+            override val desktopApp = true
             // Links and copies are already done by this app's own bridge.
             override fun watchNotices(listener: (WebNotice) -> Unit) = Unit
             override suspend fun checkForUpdates(say: (String, Boolean) -> Unit) = state.checkForUpdates()
         }, engine)
     }
 
-    val available: List<FrontEnd> get() = FrontEnd.entries.filter { it.availableOn(platform.substringBefore('-')) }
+    /** The window front-ends for this computer; the overlay has its own page (see OverlayControl). */
+    val available: List<FrontEnd> get() = FrontEnd.entries.filter { it != FrontEnd.OVERLAY && it.availableOn(platform.substringBefore('-')) }
 
     fun zipName(frontEnd: FrontEnd): String = "noctorium-frontend-${frontEnd.id}-$platform.zip"
 
@@ -156,22 +158,7 @@ class FrontEnds(
      */
     fun open(frontEnd: FrontEnd): String? {
         if (mutableOpen.value != null) return "${mutableOpen.value!!.title} is open already."
-        val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return "Download ${frontEnd.title} first."
-        val run = runCatching { Json.parseToJsonElement(Files.readString(home.resolve(MANIFEST))).jsonObject["run"]!!.jsonPrimitive.content }
-            .getOrNull() ?: return "${frontEnd.title} says nothing about how to start it. Download it again."
-        val program = home.resolve(run).normalize().takeIf { it.startsWith(home) && Files.exists(it) }
-            ?: return "${frontEnd.title} is missing its program. Download it again."
-        if (server.localAddress == null) server.start(preferredPort = PORT, network = false)?.let { return it }
-        val address = server.localAddress ?: return "The web player did not start."
-        val command = if (program.toString().endsWith(".app")) {
-            // A Mac app is opened by the system, which passes the address on with --env and waits for it to quit.
-            listOf("/usr/bin/open", "-W", "-n", "--env", "$ADDRESS=$address", program.toString())
-        } else {
-            listOf(program.toString())
-        }
-        val process = runCatching {
-            ProcessBuilder(command).directory(home.toFile()).also { it.environment()[ADDRESS] = address }.start()
-        }.getOrElse { return "${frontEnd.title} would not start: ${it.message}" }
+        val process = launch(frontEnd).getOrElse { return it.message }
         mutableOpen.value = frontEnd
         set(frontEnd, FrontEndStatus.Open)
         process.onExit().thenRun {
@@ -179,6 +166,27 @@ class FrontEnds(
             set(frontEnd, if (installed(frontEnd)) FrontEndStatus.Ready else FrontEndStatus.Absent)
         }
         return null
+    }
+
+    /** Starts [frontEnd]'s program with the web player's address, and [extra] beside it in its environment. */
+    internal fun launch(frontEnd: FrontEnd, extra: Map<String, String> = emptyMap()): Result<Process> {
+        fun no(message: String) = Result.failure<Process>(IllegalStateException(message))
+        val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return no("Download ${frontEnd.title} first.")
+        val run = runCatching { Json.parseToJsonElement(Files.readString(home.resolve(MANIFEST))).jsonObject["run"]!!.jsonPrimitive.content }
+            .getOrNull() ?: return no("${frontEnd.title} says nothing about how to start it. Download it again.")
+        val program = home.resolve(run).normalize().takeIf { it.startsWith(home) && Files.exists(it) }
+            ?: return no("${frontEnd.title} is missing its program. Download it again.")
+        if (server.localAddress == null) server.start(preferredPort = PORT, network = false)?.let { return no(it) }
+        val address = server.localAddress ?: return no("The web player did not start.")
+        val environment = extra + (ADDRESS to address)
+        val command = if (program.toString().endsWith(".app")) {
+            // A Mac app is opened by the system, which passes the environment on with --env and waits for it to quit.
+            listOf("/usr/bin/open", "-W", "-n") + environment.flatMap { (name, value) -> listOf("--env", "$name=$value") } + program.toString()
+        } else {
+            listOf(program.toString())
+        }
+        return runCatching { ProcessBuilder(command).directory(home.toFile()).also { it.environment().putAll(environment) }.start() }
+            .recoverCatching { throw IllegalStateException("${frontEnd.title} would not start: ${it.message}") }
     }
 
     fun remove(frontEnd: FrontEnd) {

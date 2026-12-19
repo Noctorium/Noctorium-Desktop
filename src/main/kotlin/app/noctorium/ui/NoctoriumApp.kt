@@ -223,6 +223,11 @@ fun NoctoriumApp(
     val previewAccent = accentPreview.value
     val accentTarget = previewAccent ?: Color(preferences.resolvedAccent(artworkColour))
     val accent by animateColorAsState(accentTarget, if (previewAccent != null) snap() else tween(600), label = "accent")
+    // Noctorium Overlay follows the theme through its settings file.
+    LaunchedEffect(theme, accentTarget) {
+        fun hex(argb: Long) = "#%06X".format(argb and 0xFFFFFF)
+        app.noctorium.overlayControlOrNull?.theme(hex(theme.background), hex(theme.text), hex(accentTarget.toArgb().toLong()))
+    }
     // A Glow theme's light, in the cover's colour for Afterglow and eased from one song's to the next as the
     // accent is, or the light would jump while everything else glides.
     val glow = preferences.themeGlow
@@ -5717,7 +5722,7 @@ private fun CustomThemeEditor(current: ThemeColours, apply: (ThemeColours) -> Un
 }
 
 @Composable
-private fun HexField(label: String, value: String, change: (String) -> Unit) {
+internal fun HexField(label: String, value: String, change: (String) -> Unit) {
     val colour = parseHexColour(value)
     OutlinedTextField(
         value,

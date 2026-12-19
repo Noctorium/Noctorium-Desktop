@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MonitorHeart
@@ -140,6 +141,7 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
     BROWSING("Home and browsing", SettingsSection.LOOK),
     FRONT_END("Front end", SettingsSection.LOOK),
     BROWSER_CONTROL("Control from a browser", SettingsSection.LOOK),
+    OVERLAY("Noctorium Overlay", SettingsSection.LOOK),
     SOUND("Sound", SettingsSection.LISTENING),
     PLAYBACK_QUEUE("Playback and queue", SettingsSection.LISTENING),
     ENGINE("Engine and song cache", SettingsSection.LISTENING),
@@ -360,6 +362,7 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         SettingsPage.BROWSING -> BrowsingSettingsPanel(settings.preferences, state)
         SettingsPage.FRONT_END -> FrontEndSettingsPanel()
         SettingsPage.BROWSER_CONTROL -> BrowserControlPanel()
+        SettingsPage.OVERLAY -> OverlayPanel()
         SettingsPage.SOUND -> SoundSettingsPanel(settings.preferences, state)
         SettingsPage.PLAYBACK_QUEUE -> PlaybackQueueSettingsPanel(settings.preferences, state)
         SettingsPage.ENGINE -> SettingsPageColumn {
@@ -536,6 +539,7 @@ internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.BROWSING -> Icons.Default.GridView
     SettingsPage.FRONT_END -> Icons.Default.Web
     SettingsPage.BROWSER_CONTROL -> Icons.Default.SettingsRemote
+    SettingsPage.OVERLAY -> Icons.Default.PictureInPictureAlt
     SettingsPage.SOUND -> Icons.Default.Equalizer
     SettingsPage.PLAYBACK_QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
     SettingsPage.ENGINE -> Icons.Default.Bolt
@@ -599,6 +603,7 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         SettingsPage.BROWSING -> TileText(page.title, "Cards, badges, what Home shows and the sidebar")
         SettingsPage.FRONT_END -> TileText(page.title, "Electron, Tauri, Noctorium Rust and more: other looks over this app")
         SettingsPage.BROWSER_CONTROL -> TileText(page.title, "This player in a browser on this computer, such as a game's")
+        SettingsPage.OVERLAY -> TileText(page.title, "A small player over games, on or off, shaped your way")
         // Its own page rather than a card under Look: how the music sounds is not how Noctorium looks, and
         // somebody looking for an equaliser looks for the word Sound.
         SettingsPage.SOUND -> TileText(

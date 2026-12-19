@@ -1,0 +1,19 @@
+[package]
+name = "noctorium-remote"
+version = "0.69.0"
+edition = "2021"
+description = "Noctorium Remote (Remote control v2): Noctorium's controls in a window of their own, built into Noctorium."
+license = "GPL-3.0-only"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"

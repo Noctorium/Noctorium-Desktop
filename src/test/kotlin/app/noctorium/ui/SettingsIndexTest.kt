@@ -259,7 +259,8 @@ class SettingsIndexTest {
 
     @Test
     fun `what a streamer types finds the stream widgets, and what they share words with is found as before`() {
-        listOf("stream", "obs", "streamlabs", "widget", "overlay", "browser source", "now playing overlay", "twitch").forEach { query ->
+        assertEquals(SettingsPage.OVERLAY, first("overlay").page)
+        listOf("stream", "obs", "streamlabs", "widget", "browser source", "now playing overlay", "twitch").forEach { query ->
             assertEquals(SettingsPage.STREAM_WIDGETS, first(query).page, query)
         }
         // The page itself for its name, at its top.
