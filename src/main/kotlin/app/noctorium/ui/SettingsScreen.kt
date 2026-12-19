@@ -598,7 +598,7 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         )
         SettingsPage.BROWSING -> TileText(page.title, "Cards, badges, what Home shows and the sidebar")
         SettingsPage.FRONT_END -> TileText(page.title, "Electron, Tauri, Noctorium Rust and more: other looks over this app")
-        SettingsPage.BROWSER_CONTROL -> TileText(page.title, "This player from a phone, another computer or a game's browser")
+        SettingsPage.BROWSER_CONTROL -> TileText(page.title, "This player in a browser on this computer, such as a game's")
         // Its own page rather than a card under Look: how the music sounds is not how Noctorium looks, and
         // somebody looking for an equaliser looks for the word Sound.
         SettingsPage.SOUND -> TileText(

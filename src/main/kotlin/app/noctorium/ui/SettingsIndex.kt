@@ -312,7 +312,7 @@ internal object SettingsIndex {
             setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app")
         }
         page(SettingsPage.BROWSER_CONTROL) {
-            setting("Control from a browser", "This player's page on the network, behind a key, with its address and QR code.", "remote", "remote control", "browser", "phone", "steam", "lan", "network", "qr", "web")
+            setting("Control from a browser", "This player's page for a browser on this computer, behind a key, with its address and QR code.", "remote", "remote control", "browser", "steam", "localhost", "qr", "web")
         }
         page(SettingsPage.BROWSING) {
             setting("Browsing", "Cards, badges, the buttons on them, what Home shows and what the sidebar offers.", "browse", "pages")

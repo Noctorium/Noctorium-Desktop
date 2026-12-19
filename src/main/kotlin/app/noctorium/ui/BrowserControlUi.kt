@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.noctorium.browserControl
 
-/** Settings › Control from a browser: this app's player page on the network, with its address and a QR code. */
+/** Settings › Control from a browser: this app's player page for a browser on this computer, with its address and a QR code. */
 @Composable
 internal fun BrowserControlPanel() {
     val address by browserControl.address.collectAsState()
@@ -45,7 +45,7 @@ internal fun BrowserControlPanel() {
                 Column(Modifier.weight(1f)) {
                     Text("Control from a browser", fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The whole player in any browser on your network: a phone, another computer, a game's own browser such as Steam's, or Noctorium Tauri as a remote. Off, it answers this computer only.",
+                        "The whole player in a browser on this computer, such as a game's own browser like Steam's, or Noctorium Tauri as a remote. It answers this computer only, never the network.",
                         color = scheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -65,7 +65,7 @@ internal fun BrowserControlPanel() {
                         SelectionContainer { Text(link, fontSize = 12.sp, color = scheme.onSurfaceVariant) }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "The key in it is what lets a browser in: share it only with devices you trust.",
+                            "The key in it is what lets a browser in. It works on this computer only.",
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
                         )
