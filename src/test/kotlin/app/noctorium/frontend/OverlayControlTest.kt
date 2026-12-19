@@ -26,6 +26,18 @@ class OverlayControlTest {
     }
 
     @Test
+    fun `the full-screen layer's settings and the overlay's pins outlive a rewrite of the file`() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val read = json.decodeFromString(OverlaySettings.serializer(), """{"pinned":["queue"],"fullDim":30,"fullPanels":["lyrics"],"hotkeyFullScreen":"alt+KeyO"}""")
+        val again = json.decodeFromString(OverlaySettings.serializer(), json.encodeToString(OverlaySettings.serializer(), read.copy(corner = "topRight")))
+        assertEquals(listOf("queue"), again.pinned)
+        assertEquals(30, again.fullDim)
+        assertEquals(listOf("lyrics"), again.fullPanels)
+        assertEquals("alt+KeyO", again.hotkeyFullScreen)
+        assertEquals(OVERLAY_PANELS.map { it.first }, OverlaySettings().fullPanels)
+    }
+
+    @Test
     fun `a hotkey set for two jobs is a clash, an empty one is not`() {
         val settings = OverlaySettings(hotkeyNext = "alt+KeyN", hotkeyLike = "ALT+KeyN", hotkeyPlayPause = "", hotkeyPrevious = "")
         assertEquals(setOf("alt+keyn"), overlayHotkeyClashes(settings))

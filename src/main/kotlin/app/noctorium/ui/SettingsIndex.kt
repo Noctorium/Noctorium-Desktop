@@ -309,7 +309,7 @@ internal object SettingsIndex {
             setting("Lyrics light", "A soft light round the line being sung.", "shine")
         }
         page(SettingsPage.FRONT_END) {
-            setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app")
+            setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app", "open with noctorium", "default", "at start")
         }
         page(SettingsPage.OVERLAY) {
             setting("Noctorium Overlay", "A small player over games and full-screen windows.", "overlay", "in game", "game", "hud")
@@ -333,6 +333,7 @@ internal object SettingsIndex {
             setting("Dancing bars", "A little equaliser on the overlay.", "overlay equaliser")
             setting("Notices", "What Noctorium says, on the overlay.", "overlay notices")
             setting("Key hint", "The overlay's line about its controls.", "overlay hint")
+            setting("Full-screen overlay", "Panels over a borderless game, like Discord's: player, queue, search, lyrics, library; pin them over the game.", "discord overlay", "in game overlay", "full screen overlay")
             setting("Keys that work in games", "The overlay's own global keys: controls, play, next, like and volume.", "overlay keys", "in game keys")
         }
         page(SettingsPage.BROWSER_CONTROL) {

@@ -12,8 +12,11 @@ import java.nio.file.Path
 /**
  * Everything about Noctorium Overlay's look and behaviour, kept in overlay.json beside the front-ends. The overlay
  * reads the same file (its path is in [OverlayControl.SETTINGS]) and follows every change while it runs; it writes
- * back only [x] and [y], after being moved. The names are the overlay's too (Noctorium-Overlay/src/settings.rs).
+ * back only [x] and [y], after being moved, and [pinned]. The names are the overlay's too (Noctorium-Overlay/src/settings.rs).
  */
+/** The full-screen layer's panels, by the overlay's names (Noctorium-Overlay/src/settings.rs PANELS). */
+val OVERLAY_PANELS = listOf("nowPlaying" to "Now playing", "queue" to "Queue", "search" to "Search", "lyrics" to "Lyrics", "library" to "Library")
+
 @Serializable
 data class OverlaySettings(
     val enabled: Boolean = false,
@@ -73,6 +76,12 @@ data class OverlaySettings(
     val hotkeyLike: String = "",
     val hotkeyVolumeUp: String = "",
     val hotkeyVolumeDown: String = "",
+    /** The full-screen layer over a borderless game: its hotkey, how dark the game goes behind it (percent), its panels. */
+    val hotkeyFullScreen: String = "alt+shift+KeyO",
+    val fullDim: Int = 55,
+    val fullPanels: List<String> = OVERLAY_PANELS.map { it.first },
+    /** Panels left over the game once the layer closes, written by the overlay itself. */
+    val pinned: List<String> = emptyList(),
 ) {
     /** One of [PRESETS] applied over these, keeping where it is, when it shows and the hotkeys. */
     fun withPreset(name: String): OverlaySettings = when (name) {

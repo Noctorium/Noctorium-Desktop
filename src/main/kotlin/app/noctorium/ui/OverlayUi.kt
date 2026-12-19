@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import app.noctorium.frontEnds
 import app.noctorium.frontend.FrontEnd
 import app.noctorium.frontend.FrontEndStatus
+import app.noctorium.frontend.OVERLAY_PANELS
 import app.noctorium.frontend.OverlaySettings
 import app.noctorium.overlayControl
 import app.noctorium.settings.parseHexColour
@@ -70,6 +71,7 @@ private val CORNERS = listOf(
 )
 private val HOTKEYS: List<Triple<String, (OverlaySettings) -> String, (OverlaySettings, String) -> OverlaySettings>> = listOf(
     Triple("Show the controls", { it.hotkeyControls }, { s, v -> s.copy(hotkeyControls = v) }),
+    Triple("Full-screen overlay", { it.hotkeyFullScreen }, { s, v -> s.copy(hotkeyFullScreen = v) }),
     Triple("Play or pause", { it.hotkeyPlayPause }, { s, v -> s.copy(hotkeyPlayPause = v) }),
     Triple("Next song", { it.hotkeyNext }, { s, v -> s.copy(hotkeyNext = v) }),
     Triple("Previous song", { it.hotkeyPrevious }, { s, v -> s.copy(hotkeyPrevious = v) }),
@@ -100,9 +102,9 @@ internal fun OverlayPanel() {
     fun set(change: (OverlaySettings) -> OverlaySettings) = overlayControl.update(change)
     fun turn(on: Boolean) = scope.launch { problem = overlayControl.turn(on) }
 
-    // Where the overlay was dragged to is written by the overlay itself; picked up while this page is open.
-    LaunchedEffect(settings.moving) {
-        while (settings.moving) { delay(1_000); overlayControl.reload() }
+    // Where it was dragged to and its pinned panels are written by the overlay itself; picked up while this page is open.
+    LaunchedEffect(Unit) {
+        while (true) { delay(1_000); overlayControl.reload() }
     }
     if (warning) {
         FrontEndWarning(FrontEnd.OVERLAY.warning.orEmpty(), confirm = { warning = false; turn(true) }, cancel = { warning = false })
@@ -204,6 +206,27 @@ internal fun OverlayPanel() {
             ToggleRow("Dancing bars", "A little equaliser while music plays.", settings.showBars) { on -> set { it.copy(showBars = on) } }
             ToggleRow("Notices", "What Noctorium says, such as a song that would not play.", settings.showNotices) { on -> set { it.copy(showNotices = on) } }
             ToggleRow("Key hint", "The line that says which keys bring up the controls.", settings.showHint) { on -> set { it.copy(showHint = on) } }
+        }
+
+        SettingsPanelCard {
+            CardHeading(Icons.Default.ViewColumn, "Full-screen overlay")
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${settings.hotkeyFullScreen.ifBlank { "Its key, below," }} opens panels over a borderless or windowed game, like Discord's; Esc gives the game back. Pin a panel there to keep it over the game. Exclusive full screen is not covered.",
+                color = scheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            LabelledSlider("Game dimmed behind it", "${settings.fullDim} %", settings.fullDim, 0..90, step = 5) { v -> set { it.copy(fullDim = v) } }
+            Text("Panels", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((id, name) in OVERLAY_PANELS) {
+                    val on = id in settings.fullPanels
+                    FilterChip(on, { set { s -> s.copy(fullPanels = if (on) s.fullPanels - id else OVERLAY_PANELS.map { it.first }.filter { it in s.fullPanels || it == id }) } }, label = { Text(name) })
+                }
+            }
+            if (settings.pinned.isNotEmpty()) {
+                TextButton({ set { it.copy(pinned = emptyList()) } }) { Text("Unpin all (${settings.pinned.size})") }
+            }
         }
 
         SettingsPanelCard {
