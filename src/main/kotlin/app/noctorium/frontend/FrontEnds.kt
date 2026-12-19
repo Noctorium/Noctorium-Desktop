@@ -198,7 +198,7 @@ class FrontEnds(
         }
 
         /** Unpacks [zip] into [into], refusing any entry that would land outside it. */
-        internal fun unzip(zip: Path, into: Path) {
+        internal fun unzip(zip: Path, into: Path, mac: Boolean = System.getProperty("os.name").startsWith("Mac")) {
             Files.createDirectories(into)
             val root = into.toAbsolutePath().normalize()
             ZipInputStream(Files.newInputStream(zip)).use { stream ->
@@ -206,7 +206,9 @@ class FrontEnds(
                     val entry = stream.nextEntry ?: break
                     val target = root.resolve(entry.name).normalize()
                     require(target.startsWith(root)) { "${entry.name} would land outside the front-end's folder" }
-                    if (entry.isDirectory) {
+                    if (mac) {
+                        continue
+                    } else if (entry.isDirectory) {
                         Files.createDirectories(target)
                     } else {
                         Files.createDirectories(target.parent)
@@ -216,6 +218,13 @@ class FrontEnds(
                         if (!System.getProperty("os.name").startsWith("Windows")) target.toFile().setExecutable(true)
                     }
                 }
+            }
+            // On a Mac, with the names checked above, ditto unpacks it: it keeps an .app whole, with the links
+            // inside an Electron app's frameworks that the reader above would write out as plain files.
+            if (mac) {
+                val ditto = ProcessBuilder("ditto", "-x", "-k", zip.toString(), root.toString()).redirectErrorStream(true).start()
+                val said = ditto.inputStream.readAllBytes().decodeToString()
+                check(ditto.waitFor() == 0) { "ditto could not unpack it: $said" }
             }
         }
     }
