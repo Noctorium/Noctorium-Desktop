@@ -4,6 +4,7 @@ import app.noctorium.connect.DeviceKind
 import app.noctorium.update.DesktopUpdateInstaller
 import app.noctorium.core.AppState
 import app.noctorium.discord.DiscordPresenceManager
+import app.noctorium.frontend.BrowserControl
 import app.noctorium.frontend.FrontEnds
 import app.noctorium.downloads.AudioConverter
 import app.noctorium.downloads.DownloadManager
@@ -62,9 +63,14 @@ fun desktopAppState(): AppState {
     ).also {
         it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) }
         frontEnds = FrontEnds(it, engine, backend)
+        browserControl = BrowserControl(frontEnds)
     }
 }
 
 /** The front-ends of the one AppState this app builds: see Settings › Front end. Set by [desktopAppState]. */
 lateinit var frontEnds: FrontEnds
+    private set
+
+/** Settings › Control from a browser, over [frontEnds]' server. Set by [desktopAppState]. */
+lateinit var browserControl: BrowserControl
     private set

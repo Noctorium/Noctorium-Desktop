@@ -85,7 +85,7 @@ class FrontEnds(
     private val mutableOpen = MutableStateFlow<FrontEnd?>(null)
     val open: StateFlow<FrontEnd?> = mutableOpen.asStateFlow()
 
-    private val server by lazy {
+    internal val server by lazy {
         WebPlayer(state, object : WebHost {
             override val backend = this@FrontEnds.backend
             override val version get() = this@FrontEnds.version()
@@ -199,7 +199,7 @@ class FrontEnds(
         const val MANIFEST = "frontend.json"
         private const val VERSION_FILE = "noctorium-version.txt"
         /** Away from `noctorium web`'s 7300, so the terminal player can serve at the same time. */
-        private const val PORT = 7320
+        internal const val PORT = 7320
 
         fun hostPlatform(): String {
             val os = System.getProperty("os.name").lowercase()

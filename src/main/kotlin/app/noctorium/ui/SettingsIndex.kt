@@ -311,6 +311,9 @@ internal object SettingsIndex {
         page(SettingsPage.FRONT_END) {
             setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app")
         }
+        page(SettingsPage.BROWSER_CONTROL) {
+            setting("Control from a browser", "This player's page on the network, behind a key, with its address and QR code.", "remote", "remote control", "browser", "phone", "steam", "lan", "network", "qr", "web")
+        }
         page(SettingsPage.BROWSING) {
             setting("Browsing", "Cards, badges, the buttons on them, what Home shows and what the sidebar offers.", "browse", "pages")
             setting("Home layout", "How Home is laid out: Classic, with more layouts to come.", "home layout", "home style", "home design", "layouts", "home page look")
