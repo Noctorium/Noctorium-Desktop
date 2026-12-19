@@ -20,9 +20,16 @@ class FrontEndsTest {
 
     @Test
     fun `each system lists its own front-ends`() {
-        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.WINUI, FrontEnd.RUST), FrontEnd.entries.filter { it.availableOn("windows") })
-        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.GTK, FrontEnd.RUST), FrontEnd.entries.filter { it.availableOn("linux") })
+        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.WINUI, FrontEnd.RUST, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("windows") })
+        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.GTK, FrontEnd.RUST, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("linux") })
         assertFalse(FrontEnd.WINUI.availableOn("macos"))
+    }
+
+    @Test
+    fun `only the overlay warns of bans and keeps the main window`() {
+        assertEquals(listOf(FrontEnd.OVERLAY), FrontEnd.entries.filter { it.warning != null })
+        assertEquals(listOf(FrontEnd.OVERLAY), FrontEnd.entries.filter { it.besideWindow })
+        assertTrue(FrontEnd.OVERLAY.warning!!.startsWith("Warning: games with anti-cheat may ban you for using an overlay."))
     }
 
     @Test

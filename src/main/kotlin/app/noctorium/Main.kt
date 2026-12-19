@@ -155,7 +155,7 @@ fun main(args: Array<String>) {
         val frontEndOpen by frontEnds.open.collectAsState()
         var hiddenForFrontEnd by remember { mutableStateOf(false) }
         LaunchedEffect(frontEndOpen) {
-            if (frontEndOpen != null) {
+            if (frontEndOpen?.besideWindow == false) {
                 hiddenForFrontEnd = true
                 visible = false
             } else if (hiddenForFrontEnd) {

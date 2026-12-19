@@ -28,12 +28,27 @@ import java.nio.file.Path
 import java.util.zip.ZipInputStream
 
 /** Another look for Noctorium, downloaded from Settings › Front end and drawn over this app's own engine. */
-enum class FrontEnd(val id: String, val title: String, val description: String, private val systems: Set<String>? = null) {
+enum class FrontEnd(
+    val id: String,
+    val title: String,
+    val description: String,
+    private val systems: Set<String>? = null,
+    /** Shown beside this app's window, which stays, rather than in its place. */
+    val besideWindow: Boolean = false,
+    /** Confirmed, full-screen, before it is downloaded. */
+    val warning: String? = null,
+) {
     ELECTRON("electron", "Electron", "The web player in a window of its own, with its own tray and media keys."),
     TAURI("tauri", "Tauri", "The web player in the system's own web view: small and quick to open."),
     GTK("gtk", "GTK", "The web player in a GNOME-style window.", setOf("linux")),
     WINUI("winui", "WinUI 3", "The web player in a Windows 11 window, with Mica.", setOf("windows")),
     RUST("rust", "Noctorium Rust", "Noctorium Rust's own screens, drawn with Slint."),
+    OVERLAY(
+        "overlay", "Noctorium Overlay",
+        "Now playing, the controls and the queue over windowed and borderless games (not exclusive fullscreen). Alt+Shift+N brings up the controls. This window stays open.",
+        besideWindow = true,
+        warning = "Warning: games with anti-cheat may ban you for using an overlay. Noctorium is not responsible for bans. Use at your own risk.",
+    ),
     ;
 
     fun availableOn(system: String): Boolean = systems == null || system in systems
@@ -66,7 +81,7 @@ class FrontEnds(
     private val mutableStatus = MutableStateFlow(FrontEnd.entries.associateWith { if (installed(it)) FrontEndStatus.Ready else FrontEndStatus.Absent })
     val status: StateFlow<Map<FrontEnd, FrontEndStatus>> = mutableStatus.asStateFlow()
 
-    /** The front-end open now, if any: the main window hides while it is set. */
+    /** The front-end open now, if any: the main window hides while it is set, unless it is [FrontEnd.besideWindow]. */
     private val mutableOpen = MutableStateFlow<FrontEnd?>(null)
     val open: StateFlow<FrontEnd?> = mutableOpen.asStateFlow()
 

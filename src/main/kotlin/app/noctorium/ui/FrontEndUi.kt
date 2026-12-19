@@ -4,15 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.sp
 import app.noctorium.frontEnds
 import app.noctorium.frontend.FrontEnd
@@ -40,13 +50,18 @@ import kotlinx.coroutines.launch
 internal fun FrontEndSettingsPanel() {
     val status by frontEnds.status.collectAsState()
     var problem by remember { mutableStateOf<String?>(null) }
+    var warned by remember { mutableStateOf<FrontEnd?>(null) }
     val scope = rememberCoroutineScope()
+    fun download(frontEnd: FrontEnd) = scope.launch { problem = frontEnds.download(frontEnd) }
+    warned?.let { frontEnd ->
+        FrontEndWarning(frontEnd.warning.orEmpty(), confirm = { warned = null; download(frontEnd) }, cancel = { warned = null })
+    }
     SettingsPageColumn {
         SettingsPanelCard {
             CardHeading(Icons.Default.Web, "Front end")
             Spacer(Modifier.height(8.dp))
             Text(
-                "Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open.",
+                "Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open, except beside the overlay.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -57,10 +72,29 @@ internal fun FrontEndSettingsPanel() {
             for (frontEnd in frontEnds.available) {
                 Spacer(Modifier.height(12.dp))
                 FrontEndRow(frontEnd, status[frontEnd] ?: FrontEndStatus.Absent,
-                    download = { scope.launch { problem = frontEnds.download(frontEnd) } },
+                    download = { if (frontEnd.warning != null) warned = frontEnd else download(frontEnd) },
                     open = { problem = frontEnds.open(frontEnd) },
                     remove = { frontEnds.remove(frontEnd); problem = null },
                 )
+            }
+        }
+    }
+}
+
+/** A front-end's [FrontEnd.warning], over the whole window, confirmed before it is downloaded. */
+@Composable
+private fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () -> Unit) {
+    Dialog(onDismissRequest = cancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(56.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(warning, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 560.dp))
+                Spacer(Modifier.height(24.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(cancel) { Text("Cancel") }
+                    Button(confirm, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("I understand, download") }
+                }
             }
         }
     }
