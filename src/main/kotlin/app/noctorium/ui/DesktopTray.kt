@@ -26,6 +26,7 @@ class DesktopTray(
     private val next: () -> Unit,
     private val previous: () -> Unit,
     private val quit: () -> Unit,
+    private val openFrontEnd: () -> Unit = {},
 ) : AutoCloseable {
     /** The tray's picture in the App icon setting's choice. */
     fun iconStyle(style: app.noctorium.settings.AppIconStyle) {
@@ -37,20 +38,33 @@ class DesktopTray(
 
     private val playItem = MenuItem("Play").apply { addActionListener { playPause() } }
 
+    private val frontEndItem = MenuItem().apply { addActionListener { openFrontEnd() } }
+
+    private val menu = PopupMenu().apply {
+        add(MenuItem("Open Noctorium").apply { addActionListener { open() } })
+        add(MenuItem("Mini player").apply { addActionListener { mini() } })
+        addSeparator()
+        add(playItem)
+        add(MenuItem("Next").apply { addActionListener { next() } })
+        add(MenuItem("Previous").apply { addActionListener { previous() } })
+        addSeparator()
+        add(MenuItem("Quit Noctorium").apply { addActionListener { quit() } })
+    }
+
+    /** "Open <front-end>" at the top of the menu, for the front-end chosen to open with Noctorium; null takes it away. */
+    fun frontEnd(title: String?) {
+        menu.remove(frontEndItem)
+        if (title != null) {
+            frontEndItem.label = "Open $title"
+            menu.insert(frontEndItem, 0)
+        }
+    }
+
     private val icon = TrayIcon(
         // Every size the tray might ask for, so a scaled display gets a sharp one rather than a blurred 16.
         trayImage(app.noctorium.settings.AppIconStyle.NEW),
         "Noctorium",
-        PopupMenu().apply {
-            add(MenuItem("Open Noctorium").apply { addActionListener { open() } })
-            add(MenuItem("Mini player").apply { addActionListener { mini() } })
-            addSeparator()
-            add(playItem)
-            add(MenuItem("Next").apply { addActionListener { next() } })
-            add(MenuItem("Previous").apply { addActionListener { previous() } })
-            addSeparator()
-            add(MenuItem("Quit Noctorium").apply { addActionListener { quit() } })
-        },
+        menu,
     ).apply {
         isImageAutoSize = true
         // A double click also arrives here, as two clicks; opening an open window is harmless.

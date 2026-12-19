@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import app.noctorium.ui.icons.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,6 +77,27 @@ internal fun FrontEndSettingsPanel() {
                     open = { problem = frontEnds.open(frontEnd) },
                     remove = { frontEnds.remove(frontEnd); problem = null },
                 )
+            }
+        }
+        SettingsPanelCard {
+            val chosen by frontEnds.chosen.collectAsState()
+            Text("Open with Noctorium", fontWeight = FontWeight.SemiBold)
+            Text(
+                "Opens in place of this window each time Noctorium starts. Closing it closes Noctorium, into the tray if Closes to the tray is on.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val choices = listOf(null) + frontEnds.available.filter { it == chosen || status[it] == FrontEndStatus.Ready || status[it] == FrontEndStatus.Open }
+                for (choice in choices) {
+                    FilterChip(
+                        selected = chosen == choice,
+                        onClick = { frontEnds.choose(choice) },
+                        label = { Text(choice?.title ?: "None", fontSize = 11.sp) },
+                        modifier = Modifier.height(30.dp),
+                    )
+                }
             }
         }
     }

@@ -50,6 +50,14 @@ import app.noctorium.ui.perform
 import app.noctorium.hotkeys.GlobalHotKeys
 import app.noctorium.hotkeys.SystemHotKeys
 import app.noctorium.platform.Foreground
+import app.noctorium.frontend.AfterFrontEnd
+import app.noctorium.frontend.FrontEnd
+import app.noctorium.frontend.StartWith
+import app.noctorium.frontend.afterFrontEnd
+import app.noctorium.frontend.startWith
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.awt.Desktop
@@ -95,9 +103,14 @@ fun main(args: Array<String>) {
     val iconStyle = settings.preferences.appIconStyle
 
         val trayAvailable = remember { DesktopTray.supported && !GraphicsEnvironment.isHeadless() }
+        // The front-end chosen to open with Noctorium (Settings › Front end), in place of this window; not on a
+        // start into the tray, which asks for no window at all.
+        val startPlan = remember {
+            if (intoTray) StartWith.Window else frontEnds.chosen.value.let { startWith(it, it != null && frontEnds.installed(it)) }
+        }
         // Where there is no tray to wait in, a start into it opens the window minimised instead, so it is
         // still there to find on the taskbar.
-        var visible by remember { mutableStateOf(!(intoTray && trayAvailable)) }
+        var visible by remember { mutableStateOf(!(intoTray && trayAvailable) && startPlan !is StartWith.Open) }
         var raises by remember { mutableIntStateOf(0) }
         val windowState = rememberWindowState(
             position = WindowPosition.Aligned(Alignment.Center),
@@ -156,13 +169,37 @@ fun main(args: Array<String>) {
         // comes back when the front-end closes.
         val frontEndOpen by frontEnds.open.collectAsState()
         var hiddenForFrontEnd by remember { mutableStateOf(false) }
+        // The chosen front-end, opened at start or from the tray: it stands in for this window, so closing it is
+        // closing Noctorium -- into the tray or out, as the close-to-tray setting says.
+        var frontEndIsMain by remember { mutableStateOf(false) }
+        // Why the chosen front-end did not open, said over this window.
+        var startNotice by remember { mutableStateOf<String?>(null) }
+        val openChosen: (FrontEnd) -> Unit = { frontEnd ->
+            if (frontEndOpen == null) {
+                val problem = frontEnds.open(frontEnd)
+                if (problem == null) {
+                    frontEndIsMain = true
+                } else {
+                    startNotice = "${frontEnd.title} did not open: $problem"
+                    open()
+                }
+            }
+        }
         LaunchedEffect(frontEndOpen) {
             if (frontEndOpen?.besideWindow == false) {
                 hiddenForFrontEnd = true
                 visible = false
             } else if (hiddenForFrontEnd) {
                 hiddenForFrontEnd = false
-                open()
+                when {
+                    !frontEndIsMain -> open()
+                    // Opened from the tray meanwhile: it stays as it is.
+                    visible -> frontEndIsMain = false
+                    else -> {
+                        frontEndIsMain = false
+                        if (afterFrontEnd(desktop.closeToTray, trayAvailable) == AfterFrontEnd.QUIT) quit()
+                    }
+                }
             }
         }
 
@@ -175,6 +212,7 @@ fun main(args: Array<String>) {
                     next = appState::next,
                     previous = appState::previous,
                     quit = quit,
+                    openFrontEnd = { frontEnds.chosen.value?.let(openChosen) },
                 )
             } else {
                 null
@@ -246,6 +284,19 @@ fun main(args: Array<String>) {
             val inFront = visible && !windowState.isMinimized && isInFront(frame.get())
             if (announcer.shouldAnnounce(track.queueKey, playback.status == PlaybackStatus.PLAYING, desktop.announceTracks, inFront)) {
                 tray?.announce(track.title, track.artistLine)
+            }
+        }
+
+        val chosenFrontEnd by frontEnds.chosen.collectAsState()
+        val frontEndStatus by frontEnds.status.collectAsState()
+        LaunchedEffect(tray, chosenFrontEnd, frontEndStatus) {
+            tray?.frontEnd(chosenFrontEnd?.takeIf { frontEnds.installed(it) }?.title)
+        }
+        LaunchedEffect(Unit) {
+            when (startPlan) {
+                StartWith.Window -> Unit
+                is StartWith.Open -> openChosen(startPlan.frontEnd)
+                is StartWith.WindowWithNotice -> startNotice = startPlan.notice
             }
         }
 
@@ -332,6 +383,16 @@ fun main(args: Array<String>) {
                 { FramelessTitleBar(windowState) { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) } }
             }
             NoctoriumApp(appState, window, DesktopHooks(globalHotKeys.state, quickSearchAsked, toggleWindow, quit, titleBar))
+            startNotice?.let { notice ->
+                NoctoriumLook(appState) {
+                    AlertDialog(
+                        onDismissRequest = { startNotice = null },
+                        confirmButton = { TextButton({ startNotice = null }) { Text("OK") } },
+                        title = { Text("Front end") },
+                        text = { Text(notice) },
+                    )
+                }
+            }
         }
         }
 

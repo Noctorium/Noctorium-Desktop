@@ -63,6 +63,29 @@ sealed interface FrontEndStatus {
     data class Failed(val message: String) : FrontEndStatus
 }
 
+/** What Noctorium does at start about the front-end chosen to open with it (Settings › Front end). */
+sealed interface StartWith {
+    /** Noctorium's own window, as always. */
+    data object Window : StartWith
+    /** The front-end, in place of Noctorium's window, which starts hidden. */
+    data class Open(val frontEnd: FrontEnd) : StartWith
+    /** Noctorium's own window, saying why the chosen front-end did not open. */
+    data class WindowWithNotice(val notice: String) : StartWith
+}
+
+/** When the front-end Noctorium opened in place of its window closes: into the tray, or Noctorium quits too. */
+enum class AfterFrontEnd { TRAY, QUIT }
+
+fun startWith(chosen: FrontEnd?, installed: Boolean): StartWith = when {
+    chosen == null -> StartWith.Window
+    !installed -> StartWith.WindowWithNotice("${chosen.title} is set to open with Noctorium, but it is not downloaded. Download it again in Settings › Front end.")
+    else -> StartWith.Open(chosen)
+}
+
+/** Follows Noctorium's own close-to-tray setting, where there is a tray to close into. */
+fun afterFrontEnd(closeToTray: Boolean, trayExists: Boolean): AfterFrontEnd =
+    if (closeToTray && trayExists) AfterFrontEnd.TRAY else AfterFrontEnd.QUIT
+
 /**
  * The front-ends: downloaded from the release this Noctorium is, kept in its folder, and opened with the address of
  * the web player this app serves on this computer, so they show and drive this very app -- its queue, its
@@ -85,6 +108,25 @@ class FrontEnds(
     private val mutableOpen = MutableStateFlow<FrontEnd?>(null)
     val open: StateFlow<FrontEnd?> = mutableOpen.asStateFlow()
 
+    // Kept beside the front-ends rather than in DesktopPreferences, which lives in Noctorium-Base.
+    private val chosenFile: Path? get() = folder?.resolve(CHOSEN_FILE)
+
+    /** The front-end Noctorium opens in place of its own window at start; null for its own window. */
+    private val mutableChosen = MutableStateFlow(
+        chosenFile?.takeIf(Files::isRegularFile)?.let { file -> runCatching { Files.readString(file).trim() }.getOrNull() }
+            ?.let { id -> available.firstOrNull { it.id == id } },
+    )
+    val chosen: StateFlow<FrontEnd?> = mutableChosen.asStateFlow()
+
+    fun choose(frontEnd: FrontEnd?) {
+        mutableChosen.value = frontEnd
+        chosenFile?.let { file ->
+            runCatching {
+                if (frontEnd == null) Files.deleteIfExists(file) else { Files.createDirectories(file.parent); Files.writeString(file, frontEnd.id) }
+            }
+        }
+    }
+
     internal val server by lazy {
         WebPlayer(state, object : WebHost {
             override val backend = this@FrontEnds.backend
@@ -106,7 +148,7 @@ class FrontEnds(
     private fun home(frontEnd: FrontEnd): Path? = folder?.resolve(frontEnd.id)
 
     /** Downloaded, and for this version: a front-end from an older Noctorium may not speak to this one. */
-    private fun installed(frontEnd: FrontEnd): Boolean =
+    fun installed(frontEnd: FrontEnd): Boolean =
         home(frontEnd)?.resolve(VERSION_FILE)?.let { Files.isRegularFile(it) && Files.readString(it).trim() == version() } == true
 
     private fun set(frontEnd: FrontEnd, status: FrontEndStatus) = mutableStatus.update { it + (frontEnd to status) }
@@ -206,6 +248,7 @@ class FrontEnds(
         /** In each front-end's zip: `{"run": "<its program, relative to the zip's root>"}`. */
         const val MANIFEST = "frontend.json"
         private const val VERSION_FILE = "noctorium-version.txt"
+        private const val CHOSEN_FILE = "open-with-noctorium.txt"
         /** Away from `noctorium web`'s 7300, so the terminal player can serve at the same time. */
         internal const val PORT = 7320
 
