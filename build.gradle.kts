@@ -116,6 +116,8 @@ dependencies {
     // Everything portable lives in core; this module adds only what a desktop can do that a phone cannot.
     implementation(project(":core"))
     implementation(project(":jvm"))
+    // The web player's server, for the front-ends.
+    implementation(project(":web"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)

@@ -49,3 +49,6 @@ project(":core").projectDir = File(baseCheckout, "core")
 // shares. It lived here until Noctorium-cli needed it too.
 include(":jvm")
 project(":jvm").projectDir = File(baseCheckout, "jvm")
+// The web player's server, which the front-ends (Settings › Front end) show.
+include(":web")
+project(":web").projectDir = File(baseCheckout, "web")

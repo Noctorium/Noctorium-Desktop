@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Web
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
@@ -137,6 +138,7 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
     PLAYER_BAR("Player bar", SettingsSection.LOOK),
     NOW_PLAYING("Now playing", SettingsSection.LOOK),
     BROWSING("Home and browsing", SettingsSection.LOOK),
+    FRONT_END("Front end", SettingsSection.LOOK),
     SOUND("Sound", SettingsSection.LISTENING),
     PLAYBACK_QUEUE("Playback and queue", SettingsSection.LISTENING),
     ENGINE("Engine and song cache", SettingsSection.LISTENING),
@@ -355,6 +357,7 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         SettingsPage.PLAYER_BAR -> PlayerBarSettingsPanel(settings.preferences, state)
         SettingsPage.NOW_PLAYING -> NowPlayingSettingsPanel(settings.preferences, state)
         SettingsPage.BROWSING -> BrowsingSettingsPanel(settings.preferences, state)
+        SettingsPage.FRONT_END -> FrontEndSettingsPanel()
         SettingsPage.SOUND -> SoundSettingsPanel(settings.preferences, state)
         SettingsPage.PLAYBACK_QUEUE -> PlaybackQueueSettingsPanel(settings.preferences, state)
         SettingsPage.ENGINE -> SettingsPageColumn {
@@ -529,6 +532,7 @@ internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.PLAYER_BAR -> Icons.Default.Tune
     SettingsPage.NOW_PLAYING -> Icons.Default.Album
     SettingsPage.BROWSING -> Icons.Default.GridView
+    SettingsPage.FRONT_END -> Icons.Default.Web
     SettingsPage.SOUND -> Icons.Default.Equalizer
     SettingsPage.PLAYBACK_QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
     SettingsPage.ENGINE -> Icons.Default.Bolt
@@ -590,6 +594,7 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
             "${preferences.desktop.nowPlaying.layout.displayName} · ${preferences.nowPlayingBackdrop.displayName.lowercase()} backdrop · lyrics",
         )
         SettingsPage.BROWSING -> TileText(page.title, "Cards, badges, what Home shows and the sidebar")
+        SettingsPage.FRONT_END -> TileText(page.title, "Electron, Tauri, Noctorium Rust and more: other looks over this app")
         // Its own page rather than a card under Look: how the music sounds is not how Noctorium looks, and
         // somebody looking for an equaliser looks for the word Sound.
         SettingsPage.SOUND -> TileText(

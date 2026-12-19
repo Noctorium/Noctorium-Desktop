@@ -624,6 +624,15 @@ internal val ICON_VARIANTS: Map<String, IconVariants> = listOf(
         "layout-grid",
     ),
     v(
+        "Filled.Web",
+        { Icons.Filled.Web },
+        { Icons.Outlined.Web },
+        { Icons.Rounded.Web },
+        { Icons.Sharp.Web },
+        { Icons.TwoTone.Web },
+        "globe",
+    ),
+    v(
         "Filled.Headphones",
         { Icons.Filled.Headphones },
         { Icons.Outlined.Headphones },

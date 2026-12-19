@@ -308,6 +308,9 @@ internal object SettingsIndex {
             setting("The line being sung", "In colour, on a pill, or a size up.", "highlight", "karaoke", "active line")
             setting("Lyrics light", "A soft light round the line being sung.", "shine")
         }
+        page(SettingsPage.FRONT_END) {
+            setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app")
+        }
         page(SettingsPage.BROWSING) {
             setting("Browsing", "Cards, badges, the buttons on them, what Home shows and what the sidebar offers.", "browse", "pages")
             setting("Home layout", "How Home is laid out: Classic, with more layouts to come.", "home layout", "home style", "home design", "layouts", "home page look")

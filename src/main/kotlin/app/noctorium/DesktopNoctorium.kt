@@ -4,6 +4,7 @@ import app.noctorium.connect.DeviceKind
 import app.noctorium.update.DesktopUpdateInstaller
 import app.noctorium.core.AppState
 import app.noctorium.discord.DiscordPresenceManager
+import app.noctorium.frontend.FrontEnds
 import app.noctorium.downloads.AudioConverter
 import app.noctorium.downloads.DownloadManager
 import app.noctorium.platform.DesktopBridge
@@ -33,6 +34,12 @@ fun desktopAppState(): AppState {
     val soundCloudBrowser = SettingsRepository.defaultSettingsPath()?.parent
         ?.resolve("chromium")
         ?.let { CefRequester(it) }
+    val computer = app.noctorium.playback.ChosenPlaybackEngine(
+        standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder(), songLevels = app.noctorium.playback.SongLevels.inAppFolder()),
+        buildOurs = { app.noctorium.playback.NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()) },
+    )
+    // Inside the switch the web player's page drives, so a front-end can play through this computer or itself.
+    val engine = app.noctorium.web.WebPlayer.engineFor(computer, backend, downloads::localFile, preferBrowser = false)
     return AppState(
         ytDlp = backend,
         credentials = SecureCredentialStore(),
@@ -41,10 +48,8 @@ fun desktopAppState(): AppState {
         // Handed the download library to consult, so a track kept on the disk plays from there and asks
         // the network for nothing.
         // The standard player, mpv, and Noctorium's own, built only if it is chosen.
-        playbackEngine = app.noctorium.playback.ChosenPlaybackEngine(
-            standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder(), songLevels = app.noctorium.playback.SongLevels.inAppFolder()),
-            buildOurs = { app.noctorium.playback.NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()) },
-        ),
+        playbackEngine = engine,
+        chosenPlayer = computer,
         accountProbe = AccountProbe(),
         discordPresence = DiscordPresenceManager(),
         // What this machine calls itself, which is what shows up in the list on the phone. See computerName
@@ -54,5 +59,12 @@ fun desktopAppState(): AppState {
         likeClient = SoundCloudLikeClient(soundCloudBrowser),
         playlistClient = SoundCloudPlaylistClient(soundCloudBrowser),
         updateInstaller = DesktopUpdateInstaller(),
-    ).also { it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) } }
+    ).also {
+        it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) }
+        frontEnds = FrontEnds(it, engine, backend)
+    }
 }
+
+/** The front-ends of the one AppState this app builds: see Settings › Front end. Set by [desktopAppState]. */
+lateinit var frontEnds: FrontEnds
+    private set

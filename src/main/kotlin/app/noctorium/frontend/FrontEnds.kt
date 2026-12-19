@@ -1,0 +1,222 @@
+package app.noctorium.frontend
+
+import app.noctorium.core.AppState
+import app.noctorium.net.Http
+import app.noctorium.settings.AppDirectories
+import app.noctorium.update.AppVersion
+import app.noctorium.update.ReleaseFile
+import app.noctorium.update.UpdateChecker
+import app.noctorium.update.UpdateDownloader
+import app.noctorium.web.DesktopSessions
+import app.noctorium.web.SwitchingEngine
+import app.noctorium.web.WebHost
+import app.noctorium.web.WebNotice
+import app.noctorium.web.WebPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.zip.ZipInputStream
+
+/** Another look for Noctorium, downloaded from Settings › Front end and drawn over this app's own engine. */
+enum class FrontEnd(val id: String, val title: String, val description: String, private val systems: Set<String>? = null) {
+    ELECTRON("electron", "Electron", "The web player in a window of its own, with its own tray and media keys."),
+    TAURI("tauri", "Tauri", "The web player in the system's own web view: small and quick to open."),
+    GTK("gtk", "GTK", "The web player in a GNOME-style window.", setOf("linux")),
+    WINUI("winui", "WinUI 3", "The web player in a Windows 11 window, with Mica.", setOf("windows")),
+    RUST("rust", "Noctorium Rust", "Noctorium Rust's own screens, drawn with Slint."),
+    ;
+
+    fun availableOn(system: String): Boolean = systems == null || system in systems
+}
+
+/** Where a front-end stands on this computer. */
+sealed interface FrontEndStatus {
+    data object Absent : FrontEndStatus
+    data class Downloading(val fraction: Float) : FrontEndStatus
+    data object Ready : FrontEndStatus
+    data object Open : FrontEndStatus
+    data class Failed(val message: String) : FrontEndStatus
+}
+
+/**
+ * The front-ends: downloaded from the release this Noctorium is, kept in its folder, and opened with the address of
+ * the web player this app serves on this computer, so they show and drive this very app -- its queue, its
+ * sign-ins, its player. While one is open the main window waits in the tray (see [open]); it comes back when the
+ * front-end closes.
+ */
+class FrontEnds(
+    private val state: AppState,
+    private val engine: SwitchingEngine,
+    private val backend: app.noctorium.playback.YtDlpService,
+    private val folder: Path? = AppDirectories.resolve("frontends"),
+    val platform: String = hostPlatform(),
+    private val version: () -> String = { AppVersion.name },
+    private val http: Http = Http(),
+) {
+    private val mutableStatus = MutableStateFlow(FrontEnd.entries.associateWith { if (installed(it)) FrontEndStatus.Ready else FrontEndStatus.Absent })
+    val status: StateFlow<Map<FrontEnd, FrontEndStatus>> = mutableStatus.asStateFlow()
+
+    /** The front-end open now, if any: the main window hides while it is set. */
+    private val mutableOpen = MutableStateFlow<FrontEnd?>(null)
+    val open: StateFlow<FrontEnd?> = mutableOpen.asStateFlow()
+
+    private val server by lazy {
+        WebPlayer(state, object : WebHost {
+            override val backend = this@FrontEnds.backend
+            override val version get() = this@FrontEnds.version()
+            // This is the desktop app: there is no other one to copy sign-ins from.
+            override val desktopSignIn = DesktopSessions { null }
+            // Links and copies are already done by this app's own bridge.
+            override fun watchNotices(listener: (WebNotice) -> Unit) = Unit
+            override suspend fun checkForUpdates(say: (String, Boolean) -> Unit) = state.checkForUpdates()
+        }, engine)
+    }
+
+    val available: List<FrontEnd> get() = FrontEnd.entries.filter { it.availableOn(platform.substringBefore('-')) }
+
+    fun zipName(frontEnd: FrontEnd): String = "noctorium-frontend-${frontEnd.id}-$platform.zip"
+
+    private fun home(frontEnd: FrontEnd): Path? = folder?.resolve(frontEnd.id)
+
+    /** Downloaded, and for this version: a front-end from an older Noctorium may not speak to this one. */
+    private fun installed(frontEnd: FrontEnd): Boolean =
+        home(frontEnd)?.resolve(VERSION_FILE)?.let { Files.isRegularFile(it) && Files.readString(it).trim() == version() } == true
+
+    private fun set(frontEnd: FrontEnd, status: FrontEndStatus) = mutableStatus.update { it + (frontEnd to status) }
+
+    /** Fetches [frontEnd] from this version's release, checks it against the release's checksums, and unpacks it. */
+    suspend fun download(frontEnd: FrontEnd): String? = withContext(Dispatchers.IO) {
+        val target = home(frontEnd) ?: return@withContext fail(frontEnd, "There is nowhere to keep it on this computer.")
+        set(frontEnd, FrontEndStatus.Downloading(0f))
+        val tag = "v${version()}"
+        val reply = http.send(
+            "https://api.github.com/repos/${UpdateChecker.DEFAULT_REPOSITORY}/releases/tags/$tag",
+            headers = mapOf("Accept" to "application/vnd.github+json"),
+            timeoutSeconds = 15,
+        )
+        if (!reply.ok) return@withContext fail(frontEnd, if (reply.status == 404) "Release $tag is not on GitHub." else "GitHub answered ${reply.status}.")
+        val assets = runCatching {
+            Json.parseToJsonElement(reply.body).jsonObject["assets"]!!.jsonArray.map { it.jsonObject }.map {
+                ReleaseFile(it["name"]!!.jsonPrimitive.content, it["browser_download_url"]!!.jsonPrimitive.content, it["size"]!!.jsonPrimitive.long)
+            }
+        }.getOrNull() ?: return@withContext fail(frontEnd, "GitHub sent something unexpected.")
+        val file = assets.firstOrNull { it.name == zipName(frontEnd) }
+            ?: return@withContext fail(frontEnd, "${frontEnd.title} is not in release $tag for this computer.")
+        val sums = assets.firstOrNull { it.name.equals(UpdateChecker.CHECKSUM_FILE, ignoreCase = true) }
+            ?.let { http.send(it.url, timeoutSeconds = 15) }?.takeIf { it.ok }?.body
+        val sha = sums?.let { UpdateChecker.parseChecksums(it)[file.name] }
+        val zip = target.resolveSibling("${frontEnd.id}.zip")
+        Files.createDirectories(target.parent)
+        when (val outcome = UpdateDownloader().fetch(file, sha, zip) { set(frontEnd, FrontEndStatus.Downloading(it)) }) {
+            is UpdateDownloader.Outcome.Failed -> return@withContext fail(frontEnd, outcome.message)
+            is UpdateDownloader.Outcome.Ready -> runCatching {
+                remove(frontEnd)
+                unzip(outcome.file, target)
+                Files.writeString(target.resolve(VERSION_FILE), version())
+            }.onFailure { return@withContext fail(frontEnd, "Could not unpack it: ${it.message}") }
+        }
+        runCatching { Files.deleteIfExists(zip) }
+        set(frontEnd, FrontEndStatus.Ready)
+        null
+    }
+
+    private fun fail(frontEnd: FrontEnd, message: String): String {
+        set(frontEnd, FrontEndStatus.Failed(message))
+        return message
+    }
+
+    /**
+     * Opens [frontEnd] on this app's web player, served on this computer only. The main window hides while it is
+     * open ([open]) and comes back when it closes. Null once it is open; otherwise what went wrong.
+     */
+    fun open(frontEnd: FrontEnd): String? {
+        if (mutableOpen.value != null) return "${mutableOpen.value!!.title} is open already."
+        val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return "Download ${frontEnd.title} first."
+        val run = runCatching { Json.parseToJsonElement(Files.readString(home.resolve(MANIFEST))).jsonObject["run"]!!.jsonPrimitive.content }
+            .getOrNull() ?: return "${frontEnd.title} says nothing about how to start it. Download it again."
+        val program = home.resolve(run).normalize().takeIf { it.startsWith(home) && Files.exists(it) }
+            ?: return "${frontEnd.title} is missing its program. Download it again."
+        if (server.localAddress == null) server.start(preferredPort = PORT, network = false)?.let { return it }
+        val address = server.localAddress ?: return "The web player did not start."
+        val command = if (program.toString().endsWith(".app")) {
+            // A Mac app is opened by the system, which passes the address on with --env and waits for it to quit.
+            listOf("/usr/bin/open", "-W", "-n", "--env", "$ADDRESS=$address", program.toString())
+        } else {
+            listOf(program.toString())
+        }
+        val process = runCatching {
+            ProcessBuilder(command).directory(home.toFile()).also { it.environment()[ADDRESS] = address }.start()
+        }.getOrElse { return "${frontEnd.title} would not start: ${it.message}" }
+        mutableOpen.value = frontEnd
+        set(frontEnd, FrontEndStatus.Open)
+        process.onExit().thenRun {
+            mutableOpen.value = null
+            set(frontEnd, if (installed(frontEnd)) FrontEndStatus.Ready else FrontEndStatus.Absent)
+        }
+        return null
+    }
+
+    fun remove(frontEnd: FrontEnd) {
+        home(frontEnd)?.takeIf(Files::isDirectory)?.let { dir ->
+            Files.walk(dir).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { runCatching { Files.delete(it) } } }
+        }
+        set(frontEnd, FrontEndStatus.Absent)
+    }
+
+    fun close() {
+        server.stop()
+    }
+
+    companion object {
+        /** What a front-end reads to find the web player it shows. */
+        const val ADDRESS = "NOCTORIUM_ADDRESS"
+        /** In each front-end's zip: `{"run": "<its program, relative to the zip's root>"}`. */
+        const val MANIFEST = "frontend.json"
+        private const val VERSION_FILE = "noctorium-version.txt"
+        /** Away from `noctorium web`'s 7300, so the terminal player can serve at the same time. */
+        private const val PORT = 7320
+
+        fun hostPlatform(): String {
+            val os = System.getProperty("os.name").lowercase()
+            val system = when {
+                os.startsWith("windows") -> "windows"
+                os.startsWith("mac") -> "macos"
+                else -> "linux"
+            }
+            val arch = System.getProperty("os.arch").lowercase().let { if (it == "aarch64" || it.startsWith("arm")) "arm64" else "x64" }
+            return "$system-$arch"
+        }
+
+        /** Unpacks [zip] into [into], refusing any entry that would land outside it. */
+        internal fun unzip(zip: Path, into: Path) {
+            Files.createDirectories(into)
+            val root = into.toAbsolutePath().normalize()
+            ZipInputStream(Files.newInputStream(zip)).use { stream ->
+                while (true) {
+                    val entry = stream.nextEntry ?: break
+                    val target = root.resolve(entry.name).normalize()
+                    require(target.startsWith(root)) { "${entry.name} would land outside the front-end's folder" }
+                    if (entry.isDirectory) {
+                        Files.createDirectories(target)
+                    } else {
+                        Files.createDirectories(target.parent)
+                        Files.copy(stream, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        // shortcut: a zip keeps no Unix permissions, so every file is made runnable off Windows;
+                        // upgrade by shipping tar.gz for Linux and the Mac if that is ever too broad.
+                        if (!System.getProperty("os.name").startsWith("Windows")) target.toFile().setExecutable(true)
+                    }
+                }
+            }
+        }
+    }
+}

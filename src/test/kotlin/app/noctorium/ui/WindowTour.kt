@@ -193,7 +193,9 @@ internal class WindowTour(private val state: AppState, private val folder: File)
      */
     fun playback(playback: PlaybackState) {
         val router = AppState::class.java.getDeclaredField("player").apply { isAccessible = true }.get(state)
+        // This computer's player, inside the switch the web player's page drives (see desktopAppState).
         val local = router.javaClass.getDeclaredField("local").apply { isAccessible = true }.get(router)
+            .let { (it as? app.noctorium.web.SwitchingEngine)?.computer ?: it }
         // The standard player behind the choice of players, whose state the choice passes on.
         val standard = (local as? app.noctorium.playback.ChosenPlaybackEngine)
             ?.let { ChosenField.get(it) } ?: local

@@ -127,6 +127,7 @@ fun main(args: Array<String>) {
                 quitting = true
                 visible = false
                 globalHotKeys.close()
+                frontEnds.close()
                 appState.close()
                 instance?.close()
                 // Chromium, once a sign-in has started it, is shut down and waited for before the process
@@ -147,6 +148,20 @@ fun main(args: Array<String>) {
             visible = true
             windowState.isMinimized = false
             raises++
+        }
+
+        // While a front-end is open (Settings › Front end) it is Noctorium's window: this one waits in the tray, and
+        // comes back when the front-end closes.
+        val frontEndOpen by frontEnds.open.collectAsState()
+        var hiddenForFrontEnd by remember { mutableStateOf(false) }
+        LaunchedEffect(frontEndOpen) {
+            if (frontEndOpen != null) {
+                hiddenForFrontEnd = true
+                visible = false
+            } else if (hiddenForFrontEnd) {
+                hiddenForFrontEnd = false
+                open()
+            }
         }
 
         val tray = remember {
