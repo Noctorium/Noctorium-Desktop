@@ -45,7 +45,7 @@ enum class FrontEnd(
     TAURI("tauri", "Tauri", "Noctorium's screens written in Rust, in the system's own web view: small and quick to open."),
     GTK("gtk", "GTK", "Noctorium's screens in native GTK 4, in a GNOME-style window.", setOf("linux")),
     WINUI("winui", "WinUI 3", "Noctorium's screens in native WinUI 3, in a Windows 11 window with Mica.", setOf("windows")),
-    RUST("rust", "Noctorium Rust", "Noctorium Rust's own screens, drawn with Slint."),
+    RUST("rust", "Noctorium Rust", "Noctorium's screens in Rust, drawn with egui."),
     OVERLAY(
         "overlay", "Noctorium Overlay",
         "Now playing, the controls and the queue over windowed and borderless games (not exclusive fullscreen). Alt+Shift+N brings up the controls. This window stays open.",
@@ -90,7 +90,7 @@ fun afterFrontEnd(closeToTray: Boolean, trayExists: Boolean): AfterFrontEnd =
     if (closeToTray && trayExists) AfterFrontEnd.TRAY else AfterFrontEnd.QUIT
 
 /**
- * The front-ends: downloaded from the release this Noctorium is, kept in its folder, and opened with the address of
+ * The front-ends: downloaded from noctorium-frontend-builds' release for this Noctorium's version, kept in its folder, and opened with the address of
  * the web player this app serves on this computer, so they show and drive this very app -- its queue, its
  * sign-ins, its player. While one is open the main window waits in the tray (see [open]); it comes back when the
  * front-end closes.
@@ -161,14 +161,14 @@ class FrontEnds(
 
     private fun set(frontEnd: FrontEnd, status: FrontEndStatus) = mutableStatus.update { it + (frontEnd to status) }
 
-    /** Fetches [frontEnd] from this version's release, checks it against the release's checksums, and unpacks it. */
+    /** Fetches [frontEnd] from this version's release of [BUILDS_REPOSITORY], checks it against the release's checksums, and unpacks it. */
     suspend fun download(frontEnd: FrontEnd): String? = withContext(Dispatchers.IO) {
         val target = home(frontEnd) ?: return@withContext fail(frontEnd, "There is nowhere to keep it on this computer.")
         if (mutableOpen.value == frontEnd) return@withContext "Close ${frontEnd.title} first, then download it again."
         set(frontEnd, FrontEndStatus.Downloading(0f))
         val tag = "v${version()}"
         val reply = http.send(
-            "https://api.github.com/repos/${UpdateChecker.DEFAULT_REPOSITORY}/releases/tags/$tag",
+            "https://api.github.com/repos/$BUILDS_REPOSITORY/releases/tags/$tag",
             headers = mapOf("Accept" to "application/vnd.github+json"),
             timeoutSeconds = 15,
         )
@@ -260,6 +260,8 @@ class FrontEnds(
         const val ADDRESS = "NOCTORIUM_ADDRESS"
         /** In each front-end's zip: `{"run": "<its program, relative to the zip's root>"}`. */
         const val MANIFEST = "frontend.json"
+        /** Where the front-ends' zips are published, one release per Noctorium version (built from noctorium-frontends). */
+        const val BUILDS_REPOSITORY = "Noctorium/noctorium-frontend-builds"
         private const val VERSION_FILE = "noctorium-version.txt"
         private const val CHOSEN_FILE = "open-with-noctorium.txt"
         /** Away from `noctorium web`'s 7300, so the terminal player can serve at the same time. */
