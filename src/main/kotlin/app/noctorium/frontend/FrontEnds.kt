@@ -12,8 +12,11 @@ import app.noctorium.web.SwitchingEngine
 import app.noctorium.web.WebHost
 import app.noctorium.web.WebNotice
 import app.noctorium.web.WebPlayer
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -127,6 +130,10 @@ class FrontEnds(
         }
     }
 
+    /** A front-end asking for Noctorium's own window, at a page (a Destination's name) or as it was: see WebHost.showWindow. */
+    private val mutableShowWindow = MutableSharedFlow<String?>(extraBufferCapacity = 4)
+    val showWindowRequests: SharedFlow<String?> = mutableShowWindow.asSharedFlow()
+
     internal val server by lazy {
         WebPlayer(state, object : WebHost {
             override val backend = this@FrontEnds.backend
@@ -137,6 +144,7 @@ class FrontEnds(
             // Links and copies are already done by this app's own bridge.
             override fun watchNotices(listener: (WebNotice) -> Unit) = Unit
             override suspend fun checkForUpdates(say: (String, Boolean) -> Unit) = state.checkForUpdates()
+            override fun showWindow(page: String?) = mutableShowWindow.tryEmit(page)
         }, engine)
     }
 

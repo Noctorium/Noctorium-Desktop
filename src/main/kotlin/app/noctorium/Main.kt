@@ -185,6 +185,13 @@ fun main(args: Array<String>) {
                 }
             }
         }
+        // A front-end's "Open in Noctorium", for what it cannot show itself: this window, at the page it names.
+        LaunchedEffect(Unit) {
+            frontEnds.showWindowRequests.collect { page ->
+                app.noctorium.core.Destination.entries.firstOrNull { it.name.equals(page, ignoreCase = true) }?.let(appState::navigate)
+                open()
+            }
+        }
         LaunchedEffect(frontEndOpen) {
             if (frontEndOpen?.besideWindow == false) {
                 hiddenForFrontEnd = true
