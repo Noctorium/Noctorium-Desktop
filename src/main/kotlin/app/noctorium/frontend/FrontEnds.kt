@@ -156,6 +156,7 @@ class FrontEnds(
     /** Fetches [frontEnd] from this version's release, checks it against the release's checksums, and unpacks it. */
     suspend fun download(frontEnd: FrontEnd): String? = withContext(Dispatchers.IO) {
         val target = home(frontEnd) ?: return@withContext fail(frontEnd, "There is nowhere to keep it on this computer.")
+        if (mutableOpen.value == frontEnd) return@withContext "Close ${frontEnd.title} first, then download it again."
         set(frontEnd, FrontEndStatus.Downloading(0f))
         val tag = "v${version()}"
         val reply = http.send(
@@ -231,11 +232,15 @@ class FrontEnds(
             .recoverCatching { throw IllegalStateException("${frontEnd.title} would not start: ${it.message}") }
     }
 
-    fun remove(frontEnd: FrontEnd) {
+    /** Deletes [frontEnd]'s folder; null once gone, or why not. */
+    fun remove(frontEnd: FrontEnd): String? {
+        // An open one's program and libraries are locked: deleting around them leaves a folder that crashes at start.
+        if (mutableOpen.value == frontEnd) return "Close ${frontEnd.title} first."
         home(frontEnd)?.takeIf(Files::isDirectory)?.let { dir ->
             Files.walk(dir).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { runCatching { Files.delete(it) } } }
         }
         set(frontEnd, FrontEndStatus.Absent)
+        return null
     }
 
     fun close() {

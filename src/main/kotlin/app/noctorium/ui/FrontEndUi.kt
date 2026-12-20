@@ -75,7 +75,7 @@ internal fun FrontEndSettingsPanel() {
                 FrontEndRow(frontEnd, status[frontEnd] ?: FrontEndStatus.Absent,
                     download = { if (frontEnd.warning != null) warned = frontEnd else download(frontEnd) },
                     open = { problem = frontEnds.open(frontEnd) },
-                    remove = { frontEnds.remove(frontEnd); problem = null },
+                    remove = { problem = frontEnds.remove(frontEnd) },
                 )
             }
         }
