@@ -30,7 +30,7 @@ class GenerateIconFiles {
 
         // The 512-pixel rounded picture, wherever a page, a package or a README shows it.
         for (path in listOf(
-            "Noctorium-Website/public/noctorium.png", "Noctorium-Service/public/noctorium.png", ".github/profile/noctorium.png",
+            "Noctorium-Website/public/noctorium.png", "Noctorium-Service/public/noctorium.png", "noctorium-account-server/public/noctorium.png", ".github/profile/noctorium.png",
             "Noctorium-cli/packaging/noctorium.png", "noctorium-desktop-tauri/src-tauri/icons/icon.png",
             "Noctorium-song-find-desktop-rust/assets/noctorium-song-find.png", "Noctorium-Stats-Desktop/assets/noctorium-stats.png",
             "noctorium-account-client-desktop-rust/assets/noctorium-account.png", "Noctorium-Mobile-Ios/icon/noctorium-512.png",
@@ -51,7 +51,7 @@ class GenerateIconFiles {
 
         // Windows icons.
         for (path in listOf(
-            "Noctorium-Website/public/favicon.ico", "Noctorium-cli/packaging/noctorium.ico", "noctorium-desktop-tauri/src-tauri/icons/icon.ico",
+            "Noctorium-Website/public/favicon.ico", "Noctorium-Service/public/favicon.ico", "noctorium-account-server/public/favicon.ico", "Noctorium-cli/packaging/noctorium.ico", "noctorium-desktop-tauri/src-tauri/icons/icon.ico",
             "Noctorium-Desktop-Rust/assets/noctorium.ico", "Noctorium-song-find-desktop-rust/assets/noctorium-song-find.ico",
             "Noctorium-Stats-Desktop/assets/noctorium-stats.ico", "noctorium-account-client-desktop-rust/assets/noctorium-account.ico",
             "Noctorium-Win-Ui-3/src/Noctorium.WinUI/Assets/noctorium.ico",
@@ -74,6 +74,8 @@ class GenerateIconFiles {
         if (repo("Noctorium-Website")) for (shown in listOf(24, 28, 32)) {
             png(AppIcon.forPage(shown * 2, shown), at("Noctorium-Website/public/mark-$shown.png"))
         }
+        // The stats and account sites' header mark.
+        for (site in listOf("Noctorium-Service", "noctorium-account-server")) if (repo(site)) png(AppIcon.forPage(64, 32), at("$site/public/mark-32.png"))
         if (repo(".github")) png(AppIcon.forPage(224, 112, rounded = true), at(".github/profile/noctorium-112.png"))
         // The Rust apps' window and taskbar icon, drawn at its size rather than shrunk by Windows.
         for (app in listOf("Noctorium-Desktop-Rust", "Noctorium-song-find-desktop-rust", "Noctorium-Stats-Desktop", "noctorium-account-client-desktop-rust")) {
