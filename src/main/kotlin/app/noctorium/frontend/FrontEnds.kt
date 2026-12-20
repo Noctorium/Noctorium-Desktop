@@ -42,9 +42,9 @@ enum class FrontEnd(
     val warning: String? = null,
 ) {
     ELECTRON("electron", "Electron", "The web player in a window of its own, with its own tray and media keys."),
-    TAURI("tauri", "Tauri", "The web player in the system's own web view: small and quick to open."),
-    GTK("gtk", "GTK", "The web player in a GNOME-style window.", setOf("linux")),
-    WINUI("winui", "WinUI 3", "The web player in a Windows 11 window, with Mica.", setOf("windows")),
+    TAURI("tauri", "Tauri", "Noctorium's screens written in Rust, in the system's own web view: small and quick to open."),
+    GTK("gtk", "GTK", "Noctorium's screens in native GTK 4, in a GNOME-style window.", setOf("linux")),
+    WINUI("winui", "WinUI 3", "Noctorium's screens in native WinUI 3, in a Windows 11 window with Mica.", setOf("windows")),
     RUST("rust", "Noctorium Rust", "Noctorium Rust's own screens, drawn with Slint."),
     OVERLAY(
         "overlay", "Noctorium Overlay",
