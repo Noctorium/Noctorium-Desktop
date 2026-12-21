@@ -12,7 +12,6 @@ import app.noctorium.settings.HYBRID_SEARCH_SERVICES
 import app.noctorium.settings.NoctoriumPreferences
 import app.noctorium.settings.SpotifyConnectionState
 import app.noctorium.settings.TidalConnectionState
-import app.noctorium.settings.VkConnectionState
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -140,31 +139,31 @@ class PlaybackQueueUiTest {
         // Deezer and Apple Music answer with nobody signed in; Tidal has nothing to say without an app to read through.
         assertEquals(
             "Apple Music and Deezer results appear together.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState(), chosen, TidalConnectionState()),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), chosen, TidalConnectionState()),
         )
         assertEquals(
             "Apple Music and Deezer results appear together.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState(), chosen, TidalConnectionState(configured = true, ownApp = true)),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), chosen, TidalConnectionState(configured = true, ownApp = true)),
         )
         assertEquals(
             "Apple Music, Deezer and Tidal results appear together.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState(), chosen, TidalConnectionState(configured = true, readsCatalogue = true)),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), chosen, TidalConnectionState(configured = true, readsCatalogue = true)),
         )
     }
 
     @Test
     fun `searching Tidal on its own says what it needs first`() {
-        val none = searchHint(SearchMode.TIDAL, SpotifyConnectionState(), VkConnectionState(), tidal = TidalConnectionState())
+        val none = searchHint(SearchMode.TIDAL, SpotifyConnectionState(), tidal = TidalConnectionState())
         assertTrue(none.startsWith("Tidal needs a free Tidal app"), none)
-        val app = searchHint(SearchMode.TIDAL, SpotifyConnectionState(), VkConnectionState(), tidal = TidalConnectionState(configured = true, ownApp = true))
+        val app = searchHint(SearchMode.TIDAL, SpotifyConnectionState(), tidal = TidalConnectionState(configured = true, ownApp = true))
         assertTrue(app.startsWith("Connect Tidal"), app)
         assertEquals(
             "Only Tidal results will appear.",
-            searchHint(SearchMode.TIDAL, SpotifyConnectionState(), VkConnectionState(), tidal = TidalConnectionState(configured = true, readsCatalogue = true, connected = true)),
+            searchHint(SearchMode.TIDAL, SpotifyConnectionState(), tidal = TidalConnectionState(configured = true, readsCatalogue = true, connected = true)),
         )
         // Deezer and Apple Music need nothing.
-        assertEquals("Only Deezer results will appear.", searchHint(SearchMode.DEEZER, SpotifyConnectionState(), VkConnectionState()))
-        assertEquals("Only Apple Music results will appear.", searchHint(SearchMode.APPLE_MUSIC, SpotifyConnectionState(), VkConnectionState()))
+        assertEquals("Only Deezer results will appear.", searchHint(SearchMode.DEEZER, SpotifyConnectionState()))
+        assertEquals("Only Apple Music results will appear.", searchHint(SearchMode.APPLE_MUSIC, SpotifyConnectionState()))
     }
 
     @Test
@@ -172,12 +171,12 @@ class PlaybackQueueUiTest {
         val chosen = setOf(ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO)
         assertEquals(
             "YouTube Music and YouTube videos results appear together.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState(), chosen),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), chosen),
         )
         // Spotify alone, while its songs are matched, can answer nothing, and the page says where to change that.
         assertEquals(
             "None of the services chosen for Hybrid search can answer yet. Choose them under Settings › Customization.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState(), setOf(ProviderType.SPOTIFY)),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), setOf(ProviderType.SPOTIFY)),
         )
     }
 }

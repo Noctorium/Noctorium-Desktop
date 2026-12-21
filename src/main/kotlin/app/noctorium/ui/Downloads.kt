@@ -75,23 +75,16 @@ internal fun formatBytes(bytes: Long): String = when {
  *
  * [AppState.canKeep] decides which songs those are, and each service has its own reason. What Bandcamp
  * streams to everybody is there to be heard on the way to being bought, and the file is the artist's to
- * sell; VK licenses its music for playing in its own apps, and not for keeping. Either way the song's own
- * page is offered where the download would have been.
+ * sell, so the song's own page is offered where the download would have been.
  */
 internal fun notKeptReason(provider: ProviderType): String = when (provider) {
     ProviderType.BANDCAMP -> "Bandcamp songs are bought, not downloaded"
-    ProviderType.VK -> "VK songs play here but can't be downloaded"
+
     else -> "${provider.displayName} songs can't be downloaded"
 }
 
-/**
- * What the button to a song's page on its service says, offered in place of keeping a song that may not be
- * kept. VK is named as its address names it: the page is on vk.ru, not on anything called VK Music.
- */
-internal fun servicePageLabel(provider: ProviderType): String = when (provider) {
-    ProviderType.VK -> "Open on VK"
-    else -> "Open on ${provider.displayName}"
-}
+/** What the button to a song's page on its service says, offered in place of keeping a song that may not be kept. */
+internal fun servicePageLabel(provider: ProviderType): String = "Open on ${provider.displayName}"
 
 /** Why that page is worth opening, where there is something to say: a Bandcamp song is bought there. */
 internal fun servicePageHint(provider: ProviderType): String? = when (provider) {

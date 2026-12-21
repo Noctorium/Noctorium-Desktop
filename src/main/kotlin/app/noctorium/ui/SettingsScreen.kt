@@ -150,7 +150,6 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
     SOUNDCLOUD("SoundCloud account", SettingsSection.SERVICES),
     SPOTIFY("Spotify library", SettingsSection.SERVICES),
     BANDCAMP("Bandcamp", SettingsSection.SERVICES),
-    VK("VK Music", SettingsSection.SERVICES),
     APPLE_MUSIC("Apple Music", SettingsSection.SERVICES),
     DEEZER("Deezer", SettingsSection.SERVICES),
     TIDAL("Tidal", SettingsSection.SERVICES),
@@ -177,7 +176,6 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
             SOUNDCLOUD -> ProviderType.SOUNDCLOUD
             SPOTIFY -> ProviderType.SPOTIFY
             BANDCAMP -> ProviderType.BANDCAMP
-            VK -> ProviderType.VK
             APPLE_MUSIC -> ProviderType.APPLE_MUSIC
             DEEZER -> ProviderType.DEEZER
             TIDAL -> ProviderType.TIDAL
@@ -381,7 +379,6 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         )
         SettingsPage.SPOTIFY -> SpotifySettingsPanel(settings, state)
         SettingsPage.BANDCAMP -> BandcampSettingsPanel(settings, state)
-        SettingsPage.VK -> VkSettingsPanel(settings, state)
         SettingsPage.APPLE_MUSIC -> AppleMusicSettingsPanel(settings, state)
         SettingsPage.DEEZER -> DeezerSettingsPanel(settings, state)
         SettingsPage.TIDAL -> TidalSettingsPanel(settings, state)
@@ -548,7 +545,6 @@ internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.SOUNDCLOUD -> Icons.Default.Cloud
     SettingsPage.SPOTIFY -> Icons.Default.LibraryMusic
     SettingsPage.BANDCAMP -> Icons.Default.Album
-    SettingsPage.VK -> Icons.Default.Headphones
     SettingsPage.APPLE_MUSIC -> Icons.Default.MusicNote
     SettingsPage.DEEZER -> Icons.Default.GraphicEq
     SettingsPage.TIDAL -> Icons.Default.Radio
@@ -641,7 +637,6 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
             TileText(page.title, spotifySummary(settings.spotify, spotifyImportedCount(library.localPlaylists)), settings.spotify.connected)
         }
         SettingsPage.BANDCAMP -> TileText(page.title, bandcampSummary(preferences.bandcampUsername, settings.bandcamp), preferences.bandcampUsername.isNotBlank())
-        SettingsPage.VK -> TileText(page.title, vkSummary(settings.vk), settings.vk.connected)
         SettingsPage.APPLE_MUSIC -> TileText(page.title, appleMusicSummary(settings.appleMusic), settings.appleMusic.connected)
         SettingsPage.DEEZER -> TileText(page.title, deezerSummary(settings.deezer), settings.deezer.found)
         SettingsPage.TIDAL -> TileText(page.title, tidalSummary(settings.tidal), settings.tidal.connected)

@@ -220,7 +220,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
     val footer = when {
         note != null -> note!!
         radio -> "↑↓ choose  ·  Enter tune in  ·  $command+F again for $other  ·  $command+Enter all stations  ·  Esc close"
-        text.isBlank() -> "$command+F again for Radio  ·  start or end with !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td or !all for one service"
+        text.isBlank() -> "$command+F again for Radio  ·  start or end with !ytm, !sc, !sp, !bc, !am, !dz, !td or !all for one service"
         else -> "↑↓ choose  ·  Enter play  ·  Shift+Enter add to queue  ·  $command+F again for $other  ·  $command+Enter all results  ·  Esc close"
     }
 

@@ -39,7 +39,7 @@ class NewServicesUiTest {
     fun `the beta warning is on the page of every service in beta, and on no other`() {
         val warned = SettingsPage.entries.filter { it.service?.betaWarning != null }
         assertEquals(
-            listOf(SettingsPage.SPOTIFY, SettingsPage.BANDCAMP, SettingsPage.VK, SettingsPage.APPLE_MUSIC, SettingsPage.DEEZER, SettingsPage.TIDAL),
+            listOf(SettingsPage.SPOTIFY, SettingsPage.BANDCAMP, SettingsPage.APPLE_MUSIC, SettingsPage.DEEZER, SettingsPage.TIDAL),
             warned,
         )
         // YouTube Music, YouTube and SoundCloud have pages that sign in, and say nothing of the kind.

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 /**
  * Draws Apple Music's, Deezer's and Tidal's pages in Settings to pictures, off screen, in each of their states, and the
- * beta warning above every service's page that has it -- Spotify's, Bandcamp's and VK's as well -- in Night, 98 and
+ * beta warning above every service's page that has it -- Spotify's and Bandcamp's as well -- in Night, 98 and
  * XP; then the whole window at each of those pages and at the list of Settings with the new tiles. Off unless a folder
  * is named, like [PlayerBarRenderCheck]; the pictures go to `new-services/` under it:
  *
@@ -110,7 +110,6 @@ class NewServicesRenderCheck {
         ),
         Triple("spotify", SettingsPage.SPOTIFY, base),
         Triple("bandcamp", SettingsPage.BANDCAMP, base),
-        Triple("vk", SettingsPage.VK, base),
         // And one that does not warn, to see the warning is not there.
         Triple("soundcloud", SettingsPage.SOUNDCLOUD, base),
     )
@@ -161,7 +160,7 @@ class NewServicesRenderCheck {
                     tour.ui { it.copy(destination = Destination.SETTINGS) }
                     tour.capture("settings-home", frames = 10)
                     tour.open()
-                    listOf("SPOTIFY", "BANDCAMP", "VK", "APPLE_MUSIC", "DEEZER", "TIDAL").forEach { page ->
+                    listOf("SPOTIFY", "BANDCAMP", "APPLE_MUSIC", "DEEZER", "TIDAL").forEach { page ->
                         tour.settingsPage(page)
                         tour.capture("settings-${page.lowercase()}")
                     }

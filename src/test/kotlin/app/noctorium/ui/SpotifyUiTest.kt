@@ -1,7 +1,5 @@
 package app.noctorium.ui
 
-import app.noctorium.auth.HarvestedCookie
-import app.noctorium.auth.vkSessionCookies
 import app.noctorium.core.SearchMode
 import app.noctorium.domain.Artist
 import app.noctorium.domain.Playlist
@@ -10,17 +8,15 @@ import app.noctorium.domain.Track
 import app.noctorium.domain.isArtistPage
 import app.noctorium.settings.HomePart
 import app.noctorium.settings.SpotifyConnectionState
-import app.noctorium.settings.VkConnectionState
 import app.noctorium.spotify.SpotifyDevice
-import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The desktop's decisions about Spotify and VK: where songs play, what each page says, and VK's sign-in. */
-class SpotifyVkUiTest {
+/** The desktop's decisions about Spotify: where songs play and what each page says. */
+class SpotifyUiTest {
 
     private fun track(id: String, provider: ProviderType) = Track(
         provider = provider,
@@ -70,53 +66,18 @@ class SpotifyVkUiTest {
         assertFalse(chosenDeviceAway(emptyList(), ""))
     }
 
-    // --- VK ---
-
-    @Test
-    fun `the Settings list says whose VK music it is`() {
-        assertEquals("Sign in with your vk.ru account", vkSummary(VkConnectionState()))
-        assertEquals("Checking the session with VK…", vkSummary(VkConnectionState(checking = true)))
-        assertEquals("Signed in as Sample Listener", vkSummary(VkConnectionState(connected = true, accountName = "Sample Listener")))
-        assertEquals("Signed in", vkSummary(VkConnectionState(connected = true)))
-    }
-
-    private fun cookie(name: String, value: String, domain: String, expires: Long = 0) =
-        HarvestedCookie(domain = domain, path = "/", name = name, value = value, secure = true, expiresEpochSeconds = expires)
-
-    @Test
-    fun `VK's session is complete only with remixsid from vk ru and p from login vk ru`() {
-        val site = listOf(cookie("remixlang", "3", ".vk.ru"), cookie("remixsid", "sample-sid", ".vk.ru"))
-        val login = listOf(cookie("p", "sample-p", "login.vk.ru"))
-        assertEquals("p=sample-p; remixsid=sample-sid", vkSessionCookies(site, login))
-        // The p cookie lives on VK's sign-in host, and is not looked for on the site's.
-        assertNull(vkSessionCookies(site + login, emptyList()))
-        assertNull(vkSessionCookies(emptyList(), login))
-    }
-
-    @Test
-    fun `an expired VK cookie is not a session`() {
-        val past = Instant.now().epochSecond - 60
-        val site = listOf(cookie("remixsid", "sample-sid", ".vk.ru", expires = past))
-        val login = listOf(cookie("p", "sample-p", "login.vk.ru"))
-        assertNull(vkSessionCookies(site, login))
-    }
-
     // --- Songs that are not kept, hearts, and search ---
 
     @Test
     fun `each service says in its own words why its songs are not downloaded`() {
         assertEquals("Bandcamp songs are bought, not downloaded", notKeptReason(ProviderType.BANDCAMP))
-        assertEquals("VK songs play here but can't be downloaded", notKeptReason(ProviderType.VK))
         assertEquals("Open on Bandcamp", servicePageLabel(ProviderType.BANDCAMP))
-        assertEquals("Open on VK", servicePageLabel(ProviderType.VK))
         assertEquals("to buy", servicePageHint(ProviderType.BANDCAMP))
-        assertNull(servicePageHint(ProviderType.VK))
+        assertNull(servicePageHint(ProviderType.DEEZER))
     }
 
     @Test
     fun `a heart says where the song goes`() {
-        assertEquals("Add to My music on VK", likeLabel(ProviderType.VK, liked = false))
-        assertEquals("Remove from My music on VK", likeLabel(ProviderType.VK, liked = true))
         assertEquals("Save to Liked Songs on Spotify", likeLabel(ProviderType.SPOTIFY, liked = false))
         assertEquals("Remove from Liked Songs on Spotify", likeLabel(ProviderType.SPOTIFY, liked = true))
         assertEquals("Like on SoundCloud", likeLabel(ProviderType.SOUNDCLOUD, liked = false))
@@ -124,7 +85,6 @@ class SpotifyVkUiTest {
 
     @Test
     fun `a heart that cannot be pressed says why, without sending anybody to sign in to Bandcamp`() {
-        assertEquals("Sign in to VK Music to like tracks", likeUnavailable(ProviderType.VK))
         assertEquals("Sign in to Spotify to like tracks", likeUnavailable(ProviderType.SPOTIFY))
         assertTrue(likeUnavailable(ProviderType.BANDCAMP).startsWith("Bandcamp has no likes"))
     }
@@ -134,32 +94,30 @@ class SpotifyVkUiTest {
         assertEquals("", servicesLine(emptyList()))
         assertEquals("Bandcamp", servicesLine(listOf("Bandcamp")))
         assertEquals("Bandcamp and Spotify", servicesLine(listOf("Bandcamp", "Spotify")))
-        assertEquals("Bandcamp, Spotify and VK Music", servicesLine(listOf("Bandcamp", "Spotify", "VK Music")))
+        assertEquals("Bandcamp, Spotify and Deezer", servicesLine(listOf("Bandcamp", "Spotify", "Deezer")))
     }
 
     @Test
     fun `mixed search names exactly the services that will answer`() {
         assertEquals(
             "YouTube Music, YouTube videos, SoundCloud and Bandcamp results appear together.",
-            searchHint(SearchMode.HYBRID, SpotifyConnectionState(), VkConnectionState()),
+            searchHint(SearchMode.HYBRID, SpotifyConnectionState()),
         )
-        // Spotify joins only while its songs play on Spotify, and VK only once signed in -- the core's rules.
+        // Spotify joins only while its songs play on Spotify -- the core's rules.
         assertEquals(
-            "YouTube Music, YouTube videos, SoundCloud, Bandcamp, Spotify and VK Music results appear together.",
-            searchHint(SearchMode.HYBRID, premium, VkConnectionState(connected = true)),
+            "YouTube Music, YouTube videos, SoundCloud, Bandcamp and Spotify results appear together.",
+            searchHint(SearchMode.HYBRID, premium),
         )
         assertEquals(
             "YouTube Music, YouTube videos, SoundCloud and Bandcamp results appear together.",
-            searchHint(SearchMode.HYBRID, premium.copy(playsOnSpotify = false), VkConnectionState()),
+            searchHint(SearchMode.HYBRID, premium.copy(playsOnSpotify = false)),
         )
     }
 
     @Test
     fun `searching one service that needs a sign-in says so first`() {
-        assertTrue(searchHint(SearchMode.SPOTIFY, SpotifyConnectionState(), VkConnectionState()).startsWith("Connect Spotify"))
-        assertEquals("Only Spotify results will appear.", searchHint(SearchMode.SPOTIFY, premium, VkConnectionState()))
-        assertTrue(searchHint(SearchMode.VK, premium, VkConnectionState()).startsWith("Sign in to VK"))
-        assertEquals("Only VK Music results will appear.", searchHint(SearchMode.VK, premium, VkConnectionState(connected = true)))
+        assertTrue(searchHint(SearchMode.SPOTIFY, SpotifyConnectionState()).startsWith("Connect Spotify"))
+        assertEquals("Only Spotify results will appear.", searchHint(SearchMode.SPOTIFY, premium))
     }
 
     @Test
@@ -175,10 +133,10 @@ class SpotifyVkUiTest {
     // --- Home ---
 
     @Test
-    fun `Spotify and VK are among the parts of Home that are a service's rows`() {
+    fun `Spotify is among the parts of Home that are a service's rows`() {
         assertEquals(
             setOf(
-                HomePart.YOUTUBE_MUSIC, HomePart.SOUNDCLOUD, HomePart.BANDCAMP, HomePart.SPOTIFY, HomePart.VK,
+                HomePart.YOUTUBE_MUSIC, HomePart.SOUNDCLOUD, HomePart.BANDCAMP, HomePart.SPOTIFY,
                 HomePart.DEEZER, HomePart.TIDAL, HomePart.APPLE_MUSIC,
             ),
             SERVICE_HOME_PARTS,

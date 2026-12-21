@@ -77,7 +77,7 @@ private const val MARK_SHARE = .75f
 
 /**
  * The smallest a compact badge's mark is drawn, wherever the letters' line is short -- a Windows skin's -- since a
- * mark much smaller than this is a blur: Spotify's waves run together, and VK's letters are gone.
+ * mark much smaller than this is a blur: Spotify's waves run together.
  */
 private val MARK_AT_LEAST = 14.sp
 
@@ -202,7 +202,6 @@ internal fun ProviderType.badgeColour(): Color = when (this) {
     ProviderType.SOUNDCLOUD -> Color(0xFFC45A16)
     ProviderType.SPOTIFY -> Color(0xFF1DB954)
     ProviderType.BANDCAMP -> Color(0xFF408294)
-    ProviderType.VK -> Color(0xFF0077FF)
     ProviderType.APPLE_MUSIC -> Color(0xFFFA243C)
     ProviderType.DEEZER -> Color(0xFFA238FF)
     ProviderType.TIDAL -> Color(0xFF000000)
@@ -225,7 +224,6 @@ internal fun ProviderType.badgeLabel(compact: Boolean): String = when (this) {
     ProviderType.SOUNDCLOUD -> if (compact) "SC" else "SOUNDCLOUD"
     ProviderType.SPOTIFY -> if (compact) "SP" else "SPOTIFY"
     ProviderType.BANDCAMP -> if (compact) "BC" else "BANDCAMP"
-    ProviderType.VK -> if (compact) "VK" else "VK MUSIC"
     // The services that came after the letters were settled have theirs from the core, beside their marks.
     ProviderType.APPLE_MUSIC -> if (compact) ServiceMarks.letters(this) else "APPLE MUSIC"
     ProviderType.DEEZER -> if (compact) ServiceMarks.letters(this) else "DEEZER"

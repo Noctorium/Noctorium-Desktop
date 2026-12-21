@@ -2023,8 +2023,8 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                 }
             }
             // Where the download would be, for the services whose songs are not kept here: a Bandcamp release
-            // or artist is a page on Bandcamp, where its music is bought, and a VK playlist one on vk.ru.
-            playlist.sourceUrl?.takeIf { playlist.provider == ProviderType.BANDCAMP || playlist.provider == ProviderType.VK }?.let { page ->
+            // or artist is a page on Bandcamp, where its music is bought.
+            playlist.sourceUrl?.takeIf { playlist.provider == ProviderType.BANDCAMP }?.let { page ->
                 Spacer(Modifier.width(9.dp))
                 OutlinedButton({ state.openExternalUrl(page) }) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
@@ -2100,7 +2100,7 @@ private fun ServicePlaylistActions(playlist: Playlist, state: AppState) {
         ProviderType.SOUNDCLOUD -> SoundCloudPlaylistActions(playlist, state)
         ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO -> YouTubePlaylistActions(playlist, state)
         // Read-only here: nothing of theirs is renamed, deleted or made public from Noctorium.
-        ProviderType.SPOTIFY, ProviderType.BANDCAMP, ProviderType.VK, ProviderType.APPLE_MUSIC, ProviderType.DEEZER,
+        ProviderType.SPOTIFY, ProviderType.BANDCAMP, ProviderType.APPLE_MUSIC, ProviderType.DEEZER,
         ProviderType.TIDAL, ProviderType.LOCAL, ProviderType.RADIO -> Unit
     }
 }
@@ -2221,11 +2221,11 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
             placeholder = {
                 Text(
                     if (radio) "A station, a city or a kind of music: “jazz”, “BBC”, “Tokyo”"
-                    else if (ui.searchKind == SearchKind.ARTISTS) "An artist's name, on every service or with !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one"
+                    else if (ui.searchKind == SearchKind.ARTISTS) "An artist's name, on every service or with !ytm, !sc, !sp, !bc, !am, !dz, !td for one"
                     else if (ui.searchKind == SearchKind.PLAYLISTS) "A playlist's name or a mood: “lofi”, “gym”, “90s hits”, or !ytm, !sc for one service"
                     else if (ui.searchKind == SearchKind.LYRICS) "A line of the song you remember: “waiting in a car, waiting for a ride in the dark”"
                     else if (ui.searchKind == SearchKind.USERS) "A username or a name: see what they are listening to"
-                    else "Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td for one service",
+                    else "Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !am, !dz, !td for one service",
                 )
             },
             singleLine = true,
@@ -2261,18 +2261,18 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
             ui.searchLoading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             ui.searchQuery.isBlank() -> EmptyScreen(
                 "Search ${ui.searchMode.displayName}",
-                searchHint(ui.searchMode, settings.spotify, settings.vk, settings.preferences.hybridSearch, settings.tidal),
+                searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.errorMessage != null -> PlaybackError(ui.errorMessage.orEmpty())
             // Spotify answers a search with nothing at all when nobody is signed in, which would otherwise
             // read as Spotify having nothing by that name -- and Tidal the same while there is no way to read it.
             ui.searchMode == SearchMode.SPOTIFY && !settings.spotify.connected -> EmptyScreen(
                 "Spotify is not connected",
-                searchHint(ui.searchMode, settings.spotify, settings.vk, settings.preferences.hybridSearch, settings.tidal),
+                searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchMode == SearchMode.TIDAL && !settings.tidal.readsCatalogue -> EmptyScreen(
                 "Tidal is not connected",
-                searchHint(ui.searchMode, settings.spotify, settings.vk, settings.preferences.hybridSearch, settings.tidal),
+                searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchKind == SearchKind.PLAYLISTS -> PlaylistResultsGrid(ui.searchResults.playlists, state)
             else -> SearchResultsList(ui.searchResults, state)
@@ -2297,7 +2297,7 @@ internal fun hybridServiceName(provider: ProviderType): String =
  *
  * Mixed search asks the services chosen for it in Settings ([HYBRID_SEARCH_SERVICES] is the core's list of those
  * that can be), and of those, Spotify only when its songs play on Spotify -- matched, each would be a slower copy
- * of the YouTube Music result beside it -- and VK only for an account signed in to it. Those are the core's rules.
+ * of the YouTube Music result beside it. Those are the core's rules.
  * Tidal is asked whenever it is chosen, but has nothing to say until it can be read -- somebody signed in, or a
  * Tidal app's secret given -- so it is left out of the line until then. This says all that, so the line names
  * exactly the services that will answer.
@@ -2305,7 +2305,6 @@ internal fun hybridServiceName(provider: ProviderType): String =
 internal fun searchHint(
     mode: SearchMode,
     spotify: SpotifyConnectionState,
-    vk: VkConnectionState,
     hybrid: Set<ProviderType> = DEFAULT_HYBRID_SEARCH,
     tidal: TidalConnectionState = TidalConnectionState(),
 ): String = when {
@@ -2313,7 +2312,7 @@ internal fun searchHint(
         val answering = HYBRID_SEARCH_SERVICES.filter { service ->
             service in hybrid &&
                 (service != ProviderType.SPOTIFY || spotify.playsOnSpotify) &&
-                (service != ProviderType.VK || vk.connected) &&
+
                 (service != ProviderType.TIDAL || tidal.readsCatalogue)
         }
         if (answering.isEmpty()) {
@@ -2323,7 +2322,7 @@ internal fun searchHint(
         }
     }
     mode == SearchMode.SPOTIFY && !spotify.connected -> "Connect Spotify under Settings › Spotify library to search it."
-    mode == SearchMode.VK && !vk.connected -> "Sign in to VK under Settings › VK Music to search it."
+
     mode == SearchMode.TIDAL && !tidal.configured ->
         "Tidal needs a free Tidal app of your own before it can be searched. Set one up under Settings › Tidal."
     mode == SearchMode.TIDAL && !tidal.readsCatalogue ->
@@ -2636,11 +2635,11 @@ private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fr
 /**
  * What a heart does to a song, in the words of the service it goes to.
  *
- * A heart is a like on YouTube and SoundCloud, but on VK it adds the song to My music and on Spotify it saves
+ * A heart is a like on YouTube and SoundCloud, but on Spotify it saves
  * it to Liked Songs, and saying so is what tells somebody where to find it afterwards.
  */
 internal fun likeLabel(provider: ProviderType, liked: Boolean): String = when (provider) {
-    ProviderType.VK -> if (liked) "Remove from My music on VK" else "Add to My music on VK"
+
     ProviderType.SPOTIFY -> if (liked) "Remove from Liked Songs on Spotify" else "Save to Liked Songs on Spotify"
     else -> if (liked) "Remove from your ${provider.displayName} likes" else "Like on ${provider.displayName}"
 }
@@ -5413,8 +5412,8 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         ) { service, on -> state.setHybridSearchService(service, on) }
         Spacer(Modifier.height(6.dp))
         Text(
-            "At least one always stays. Spotify answers only while its songs play on Spotify, VK Music once you are " +
-                "signed in to it, and Tidal once it is set up. Apple Music, Deezer and Tidal are off at first: their " +
+            "At least one always stays. Spotify answers only while its songs play on Spotify, " +
+                "and Tidal once it is set up. Apple Music, Deezer and Tidal are off at first: their " +
                 "songs are matched on YouTube Music to play, so they mostly repeat its results more slowly.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
@@ -7397,11 +7396,11 @@ private fun LoadingSection() {
  *
  * A Spotify track is refused everywhere, in both directions. Its id means nothing to YouTube, and Noctorium
  * never writes to Spotify at all — so neither service could be asked to store it. Apple Music, Deezer and Tidal
- * tracks are Spotify's kind ([isReference]), and Bandcamp and VK tracks the same for their own reasons: no other
+ * tracks are Spotify's kind ([isReference]), and Bandcamp tracks the same for their own reasons: no other
  * service can hold them. A Noctorium playlist takes all of them happily, which is where a mixed collection belongs.
  */
 internal fun ProviderType.acceptsTrack(track: Track): Boolean = when {
-    track.provider.isReference || track.provider == ProviderType.BANDCAMP || track.provider == ProviderType.VK -> false
+    track.provider.isReference || track.provider == ProviderType.BANDCAMP -> false
     this == ProviderType.SOUNDCLOUD -> track.provider == ProviderType.SOUNDCLOUD
     this == ProviderType.YOUTUBE_MUSIC || this == ProviderType.YOUTUBE_VIDEO ->
         track.provider != ProviderType.SOUNDCLOUD

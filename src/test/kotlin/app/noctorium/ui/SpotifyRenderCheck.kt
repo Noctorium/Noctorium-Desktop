@@ -48,7 +48,6 @@ import app.noctorium.settings.SettingsState
 import app.noctorium.settings.SpotifyConnectionState
 import app.noctorium.settings.SpotifyPlayback
 import app.noctorium.settings.ThemePreset
-import app.noctorium.settings.VkConnectionState
 import app.noctorium.settings.resolvedAccent
 import app.noctorium.settings.themeColours
 import app.noctorium.spotify.SpotifyDevice
@@ -57,19 +56,19 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Draws what Spotify's two sign-ins and VK Music added to the desktop to pictures, off screen, for looking
+ * Draws what Spotify's two sign-ins added to the desktop to pictures, off screen, for looking
  * at: both Settings pages in each of their states, a search with Spotify's albums and artists in it, a
- * Spotify album and a VK playlist, the player bars and now playing with a song playing in Spotify's own
+ * Spotify album, the player bars and now playing with a song playing in Spotify's own
  * app, the equaliser resting while it does, and Home's filter with every service in it.
  *
  * Off unless a folder is named, like [PlayerBarRenderCheck]:
  *
- *     ./gradlew :test --tests "*SpotifyVkRenderCheck*" -Dnoctorium.renderBars=build/bars
+ *     ./gradlew :test --tests "*SpotifyRenderCheck*" -Dnoctorium.renderBars=build/bars
  *
  * Every name and value here is made up. The settings it reads and writes are the test run's own, under
  * build/test-home, and the covers are painted here, so nothing goes to the network for them.
  */
-class SpotifyVkRenderCheck {
+class SpotifyRenderCheck {
 
     private val folder: File? = System.getProperty("noctorium.renderBars")?.let(::File)?.also { it.mkdirs() }
 
@@ -83,7 +82,6 @@ class SpotifyVkRenderCheck {
         artworkUrl = cover,
         sourceUrl = when (provider) {
             ProviderType.SPOTIFY -> "https://open.spotify.com/track/$id"
-            ProviderType.VK -> "https://vk.ru/audio-1000_$id#vk-access=sample"
             else -> "https://example.invalid/$id"
         },
     )
@@ -101,7 +99,7 @@ class SpotifyVkRenderCheck {
     private val spotifySongs = listOf(
         song("0lamplight0000000000000", "Lamplight", "Night Tram", ProviderType.SPOTIFY, COVER + "harbour", harbour),
         song("ytm1", "Lamplight (live)", "Night Tram", ProviderType.YOUTUBE_MUSIC, COVER + "live"),
-        song("88001", "Lamplight", "Night Tram", ProviderType.VK, COVER + "vk"),
+        song("88001", "Lamplight", "Night Tram", ProviderType.DEEZER, COVER + "deezer"),
         song("0lowtide000000000000000", "Low Tide", "Night Tram", ProviderType.SPOTIFY, COVER + "harbour", harbour),
     )
 
@@ -141,28 +139,9 @@ class SpotifyVkRenderCheck {
     }
 
     @Test
-    fun `the VK page draws signed out, checking, signed in and turned down`() {
+    fun `the list of Settings draws with the services' tiles`() {
         val folder = folder ?: return
         withState { state ->
-            val base = state.settings.value
-            fun with(vk: VkConnectionState) = base.copy(vk = vk)
-            panel(folder, "vk-signed-out.png", state, with(VkConnectionState())) { VkSettingsPanel(it, state) }
-            // A few frames, so the spinner is caught turning rather than at its first dot.
-            draw(folder, "vk-checking.png", state, 760, 1400, frames = 6) { VkSettingsPanel(with(VkConnectionState(checking = true)), state) }
-            // The pasting fold, opened by clicking it; whatever is pasted there is shown as dots.
-            drawAfterClick(folder, "vk-paste-cookies.png", state, 760, 1400, Offset(PASTE_X, PASTE_Y)) { VkSettingsPanel(with(VkConnectionState()), state) }
-            panel(
-                folder,
-                "vk-signed-in.png",
-                state,
-                with(VkConnectionState(connected = true, accountName = "Sample Listener", message = "Signed in to VK as Sample Listener. VK may hold some songs back outside Russia.")),
-            ) { VkSettingsPanel(it, state) }
-            panel(
-                folder,
-                "vk-error.png",
-                state,
-                with(VkConnectionState(message = "VK says the session has ended. Sign in on vk.ru again.")),
-            ) { VkSettingsPanel(it, state) }
             // The list of settings, with both tiles among the services -- and without the note a test run's own
             // settings file can leave there, when two saves of it meet.
             Thread.sleep(300)
@@ -172,7 +151,7 @@ class SpotifyVkRenderCheck {
     }
 
     @Test
-    fun `search, an album, a VK playlist and Home draw with Spotify and VK in them`() {
+    fun `search, an album and Home draw with Spotify in them`() {
         val folder = folder ?: return
         withCovers {
             withState { state ->
@@ -190,26 +169,13 @@ class SpotifyVkRenderCheck {
                     SearchScreen(found.copy(searchMode = SearchMode.SPOTIFY), state)
                 }
 
-                // The menu of the VK song in that search, opened as a listener opens it.
-                drawAfterClick(folder, "search-vk-menu.png", state, 1100, 860, Offset(MENU_X, VK_ROW_Y)) { SearchScreen(found, state) }
-
                 val album = spotifyShelf.first().copy(tracks = spotifySongs.filter { it.provider == ProviderType.SPOTIFY })
                 draw(folder, "playlist-spotify-album.png", state, 1100, 420) { PlaylistDetail(album, LibraryState(openPlaylist = album), state) }
-                val vkPlaylist = Playlist(
-                    "my-music",
-                    "My music",
-                    ProviderType.VK,
-                    "VK",
-                    sourceUrl = "https://vk.ru/audios1000",
-                    tracks = (1..5).map { song("8800$it", "Song for a tram, part $it", "Night Tram", ProviderType.VK, COVER + "vk") },
-                )
-                draw(folder, "playlist-vk-my-music.png", state, 1100, 520) { PlaylistDetail(vkPlaylist, LibraryState(openPlaylist = vkPlaylist), state) }
-
                 // Home's filter with every service in it, at a wide window and at the narrowest the window goes.
                 val home = AppUiState(
                     homeSections = listOf(
                         HomeSection("spotify:top", "Your top songs on Spotify", ProviderType.SPOTIFY, "The last few weeks", spotifySongs.filter { it.provider == ProviderType.SPOTIFY }),
-                        HomeSection("vk:recommended", "Suggested on VK", ProviderType.VK, "Picked for your account", spotifySongs.filter { it.provider == ProviderType.VK }),
+                        HomeSection("deezer:charts", "Deezer charts", ProviderType.DEEZER, "Popular now", spotifySongs.filter { it.provider == ProviderType.DEEZER }),
                     ),
                     homeLoading = false,
                 )
@@ -372,7 +338,7 @@ class SpotifyVkRenderCheck {
 
     /** Painted covers for every address above, in each size the loader might ask the store for. */
     private fun withCovers(draw: () -> Unit) {
-        val names = listOf("harbour", "rivers", "tram", "collective", "live", "vk")
+        val names = listOf("harbour", "rivers", "tram", "collective", "live", "deezer")
         names.forEachIndexed { index, name ->
             val cover = cover(index * 61f + 20f)
             listOf(64, 128, 256, 512, 1024).forEach { size -> ArtworkStore.put(COVER + name + ArtworkStore.SIZE_SEPARATOR + size, cover) }
@@ -405,14 +371,6 @@ class SpotifyVkRenderCheck {
     private companion object {
         /** An address no loader can fetch, so a painted cover is all there is for it. */
         const val COVER = "test://cover/"
-
-        /** Where the VK song's menu button sits in the 1100 by 860 search picture. */
-        const val MENU_X = 1021f
-        const val VK_ROW_Y = 788f
-
-        /** Where "Paste cookies instead" sits on the signed-out VK page, in a 760-wide picture. */
-        const val PASTE_X = 290f
-        const val PASTE_Y = 582f
 
         /** Where the volume button sits on the Inline bar, at the foot of a 1280 by 420 picture. */
         const val VOLUME_X = 1248f

@@ -138,7 +138,7 @@ internal fun LinkScreen(state: AppState) {
         item {
             ScreenTitle("Paste a link", 32.sp)
             Text(
-                "A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, VK, Apple " +
+                "A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, Apple " +
                     "Music, Deezer or Tidal. It plays as soon as it is pasted.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
@@ -356,7 +356,7 @@ private fun LinkTrackCard(track: Track, playing: Boolean, state: AppState) {
                             Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Save as file")
                         }
                     } else {
-                        // Not kept here -- bought on Bandcamp, or only played from VK -- so the song's own page instead.
+                        // Not kept here -- bought on Bandcamp -- so the song's own page instead.
                         OpenPageButton(track, state)
                     }
                 }
@@ -376,7 +376,7 @@ private fun PlaylistActions(tracks: List<Track>, state: AppState) {
         OutlinedButton({ tracks.forEach(state::addToQueue) }) {
             Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Queue all")
         }
-        // A Bandcamp album or a VK playlist has nothing on it that may be kept, so it offers neither rather
+        // A Bandcamp album has nothing on it that may be kept, so it offers neither rather
         // than two buttons that would only say no.
         if (tracks.any(state::canKeep)) {
             OutlinedButton({ state.downloadAll(tracks) }) {
@@ -390,10 +390,9 @@ private fun PlaylistActions(tracks: List<Track>, state: AppState) {
 }
 
 /**
- * The song's page on its service, for a song that may not be kept here: where a Bandcamp song is bought,
- * and where a VK one lives.
+ * The song's page on its service, for a song that may not be kept here: where a Bandcamp song is bought.
  *
- * The page alone, as [pageUrl] gives it: the address Noctorium keeps for a Bandcamp or VK song carries what
+ * The page alone, as [pageUrl] gives it: the address Noctorium keeps for a Bandcamp song carries what
  * finds its stream, which means nothing in a browser.
  */
 @Composable

@@ -43,7 +43,7 @@ class QuickSearchTest {
         assertEquals(BangChip("!sc", "SoundCloud", SearchMode.SOUNDCLOUD), bangChip("daft punk !sc"))
         assertEquals(BangChip("!SP", "Spotify", SearchMode.SPOTIFY), bangChip("!SP around the world"), "in any case, shown as typed")
         assertEquals("Bandcamp", bangChip("!bc")?.service, "a bang alone is a chip with nothing searched yet")
-        assertEquals("VK Music", bangChip("kino !vk")?.service)
+        assertNull(bangChip("kino !vk"), "VK Music was dropped: !vk is a word now")
         assertEquals("Every service", bangChip("!all night")?.service, "!all is every service, which the page calls Hybrid")
         assertNull(bangChip("daft punk"))
         assertNull(bangChip("!!! (chk chk chk)"), "a band called !!! is a search for it, not a bang")

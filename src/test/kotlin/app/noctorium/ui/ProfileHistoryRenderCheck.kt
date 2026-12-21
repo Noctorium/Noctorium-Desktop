@@ -127,7 +127,7 @@ class ProfileHistoryRenderCheck {
             song(2, "Sodium Lamps", "The Lamplighters", ProviderType.SOUNDCLOUD),
             song(3, "Under the Viaduct (Extended Mix for the Last Train Home, Remastered in 2026)", "Signal Box", ProviderType.SPOTIFY, "Morning Ferry"),
             song(4, "Slow Ferry", "Morning Ferry", ProviderType.BANDCAMP),
-            song(5, "Paper Moonrise", "Paper Satellites", ProviderType.VK),
+            song(5, "Paper Moonrise", "Paper Satellites", ProviderType.DEEZER),
             song(6, "Static on the Line — live at the Corn Exchange, second night, with the string section", "Signal Box", ProviderType.YOUTUBE_VIDEO),
             song(7, "Window Seat", "Night Tram", ProviderType.YOUTUBE_MUSIC),
             song(8, "Low Tide Radio", "Morning Ferry", ProviderType.SOUNDCLOUD),

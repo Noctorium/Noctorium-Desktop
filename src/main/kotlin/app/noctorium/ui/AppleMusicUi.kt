@@ -69,8 +69,8 @@ import java.util.Locale
  * Apple Music's page in Settings, and signing in to Apple Music.
  *
  * Apple's catalogue is read the way its own web player reads it, so search, albums, artists and links work with
- * nobody signed in. Apple offers no sign-in made for an application like this one, so signing in is done as VK's
- * is: on Apple's real page -- the web player's own sign-in -- in the embedded browser, and Noctorium takes the one
+ * nobody signed in. Apple offers no sign-in made for an application like this one, so signing in is done
+ * on Apple's real page -- the web player's own sign-in -- in the embedded browser, and Noctorium takes the one
  * thing the signed-in web player keeps, its media-user-token cookie. The core checks it with Apple before keeping
  * it, encrypted. Its songs are never played from Apple: each is matched to the same recording on YouTube Music.
  *
@@ -107,7 +107,7 @@ internal fun appleMusicSummary(apple: AppleMusicConnectionState): String = when 
  * token -- or, once signed in, which storefront the catalogue is read in and signing out; and, folded away, a
  * MusicKit developer token of the listener's own.
  *
- * Signing in is offered only while signed out, as on VK's page: signing in again over a sign-in that works would
+ * Signing in is offered only while signed out: signing in again over a sign-in that works would
  * leave it unclear which of the two the library is reading.
  */
 @Composable
@@ -313,7 +313,7 @@ internal const val APPLE_DEVELOPER_TOKEN = "Use my own MusicKit developer token"
  * core, which checks it with Apple before keeping anything. This window closes when Apple has said yes, and says
  * what Apple said when it has not.
  *
- * The store is cleared first, as for VK, so a sign-in left over from an earlier attempt is not taken in place of a
+ * The store is cleared first, so a sign-in left over from an earlier attempt is not taken in place of a
  * new one; and cleared again once Noctorium holds the token, so the browser does not go on holding a second copy.
  */
 @Composable
@@ -346,7 +346,7 @@ private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
         }
     }
 
-    // Read from a coroutine rather than inside a Chromium callback, as for VK: the browser's own threads stay free.
+    // Read from a coroutine rather than inside a Chromium callback: the browser's own threads stay free.
     LaunchedEffect(component) {
         val live = session ?: return@LaunchedEffect
         if (component == null) return@LaunchedEffect

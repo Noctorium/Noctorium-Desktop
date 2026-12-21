@@ -177,10 +177,9 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     val onDisk = state.downloadableTrack(track)
     val job = downloads.jobFor(onDisk)
     when {
-        // A Bandcamp or VK song is neither downloaded nor saved -- the file is the artist's to sell, or
-        // VK's to license -- so its own page takes the place of both: where a Bandcamp song is bought,
-        // and where a VK one lives. The page alone: the address kept for the song carries what finds
-        // its stream, which means nothing in a browser.
+        // A Bandcamp song is neither downloaded nor saved -- the file is the artist's to sell -- so its own
+        // page takes the place of both: where it is bought. The page alone: the address kept for the song
+        // carries what finds its stream, which means nothing in a browser.
         !state.canKeep(track) -> DropdownMenuItem(
             text = { Text(servicePageLabel(track.provider)) },
             leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },

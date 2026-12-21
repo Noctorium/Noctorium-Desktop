@@ -496,12 +496,7 @@ internal object SettingsIndex {
             )
             setting("Genres on Home", "Each genre picked adds a row of its best-sellers to Home.", "bandcamp genres", "genres", "best sellers", anchor = null)
         }
-        page(SettingsPage.VK) {
-            setting(
-                "VK Music", "Your music and playlists from VK, through your vk.ru session.", "vk", "vkontakte", "vk.com", "vk.ru", "sign in", "cookies",
-                "beta", anchor = null,
-            )
-        }
+
         page(SettingsPage.APPLE_MUSIC) {
             setting(
                 "Apple Music", "Apple Music's catalogue with no account; your library and Home's rows once you sign in on Apple's page.",
@@ -651,7 +646,7 @@ internal object SettingsIndex {
                 "global hotkeys", "enable global shortcuts", "system wide shortcuts", "background shortcuts",
             )
             setting(
-                "Quick search", "A search bar over everything, on Ctrl+F, that understands !ytm, !sc, !sp, !bc, !vk, !am, !dz, !td and !all.",
+                "Quick search", "A search bar over everything, on Ctrl+F, that understands !ytm, !sc, !sp, !bc, !am, !dz, !td and !all.",
                 "ctrl+f", "cmd+f", "find", "spotlight", "launcher", "bangs", "search bar", "quick find",
             )
             // Every shortcut is a setting of its own, found by what it does: "stop" finds Stop's keys.
