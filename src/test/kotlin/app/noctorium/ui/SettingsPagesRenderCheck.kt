@@ -36,6 +36,7 @@ class SettingsPagesRenderCheck {
         folder.mkdirs()
         val state = desktopAppState()
         try {
+            render(folder, "front-ends.png", state, height = 900) { FrontEndSettingsPanel() }
             render(folder, "startup.png", state) { settings -> StartupSettingsPanel(settings.preferences, state) }
             render(folder, "spotify.png", state, height = 900) { settings -> SpotifySettingsPanel(settings, state) }
             // Scrobbling with Last.fm waiting to be allowed -- its page to copy or open again, for when no browser
