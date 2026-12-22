@@ -62,7 +62,7 @@ fun desktopAppState(): AppState {
         updateInstaller = DesktopUpdateInstaller(),
     ).also {
         it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) }
-        frontEnds = FrontEnds(it, engine, backend)
+        frontEnds = FrontEnds(it, engine, backend).also { frontEnds -> frontEnds.keepUpToDate() }
         browserControl = BrowserControl(frontEnds)
         overlayControl = app.noctorium.frontend.OverlayControl(frontEnds).also { control -> control.startIfEnabled() }
         remoteV2 = app.noctorium.frontend.RemoteV2(frontEnds).also { remote -> remote.startIfWanted() }

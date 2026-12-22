@@ -310,6 +310,7 @@ internal object SettingsIndex {
         }
         page(SettingsPage.FRONT_END) {
             setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app", "open with noctorium", "default", "at start")
+            setting("Keep front ends up to date", "Newer versions of the front ends and the overlay, by themselves.", "update front end", "auto update", "update overlay")
         }
         page(SettingsPage.OVERLAY) {
             setting("Noctorium Overlay", "A small player over games and full-screen windows.", "overlay", "in game", "game", "hud")

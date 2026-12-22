@@ -94,6 +94,7 @@ internal fun OverlayPanel() {
     val settings by overlayControl.settings.collectAsState()
     val running by overlayControl.running.collectAsState()
     val status by frontEnds.status.collectAsState()
+    val versions by frontEnds.versions.collectAsState()
     val overlayStatus = status[FrontEnd.OVERLAY] ?: FrontEndStatus.Absent
     var problem by remember { mutableStateOf<String?>(null) }
     var warning by remember { mutableStateOf(false) }
@@ -256,13 +257,17 @@ internal fun OverlayPanel() {
         if (overlayStatus == FrontEndStatus.Ready || overlayStatus is FrontEndStatus.Failed) {
             SettingsPanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("The overlay's program", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Column(Modifier.weight(1f)) {
+                        Text("The overlay's program", fontWeight = FontWeight.SemiBold)
+                        versions[FrontEnd.OVERLAY]?.inWords()?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 11.sp) }
+                    }
                     OutlinedButton({
                         scope.launch { turn(false).join(); frontEnds.remove(FrontEnd.OVERLAY); problem = frontEnds.download(FrontEnd.OVERLAY) }
                     }) { Text("Download again") }
                     Spacer(Modifier.width(8.dp))
                     TextButton({ scope.launch { turn(false).join(); frontEnds.remove(FrontEnd.OVERLAY) } }) { Text("Remove") }
                 }
+                FrontEndUpdates()
             }
         }
     }

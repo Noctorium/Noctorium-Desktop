@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import app.noctorium.frontEnds
 import app.noctorium.frontend.FrontEnd
 import app.noctorium.frontend.FrontEndStatus
+import app.noctorium.frontend.FrontEndVersions
 import kotlinx.coroutines.launch
 
 /**
@@ -50,6 +51,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun FrontEndSettingsPanel() {
     val status by frontEnds.status.collectAsState()
+    val versions by frontEnds.versions.collectAsState()
     var problem by remember { mutableStateOf<String?>(null) }
     var warned by remember { mutableStateOf<FrontEnd?>(null) }
     val scope = rememberCoroutineScope()
@@ -72,13 +74,14 @@ internal fun FrontEndSettingsPanel() {
             }
             for (frontEnd in frontEnds.available) {
                 Spacer(Modifier.height(12.dp))
-                FrontEndRow(frontEnd, status[frontEnd] ?: FrontEndStatus.Absent,
+                FrontEndRow(frontEnd, status[frontEnd] ?: FrontEndStatus.Absent, versions[frontEnd] ?: FrontEndVersions(),
                     download = { if (frontEnd.warning != null) warned = frontEnd else download(frontEnd) },
                     open = { problem = frontEnds.open(frontEnd) },
                     remove = { problem = frontEnds.remove(frontEnd) },
                 )
             }
         }
+        SettingsPanelCard { FrontEndUpdates() }
         SettingsPanelCard {
             val chosen by frontEnds.chosen.collectAsState()
             Text("Open with Noctorium", fontWeight = FontWeight.SemiBold)
@@ -103,6 +106,41 @@ internal fun FrontEndSettingsPanel() {
     }
 }
 
+/** Whether the front-ends and the overlay are kept up to date by themselves, and a look right now. On both their pages. */
+@Composable
+internal fun FrontEndUpdates() {
+    val on by frontEnds.keepUpdated.collectAsState()
+    var said by remember { mutableStateOf<String?>(null) }
+    var looking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    ToggleRow(
+        "Keep front ends up to date",
+        "Looks every six hours for newer versions of the front ends you downloaded and of Noctorium Overlay, and puts them in. One that is open is updated once you close it.",
+        on,
+    ) { frontEnds.keepUpdated(it) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton({
+            looking = true
+            said = null
+            scope.launch {
+                said = frontEnds.checkForUpdates(install = on) ?: "Looked just now."
+                looking = false
+            }
+        }, enabled = !looking) { Text(if (looking) "Looking…" else "Look now") }
+        said?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
+    }
+}
+
+/** Where a downloaded front-end stands: its version, and what is becoming of a newer one. */
+internal fun FrontEndVersions.inWords(): String? = installed?.let { here ->
+    "Version $here · " + when {
+        updating != null -> "Updating…"
+        waiting != null -> "$waiting goes in once it is closed"
+        available != null -> "$available is out"
+        else -> "Up to date"
+    }
+}
+
 /** A front-end's [FrontEnd.warning], over the whole window, confirmed before it is downloaded. */
 @Composable
 internal fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () -> Unit) {
@@ -123,7 +161,7 @@ internal fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () ->
 }
 
 @Composable
-private fun FrontEndRow(frontEnd: FrontEnd, status: FrontEndStatus, download: () -> Unit, open: () -> Unit, remove: () -> Unit) {
+private fun FrontEndRow(frontEnd: FrontEnd, status: FrontEndStatus, versions: FrontEndVersions, download: () -> Unit, open: () -> Unit, remove: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             Text(frontEnd.title, fontWeight = FontWeight.SemiBold)
@@ -136,10 +174,12 @@ private fun FrontEndRow(frontEnd: FrontEnd, status: FrontEndStatus, download: ()
                 color = if (status is FrontEndStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
-            if (status is FrontEndStatus.Downloading) {
-                LinearProgressIndicator(progress = { status.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            versions.inWords()?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
+            ((status as? FrontEndStatus.Downloading)?.fraction ?: versions.updating)?.let { fraction ->
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             }
         }
+        if (versions.available != null && versions.waiting == null && versions.updating == null) OutlinedButton(download) { Text("Update") }
         when (status) {
             FrontEndStatus.Ready -> {
                 TextButton(remove) { Text("Remove") }

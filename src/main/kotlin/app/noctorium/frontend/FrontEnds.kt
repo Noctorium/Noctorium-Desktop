@@ -6,12 +6,19 @@ import app.noctorium.settings.AppDirectories
 import app.noctorium.update.AppVersion
 import app.noctorium.update.ReleaseFile
 import app.noctorium.update.UpdateChecker
+import app.noctorium.update.UpdateClock
 import app.noctorium.update.UpdateDownloader
+import app.noctorium.update.Version
 import app.noctorium.web.DesktopSessions
 import app.noctorium.web.SwitchingEngine
 import app.noctorium.web.WebHost
 import app.noctorium.web.WebNotice
 import app.noctorium.web.WebPlayer
+import app.noctorium.web.WIRE_VERSION
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,9 +26,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,6 +51,8 @@ enum class FrontEnd(
     val besideWindow: Boolean = false,
     /** Confirmed, full-screen, before it is downloaded. */
     val warning: String? = null,
+    /** Where its releases are, each for the wire it speaks (WIRE.md). */
+    val repository: String = "Noctorium/noctorium-frontends",
 ) {
     ELECTRON("electron", "Electron", "The web player in a window of its own, with its own tray and media keys."),
     TAURI("tauri", "Tauri", "Noctorium's screens written in Rust, in the system's own web view: small and quick to open."),
@@ -51,6 +64,7 @@ enum class FrontEnd(
         "Now playing, the controls and the queue over windowed and borderless games (not exclusive fullscreen). Alt+Shift+N brings up the controls. This window stays open.",
         besideWindow = true,
         warning = "Warning: games with anti-cheat may ban you for using an overlay. Noctorium is not responsible for bans. Use at your own risk.",
+        repository = "Noctorium/Noctorium-Overlay",
     ),
     ;
 
@@ -65,6 +79,15 @@ sealed interface FrontEndStatus {
     data object Open : FrontEndStatus
     data class Failed(val message: String) : FrontEndStatus
 }
+
+/** Which version of a front-end is here, which waits for it to close, and which newer one is out. */
+data class FrontEndVersions(
+    val installed: Version? = null,
+    val waiting: Version? = null,
+    val available: Version? = null,
+    /** How far the download of a newer one is, from 0 to 1. */
+    val updating: Float? = null,
+)
 
 /** What Noctorium does at start about the front-end chosen to open with it (Settings › Front end). */
 sealed interface StartWith {
@@ -90,7 +113,7 @@ fun afterFrontEnd(closeToTray: Boolean, trayExists: Boolean): AfterFrontEnd =
     if (closeToTray && trayExists) AfterFrontEnd.TRAY else AfterFrontEnd.QUIT
 
 /**
- * The front-ends: downloaded from noctorium-frontend-builds' release for this Noctorium's version, kept in its folder, and opened with the address of
+ * The front-ends: downloaded from their own releases, kept in its folder and up to date there, and opened with the address of
  * the web player this app serves on this computer, so they show and drive this very app -- its queue, its
  * sign-ins, its player. While one is open the main window waits in the tray (see [open]); it comes back when the
  * front-end closes.
@@ -103,9 +126,27 @@ class FrontEnds(
     val platform: String = hostPlatform(),
     private val version: () -> String = { AppVersion.name },
     private val http: Http = Http(),
+    /** Overridden only by tests, which need somewhere other than GitHub to answer. */
+    private val apiBase: String = UpdateChecker.DEFAULT_API_BASE,
+    private val clock: UpdateClock = UpdateClock(),
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableStatus = MutableStateFlow(FrontEnd.entries.associateWith { if (installed(it)) FrontEndStatus.Ready else FrontEndStatus.Absent })
     val status: StateFlow<Map<FrontEnd, FrontEndStatus>> = mutableStatus.asStateFlow()
+
+    private val mutableVersions = MutableStateFlow(FrontEnd.entries.associateWith { FrontEndVersions(versionIn(home(it)), versionIn(waiting(it))) })
+    val versions: StateFlow<Map<FrontEnd, FrontEndVersions>> = mutableVersions.asStateFlow()
+
+    /** Newer versions are fetched by themselves. Kept beside the front-ends, as [chosenFile] is; on unless switched off. */
+    private val mutableKeepUpdated = MutableStateFlow(folder?.resolve(UPDATES_FILE)?.let(Files::exists) != true)
+    val keepUpdated: StateFlow<Boolean> = mutableKeepUpdated.asStateFlow()
+
+    /** One download at a time: each clears away what another left half done beside it. */
+    private val downloading = Mutex()
+
+    /** Held while a front-end's folder is moved or its program started, so neither happens under the other. */
+    private val places = Any()
+    private val running = java.util.concurrent.ConcurrentHashMap<FrontEnd, Process>()
 
     /** The front-end open now, if any: the main window hides while it is set, unless it is [FrontEnd.besideWindow]. */
     private val mutableOpen = MutableStateFlow<FrontEnd?>(null)
@@ -155,54 +196,183 @@ class FrontEnds(
 
     private fun home(frontEnd: FrontEnd): Path? = folder?.resolve(frontEnd.id)
 
-    /** Downloaded, and for this version: a front-end from an older Noctorium may not speak to this one. */
-    fun installed(frontEnd: FrontEnd): Boolean =
-        home(frontEnd)?.resolve(VERSION_FILE)?.let { Files.isRegularFile(it) && Files.readString(it).trim() == version() } == true
+    /** Downloaded, and able to talk to this Noctorium: see [WIRE_VERSION]. */
+    fun installed(frontEnd: FrontEnd): Boolean = home(frontEnd)?.let(::wireOf) == WIRE_VERSION
 
+    /** The wire a front-end in [dir] speaks. Those from before 1.0.0 do not say, and all speak the first. */
+    private fun wireOf(dir: Path): Int? = when {
+        !Files.isRegularFile(dir.resolve(VERSION_FILE)) -> null
+        !Files.isRegularFile(dir.resolve(WIRE_FILE)) -> 1
+        else -> runCatching { Files.readString(dir.resolve(WIRE_FILE)).trim().toInt() }.getOrNull()
+    }
+
+    private fun versionIn(dir: Path?): Version? =
+        dir?.resolve(VERSION_FILE)?.takeIf(Files::isRegularFile)?.let { runCatching { Version.parse(Files.readString(it).trim()) }.getOrNull() }
     private fun set(frontEnd: FrontEnd, status: FrontEndStatus) = mutableStatus.update { it + (frontEnd to status) }
 
-    /** Fetches [frontEnd] from this version's release of [BUILDS_REPOSITORY], checks it against the release's checksums, and unpacks it. */
+    // --- Downloads and updates ---
+
+    /** A release of a front-end's repository that speaks this Noctorium's wire. */
+    private class Release(val version: Version, val files: List<ReleaseFile>)
+
+    /** The newest release of [repository] that says it speaks this Noctorium's wire, or why there is none. */
+    private suspend fun newest(repository: String): Result<Release> {
+        fun no(message: String) = Result.failure<Release>(IllegalStateException(message))
+        val reply = http.send("$apiBase/repos/$repository/releases?per_page=30", headers = mapOf("Accept" to "application/vnd.github+json"), timeoutSeconds = 15)
+        if (reply.status == Http.UNREACHABLE) return no("Could not reach GitHub.")
+        if (!reply.ok) return no("GitHub answered ${reply.status}.")
+        val releases = runCatching {
+            Json.parseToJsonElement(reply.body).jsonArray.map { it.jsonObject }
+                .filterNot { it["draft"]!!.jsonPrimitive.boolean || it["prerelease"]!!.jsonPrimitive.boolean }
+                .mapNotNull { release ->
+                    val files = release["assets"]!!.jsonArray.map { it.jsonObject }.map {
+                        ReleaseFile(it["name"]!!.jsonPrimitive.content, it["browser_download_url"]!!.jsonPrimitive.content, it["size"]!!.jsonPrimitive.long)
+                    }
+                    Version.parse(release["tag_name"]!!.jsonPrimitive.content)?.let { Release(it, files) }
+                }
+        }.getOrNull() ?: return no("GitHub sent something unexpected.")
+        return releases.filter { release -> release.files.any { it.name == "wire-$WIRE_VERSION" } }.maxByOrNull { it.version }
+            ?.let { Result.success(it) } ?: no("There is none for this version of Noctorium yet.")
+    }
+
+    /**
+     * Downloads [frontEnd], or its newest version over the one that is here, which works until the new one is whole.
+     * Null once done; otherwise what went wrong.
+     */
     suspend fun download(frontEnd: FrontEnd): String? = withContext(Dispatchers.IO) {
-        val target = home(frontEnd) ?: return@withContext fail(frontEnd, "There is nowhere to keep it on this computer.")
-        if (mutableOpen.value == frontEnd) return@withContext "Close ${frontEnd.title} first, then download it again."
-        set(frontEnd, FrontEndStatus.Downloading(0f))
-        val tag = "v${version()}"
-        val reply = http.send(
-            "https://api.github.com/repos/$BUILDS_REPOSITORY/releases/tags/$tag",
-            headers = mapOf("Accept" to "application/vnd.github+json"),
-            timeoutSeconds = 15,
-        )
-        if (!reply.ok) return@withContext fail(frontEnd, if (reply.status == 404) "Release $tag is not on GitHub." else "GitHub answered ${reply.status}.")
-        val assets = runCatching {
-            Json.parseToJsonElement(reply.body).jsonObject["assets"]!!.jsonArray.map { it.jsonObject }.map {
-                ReleaseFile(it["name"]!!.jsonPrimitive.content, it["browser_download_url"]!!.jsonPrimitive.content, it["size"]!!.jsonPrimitive.long)
-            }
-        }.getOrNull() ?: return@withContext fail(frontEnd, "GitHub sent something unexpected.")
-        val file = assets.firstOrNull { it.name == zipName(frontEnd) }
-            ?: return@withContext fail(frontEnd, "${frontEnd.title} is not in release $tag for this computer.")
-        val sums = assets.firstOrNull { it.name.equals(UpdateChecker.CHECKSUM_FILE, ignoreCase = true) }
+        val release = newest(frontEnd.repository).getOrElse { return@withContext fail(frontEnd, it.message.orEmpty()) }
+        fetch(frontEnd, release)
+    }
+
+    /** Fetches [frontEnd] from [release], checks it against the release's checksums, and puts it in place once it is not open. */
+    private suspend fun fetch(frontEnd: FrontEnd, release: Release): String? = downloading.withLock {
+        val target = home(frontEnd) ?: return fail(frontEnd, "There is nowhere to keep it on this computer.")
+        val file = release.files.firstOrNull { it.name == zipName(frontEnd) }
+            ?: return fail(frontEnd, "${frontEnd.title} ${release.version} is not there for this computer.")
+        progress(frontEnd, 0f)
+        val sha = release.files.firstOrNull { it.name.equals(UpdateChecker.CHECKSUM_FILE, ignoreCase = true) }
             ?.let { http.send(it.url, timeoutSeconds = 15) }?.takeIf { it.ok }?.body
-        val sha = sums?.let { UpdateChecker.parseChecksums(it)[file.name] }
+            ?.let { UpdateChecker.parseChecksums(it)[file.name] }
         val zip = target.resolveSibling("${frontEnd.id}.zip")
-        Files.createDirectories(target.parent)
-        when (val outcome = UpdateDownloader().fetch(file, sha, zip) { set(frontEnd, FrontEndStatus.Downloading(it)) }) {
-            is UpdateDownloader.Outcome.Failed -> return@withContext fail(frontEnd, outcome.message)
-            is UpdateDownloader.Outcome.Ready -> runCatching {
-                remove(frontEnd)
-                unzip(outcome.file, target)
-                Files.writeString(target.resolve(VERSION_FILE), version())
-            }.onFailure { return@withContext fail(frontEnd, "Could not unpack it: ${it.message}") }
+        // Under a name of its own until it is whole, so one half unpacked is never taken for a front-end.
+        val unpacking = target.resolveSibling("${frontEnd.id}.unpacking")
+        try {
+            when (val outcome = UpdateDownloader().fetch(file, sha, zip) { progress(frontEnd, it) }) {
+                is UpdateDownloader.Outcome.Failed -> return fail(frontEnd, outcome.message)
+                is UpdateDownloader.Outcome.Ready -> runCatching {
+                    delete(unpacking)
+                    unzip(outcome.file, unpacking)
+                    Files.writeString(unpacking.resolve(VERSION_FILE), release.version.toString())
+                    Files.writeString(unpacking.resolve(WIRE_FILE), WIRE_VERSION.toString())
+                    synchronized(places) {
+                        delete(waiting(frontEnd)!!)
+                        Files.move(unpacking, waiting(frontEnd)!!)
+                    }
+                }.onFailure { return fail(frontEnd, "Could not unpack it: ${it.message}") }
+            }
+        } finally {
+            progress(frontEnd, null)
+            runCatching { Files.deleteIfExists(zip) }
         }
-        runCatching { Files.deleteIfExists(zip) }
-        set(frontEnd, FrontEndStatus.Ready)
+        putInPlace(frontEnd)
         null
     }
 
+    /**
+     * Swaps in a version of [frontEnd] that was downloaded and waits beside it, unless it is running. By renaming, with
+     * the old one kept until the new one is there, so there is a whole front-end at every moment.
+     */
+    private fun putInPlace(frontEnd: FrontEnd) {
+        val home = home(frontEnd) ?: return
+        val next = waiting(frontEnd) ?: return
+        val old = home.resolveSibling("${frontEnd.id}.old")
+        synchronized(places) {
+            if (running[frontEnd]?.isAlive != true) {
+                // Noctorium stopped between the two renames below: the old one goes back first.
+                if (!Files.exists(home) && Files.isDirectory(old)) runCatching { Files.move(old, home) }
+                if (wireOf(next) == WIRE_VERSION) {
+                    runCatching {
+                        delete(old)
+                        if (Files.exists(home)) Files.move(home, old)
+                        Files.move(next, home)
+                    }.onFailure {
+                        // One still open from before Noctorium was started again: Windows will not move it. Next time.
+                        if (!Files.exists(home) && Files.isDirectory(old)) runCatching { Files.move(old, home) }
+                    }
+                } else {
+                    delete(next)
+                }
+                if (Files.exists(home)) delete(old)
+            }
+        }
+        refresh(frontEnd)
+    }
+
+    private fun waiting(frontEnd: FrontEnd): Path? = folder?.resolve("${frontEnd.id}.next")
+
+    /** Shows [frontEnd] as it is on the disk now. */
+    private fun refresh(frontEnd: FrontEnd) {
+        if (mutableOpen.value != frontEnd) set(frontEnd, if (installed(frontEnd)) FrontEndStatus.Ready else FrontEndStatus.Absent)
+        val here = versionIn(home(frontEnd))
+        update(frontEnd) { old -> old.copy(installed = here, waiting = versionIn(waiting(frontEnd)), available = old.available?.takeIf { here == null || it > here }) }
+    }
+
+    private fun update(frontEnd: FrontEnd, change: (FrontEndVersions) -> FrontEndVersions) =
+        mutableVersions.update { it + (frontEnd to change(it[frontEnd] ?: FrontEndVersions())) }
+
+    /** How far a download is: over what is here already, that stays open to use; null once it is over. */
+    private fun progress(frontEnd: FrontEnd, fraction: Float?) {
+        if (installed(frontEnd)) update(frontEnd) { it.copy(updating = fraction) }
+        else if (fraction != null) set(frontEnd, FrontEndStatus.Downloading(fraction))
+    }
+
+    /** What went wrong, shown in place of one that is not here; one that is here goes on working. */
     private fun fail(frontEnd: FrontEnd, message: String): String {
-        set(frontEnd, FrontEndStatus.Failed(message))
+        if (!installed(frontEnd)) set(frontEnd, FrontEndStatus.Failed(message))
         return message
     }
 
+    fun keepUpdated(on: Boolean) {
+        mutableKeepUpdated.value = on
+        folder?.resolve(UPDATES_FILE)?.let { file ->
+            runCatching { if (on) Files.deleteIfExists(file) else { Files.createDirectories(file.parent); Files.writeString(file, "off") } }
+        }
+    }
+
+    /**
+     * Looks for newer versions of what is downloaded, one request for each repository, and with [install] fetches
+     * them. Null when every look got its answer; otherwise what went wrong.
+     */
+    suspend fun checkForUpdates(install: Boolean): String? = withContext(Dispatchers.IO) {
+        var problem: String? = null
+        val here = FrontEnd.entries.filter { it.availableOn(platform.substringBefore('-')) && installed(it) }
+        for ((repository, frontEnds) in here.groupBy { it.repository }) {
+            val found = newest(repository)
+            val release = found.getOrNull()
+            if (release == null) {
+                problem = found.exceptionOrNull()?.message
+                continue
+            }
+            for (frontEnd in frontEnds) {
+                val mine = listOfNotNull(versionIn(home(frontEnd)), versionIn(waiting(frontEnd))).maxOrNull()
+                val newer = release.version.takeIf { mine == null || it > mine }?.takeIf { release.files.any { file -> file.name == zipName(frontEnd) } }
+                update(frontEnd) { it.copy(available = newer) }
+                if (newer != null && install) fetch(frontEnd, release)?.let { problem = it }
+            }
+        }
+        problem
+    }
+
+    /** At start: what was downloaded last time goes in, and from here on newer versions are looked for by themselves. */
+    fun keepUpToDate() {
+        FrontEnd.entries.forEach(::putInPlace)
+        scope.launch {
+            while (true) {
+                if (keepUpdated.value && clock.due() && checkForUpdates(install = true) == null) clock.answered()
+                delay(UpdateClock.LOOK_MS)
+            }
+        }
+    }
     /**
      * Opens [frontEnd] on this app's web player, served on this computer only. The main window hides while it is
      * open ([open]) and comes back when it closes. Null once it is open; otherwise what went wrong.
@@ -214,13 +384,13 @@ class FrontEnds(
         set(frontEnd, FrontEndStatus.Open)
         process.onExit().thenRun {
             mutableOpen.value = null
-            set(frontEnd, if (installed(frontEnd)) FrontEndStatus.Ready else FrontEndStatus.Absent)
+            refresh(frontEnd)
         }
         return null
     }
 
     /** Starts [frontEnd]'s program with the web player's address, and [extra] beside it in its environment. */
-    internal fun launch(frontEnd: FrontEnd, extra: Map<String, String> = emptyMap()): Result<Process> {
+    internal fun launch(frontEnd: FrontEnd, extra: Map<String, String> = emptyMap()): Result<Process> = synchronized(places) {
         fun no(message: String) = Result.failure<Process>(IllegalStateException(message))
         val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return no("Download ${frontEnd.title} first.")
         val run = runCatching { Json.parseToJsonElement(Files.readString(home.resolve(MANIFEST))).jsonObject["run"]!!.jsonPrimitive.content }
@@ -237,6 +407,10 @@ class FrontEnds(
             listOf(program.toString())
         }
         return runCatching { ProcessBuilder(command).directory(home.toFile()).also { it.environment().putAll(environment) }.start() }
+            .onSuccess { started ->
+                running[frontEnd] = started
+                started.onExit().thenRun { if (running.remove(frontEnd, started)) putInPlace(frontEnd) }
+            }
             .recoverCatching { throw IllegalStateException("${frontEnd.title} would not start: ${it.message}") }
     }
 
@@ -244,14 +418,22 @@ class FrontEnds(
     fun remove(frontEnd: FrontEnd): String? {
         // An open one's program and libraries are locked: deleting around them leaves a folder that crashes at start.
         if (mutableOpen.value == frontEnd) return "Close ${frontEnd.title} first."
-        home(frontEnd)?.takeIf(Files::isDirectory)?.let { dir ->
-            Files.walk(dir).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { runCatching { Files.delete(it) } } }
+        synchronized(places) {
+            waiting(frontEnd)?.let(::delete)
+            home(frontEnd)?.let(::delete)
         }
         set(frontEnd, FrontEndStatus.Absent)
+        update(frontEnd) { FrontEndVersions() }
         return null
     }
 
+    private fun delete(dir: Path) {
+        if (!Files.isDirectory(dir)) return
+        Files.walk(dir).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { runCatching { Files.delete(it) } } }
+    }
+
     fun close() {
+        scope.cancel()
         server.stop()
     }
 
@@ -260,9 +442,10 @@ class FrontEnds(
         const val ADDRESS = "NOCTORIUM_ADDRESS"
         /** In each front-end's zip: `{"run": "<its program, relative to the zip's root>"}`. */
         const val MANIFEST = "frontend.json"
-        /** Where the front-ends' zips are published, one release per Noctorium version (built from noctorium-frontends). */
-        const val BUILDS_REPOSITORY = "Noctorium/noctorium-frontend-builds"
+        /** The front-end's own version. The name is from when it was Noctorium's, which 0.75.1 and before still read. */
         private const val VERSION_FILE = "noctorium-version.txt"
+        private const val WIRE_FILE = "wire.txt"
+        private const val UPDATES_FILE = "no-updates.txt"
         private const val CHOSEN_FILE = "open-with-noctorium.txt"
         /** Away from `noctorium web`'s 7300, so the terminal player can serve at the same time. */
         internal const val PORT = 7320
