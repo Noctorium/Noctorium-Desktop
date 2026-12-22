@@ -44,6 +44,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Whether Home's top bar offers the year in review: through December, as the year ends. */
+/** A front-end asked for the year in review: Home opens it. */
+internal val yearInReviewAsked = kotlinx.coroutines.flow.MutableStateFlow(false)
+
 internal fun yearInReviewSeason(): Boolean = java.time.LocalDate.now().monthValue == 12
 
 /** One page of the year in review: a big line and what it is about. */

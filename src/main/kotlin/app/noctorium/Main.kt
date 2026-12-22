@@ -190,6 +190,9 @@ fun main(args: Array<String>) {
         // A front-end's "Open in Noctorium", for what it cannot show itself: this window, at the page it names.
         LaunchedEffect(Unit) {
             frontEnds.showWindowRequests.collect { page ->
+                val year = "year".equals(page, ignoreCase = true)
+                app.noctorium.ui.yearInReviewAsked.value = year
+                if (year) appState.navigate(app.noctorium.core.Destination.HOME)
                 app.noctorium.core.Destination.entries.firstOrNull { it.name.equals(page, ignoreCase = true) }?.let(appState::navigate)
                 open()
             }

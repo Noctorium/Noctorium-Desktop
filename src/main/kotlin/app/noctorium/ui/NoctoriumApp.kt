@@ -852,7 +852,8 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                     IconButton({ state.navigate(Destination.SETTINGS) }) { Icon(Icons.Default.Settings, "Settings") }
                 }
                 var year by remember { mutableStateOf(false) }
-                if (year) YearInReviewDialog(state) { year = false }
+                val yearAsked by yearInReviewAsked.collectAsState()
+                if (year || yearAsked) YearInReviewDialog(state) { year = false; yearInReviewAsked.value = false }
                 if (yearInReviewSeason()) {
                     FilledTonalButton({ year = true }) { Text("Your year") }
                     Spacer(Modifier.width(8.dp))
