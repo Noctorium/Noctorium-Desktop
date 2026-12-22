@@ -1,6 +1,6 @@
 [package]
 name = "noctorium-remote"
-version = "0.75.0"
+version = "0.75.1"
 edition = "2021"
 description = "Noctorium Remote (Remote control v2): Noctorium's controls in a window of their own, built into Noctorium."
 license = "GPL-3.0-only"
