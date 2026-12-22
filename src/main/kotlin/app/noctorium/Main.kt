@@ -118,6 +118,8 @@ fun main(args: Array<String>) {
             height = 800.dp,
         )
         LaunchedEffect(Unit) { if (intoTray && !trayAvailable) windowState.isMinimized = true }
+        // Out of the tray, perhaps days after the start: a newer Noctorium is looked for if it is time.
+        LaunchedEffect(visible) { if (visible) appState.checkForUpdatesIfDue() }
 
         // The global shortcuts, registered with the system while they are switched on and given back when they are
         // switched off or Noctorium quits. A press arrives on a thread of their own and is handed to this one.

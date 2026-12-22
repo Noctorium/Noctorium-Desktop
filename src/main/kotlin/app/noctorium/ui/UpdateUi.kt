@@ -118,14 +118,14 @@ internal fun UpdatePanel(state: AppState) {
             }
 
             Spacer(Modifier.height(16.dp))
-            SettingAnchor("Look for updates when Noctorium starts") {
+            SettingAnchor("Look for updates automatically") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(settings.preferences.updates.checkOnLaunch, state::setUpdateCheckOnLaunch)
                     Spacer(Modifier.padding(horizontal = 6.dp))
                     Column {
-                        Text("Look for updates when Noctorium starts", fontSize = 13.sp)
+                        Text("Look for updates automatically", fontSize = 13.sp)
                         Text(
-                            "One request to GitHub, and nothing is downloaded without asking.",
+                            "At start and every six hours. Nothing is downloaded without asking.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                         )

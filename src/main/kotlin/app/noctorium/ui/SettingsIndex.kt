@@ -694,7 +694,7 @@ internal object SettingsIndex {
         }
         page(SettingsPage.UPDATES) {
             setting("Updates", "Whether a newer Noctorium is out, and installing it.", "update", "upgrade", "new version", "check for updates", "release", anchor = null)
-            setting("Look for updates when Noctorium starts", "One request to GitHub at start; nothing is downloaded without asking.", "auto update", "check for updates", "automatic updates")
+            setting("Look for updates automatically", "At start and every six hours. Nothing is downloaded without asking.", "auto update", "check for updates", "automatic updates")
         }
         page(SettingsPage.EXPERIMENTAL) {
             setting("Codes", "Things that are not settings yet: type a code and press Enter.", "experimental", "code", "codes", "easter egg", "secret", "cheat")
