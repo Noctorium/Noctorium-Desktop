@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,13 +41,37 @@ import app.noctorium.ui.icons.Icon
 import app.noctorium.ui.skins.Button
 import app.noctorium.ui.skins.GroupBox
 import app.noctorium.ui.skins.OutlinedTextField
+import app.noctorium.ui.skins.ScreenTitle
 import app.noctorium.ui.skins.Switch
 import app.noctorium.ui.skins.Text
 import app.noctorium.ui.skins.TextButton
+import app.noctorium.ui.skins.scrollingPage
 import app.noctorium.ui.skins.skinned
 
+/** Listen Together's own page, in the sidebar. */
+@Composable
+internal fun TogetherScreen(state: AppState) {
+    val classic = skinned()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .scrollingPage()
+            .padding(horizontal = if (classic) 18.dp else 32.dp)
+            .padding(top = if (classic) 16.dp else 28.dp, bottom = chromeBottom() + 32.dp),
+    ) {
+        ScreenTitle("Listen together", 32.sp)
+        Text(
+            "Start a room and send its code or link. Everyone in it hears the same song at the same moment, on a computer, a phone or in a browser.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(if (classic) 14.dp else 20.dp))
+        Column(Modifier.widthIn(max = 720.dp)) { TogetherCard(state) }
+    }
+}
+
 /**
- * Listen Together on the Connect page: making or joining a room with other people, and, in one, its code to send
+ * Listen Together: making or joining a room with other people, and, in one, its code to send
  * them, who is there, and whose the controls are. What plays is the player's own to show.
  */
 @Composable
@@ -70,7 +95,11 @@ internal fun TogetherCard(state: AppState) {
         Spacer(Modifier.height(10.dp))
         when {
             together.inRoom -> InTheRoom(together, state)
-            !signedIn -> Text("Rooms are for people with a Noctorium account. Sign in under Settings to make or join one.", fontSize = 12.sp, color = ink(.62f))
+            !signedIn -> {
+                Text("Rooms are for people with a Noctorium account.", fontSize = 12.sp, color = ink(.62f))
+                Spacer(Modifier.height(8.dp))
+                Button({ openSettingsPage(state, SettingsPage.ACCOUNT) }) { Text("Sign in") }
+            }
             else -> MakeOrJoin(together.busy, state)
         }
     }

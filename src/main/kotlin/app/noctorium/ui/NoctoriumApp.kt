@@ -464,6 +464,7 @@ fun NoctoriumApp(
                                 Destination.QUEUE -> BrowsingPane { QueueScreen(queue, appState) }
                                 Destination.SETTINGS -> SettingsScreen(appState)
                                 Destination.CONNECT -> BrowsingPane { ConnectScreen(playback, appState) }
+                                Destination.TOGETHER -> BrowsingPane { TogetherScreen(appState) }
                                 Destination.ACCOUNT -> BrowsingPane { if (AccountView.stats) StatsScreen(appState) else AccountScreen(appState) }
                             }
                         }
@@ -665,6 +666,7 @@ private fun NavigationRail(
                 item(Destination.NOW_PLAYING)
                 item(Destination.QUEUE)
                 item(Destination.CONNECT)
+                item(Destination.TOGETHER)
             }
         }
         // All the room between the pages and Settings is the middle's: a spacer beside it took half.
@@ -1026,9 +1028,10 @@ private fun greeting(): String = when (java.time.LocalTime.now().hour) {
 
 @Composable
 private fun FilterChips(selected: ProviderFilter, select: (ProviderFilter) -> Unit) {
+    val row = rememberScrollState()
     // A row of buttons that stay pressed in under a Windows skin, as a toolbar's choice of view did.
     if (skinned()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.dragSideways(row).horizontalScroll(row), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             ProviderFilter.entries.forEach { filter ->
                 FilterChip(selected == filter, { select(filter) }, label = { Text(filter.displayName) })
             }
@@ -1036,7 +1039,7 @@ private fun FilterChips(selected: ProviderFilter, select: (ProviderFilter) -> Un
         return
     }
     // Sideways, when even a line of its own is narrower than every service's name: see HomeHeader.
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.dragSideways(row).horizontalScroll(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ProviderFilter.entries.forEach { filter ->
             val active = selected == filter
             Surface(
@@ -1084,7 +1087,7 @@ private fun TrackRowSection(title: String, subtitle: String?, tracks: List<Track
             return@Column
         }
         val tiles = preferences.homeLayout == HomeLayout.TILES
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(preferences.density.space(if (tiles) 22 else 16).dp)) {
+        Shelf(preferences.density.space(if (tiles) 22 else 16).dp) {
             items(tracks, key = { it.queueKey }) { track ->
                 TrackCard(track, tracks, state, showBadge = mixedProviders, width = if (tiles) TILE_WIDTH else preferences.density.cover(preferences.cardSize.widthDp).dp)
             }
@@ -1127,7 +1130,7 @@ private fun PlaylistRowSection(
             }
             return@Column
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Shelf(16.dp) {
             items(playlists, key = { it.playlistKey }) { playlist -> PlaylistCard(playlist, cardWidth, state) }
         }
     }

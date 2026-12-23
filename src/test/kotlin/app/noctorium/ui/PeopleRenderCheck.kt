@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.noctorium.account.NoctoriumUser
+import app.noctorium.core.Destination
 import app.noctorium.desktopAppState
 import app.noctorium.settings.resolvedAccent
 import app.noctorium.settings.themeColours
@@ -40,6 +41,14 @@ class PeopleRenderCheck {
                 File(folder, "people.png").writeBytes(scene.render().encodeToData()!!.bytes)
             } finally {
                 scene.close()
+            }
+            state.navigate(Destination.TOGETHER)
+            val app = ImageComposeScene(1180, 760, Density(1f)) { NoctoriumApp(state) }
+            try {
+                app.render(0).close()
+                File(folder, "together.png").writeBytes(app.render(2_000_000_000L).encodeToData()!!.bytes)
+            } finally {
+                app.close()
             }
         } finally {
             state.close()

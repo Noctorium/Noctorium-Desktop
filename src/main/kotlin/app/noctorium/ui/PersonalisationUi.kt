@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -300,10 +301,11 @@ internal val HIDEABLE_DESTINATIONS: List<Destination> = listOf(
     Destination.NOW_PLAYING,
     Destination.QUEUE,
     Destination.CONNECT,
+    Destination.TOGETHER,
 )
 
-/** The sidebar's Playing group: what is playing, what is next, and where it is playing. */
-internal val PLAYING_DESTINATIONS: List<Destination> = listOf(Destination.NOW_PLAYING, Destination.QUEUE, Destination.CONNECT)
+/** The sidebar's Playing group: what is playing, what is next, where it is playing, and with whom. */
+internal val PLAYING_DESTINATIONS: List<Destination> = listOf(Destination.NOW_PLAYING, Destination.QUEUE, Destination.CONNECT, Destination.TOGETHER)
 
 /**
  * Whether the sidebar shows a destination. Home and Settings always: without Home there is nowhere to
@@ -323,6 +325,7 @@ internal fun Destination.sidebarLabel(): String = when (this) {
     Destination.QUEUE -> "Queue"
     Destination.SETTINGS -> "Settings"
     Destination.CONNECT -> "Connect"
+    Destination.TOGETHER -> "Together"
     Destination.ACCOUNT -> "Account"
 }
 
@@ -336,6 +339,7 @@ internal fun Destination.sidebarIcon(): ImageVector = when (this) {
     Destination.QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
     Destination.SETTINGS -> Icons.Default.Settings
     Destination.CONNECT -> Icons.Default.Devices
+    Destination.TOGETHER -> Icons.Default.Headphones
     Destination.ACCOUNT -> Icons.Default.AccountCircle
 }
 

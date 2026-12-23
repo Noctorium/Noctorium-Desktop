@@ -113,6 +113,7 @@ private fun ToolbarRail(selected: Destination, hidden: Set<Destination>, setting
             item(Destination.NOW_PLAYING)
             item(Destination.QUEUE)
             item(Destination.CONNECT)
+            item(Destination.TOGETHER)
         }
         Spacer(Modifier.weight(1f))
         if (settings) {
@@ -212,6 +213,7 @@ private fun TaskPane(selected: Destination, hidden: Set<Destination>, settings: 
                 link(Destination.NOW_PLAYING)
                 link(Destination.QUEUE)
                 link(Destination.CONNECT)
+                link(Destination.TOGETHER)
             }
         }
         if (settings) TaskPanel("Other places") { link(Destination.SETTINGS) }

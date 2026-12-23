@@ -61,6 +61,12 @@ internal object SettingsIndex {
         // The Connect page is not in Settings, but Settings is where somebody looks for "play on my phone" or "why
         // does it not see my laptop": these open the page itself. First, so "devices" finds the devices before the
         // account's settings for them.
+        outside(Destination.TOGETHER, settingsOn = SettingsPage.ACCOUNT) {
+            setting(
+                "Listen together", "A room where you and your friends hear the same song at the same moment, and a party guests add songs to.",
+                "listening room", "party", "friends", "jam", "group session", "room code",
+            )
+        }
         outside(Destination.CONNECT, settingsOn = SettingsPage.ACCOUNT) {
             setting(
                 "Connect", "Where the music is playing, every one of your devices on this network, and moving the music between them.",
