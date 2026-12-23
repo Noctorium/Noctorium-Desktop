@@ -16,6 +16,8 @@ import java.awt.image.BaseMultiResolutionImage
  * an icon that seems to do nothing when clicked, while the music plays on behind it, is exactly the moment
  * somebody decides the window has gone for good.
  *
+ * On a Linux desktop with today's kind of tray it is a [StatusNotifier] instead, with the same menu.
+ *
  * Everything here runs on the AWT event thread, which is also the thread Compose for Desktop runs on, so it
  * is called straight from the interface and needs no hand-off.
  */
@@ -30,11 +32,32 @@ class DesktopTray(
 ) : AutoCloseable {
     /** The tray's picture in the App icon setting's choice. */
     fun iconStyle(style: app.noctorium.settings.AppIconStyle) {
-        icon.image = trayImage(style)
+        icon?.image = trayImage(style)
+        notifier?.picture(style)
     }
 
     private fun trayImage(style: app.noctorium.settings.AppIconStyle) =
         BaseMultiResolutionImage(*listOf(16, 20, 24, 32, 40, 48, 64).map { AppIcon.image(it, style) }.toTypedArray())
+
+    private val notifier = if (hasNotifier) StatusNotifier(open) else null
+    private var frontEndTitle: String? = null
+    private var playing = false
+
+    /** The menu below, as the notifier takes it. */
+    private fun tellMenu() {
+        notifier?.menu(
+            listOfNotNull(frontEndTitle?.let { TrayEntry("Open $it", openFrontEnd) }) + listOf(
+                TrayEntry("Open Noctorium", open),
+                TrayEntry("Mini player", mini),
+                null,
+                TrayEntry(if (playing) "Pause" else "Play", playPause),
+                TrayEntry("Next", next),
+                TrayEntry("Previous", previous),
+                null,
+                TrayEntry("Quit Noctorium", quit),
+            ),
+        )
+    }
 
     private val playItem = MenuItem("Play").apply { addActionListener { playPause() } }
 
@@ -58,9 +81,11 @@ class DesktopTray(
             frontEndItem.label = "Open $title"
             menu.insert(frontEndItem, 0)
         }
+        frontEndTitle = title
+        tellMenu()
     }
 
-    private val icon = TrayIcon(
+    private val icon = if (notifier != null) null else TrayIcon(
         // Every size the tray might ask for, so a scaled display gets a sharp one rather than a blurred 16.
         trayImage(app.noctorium.settings.AppIconStyle.NEW),
         "Noctorium",
@@ -75,11 +100,21 @@ class DesktopTray(
         })
     }
 
+    init {
+        notifier?.picture(app.noctorium.settings.AppIconStyle.NEW)
+        tellMenu()
+    }
+
     private var installed = false
 
     /** Puts the icon in the tray. False where the desktop has no tray to put it in. */
     fun install(): Boolean {
         if (installed) return true
+        if (notifier != null) {
+            notifier.install()
+            installed = true
+            return true
+        }
         installed = runCatching { SystemTray.getSystemTray().add(icon) }.isSuccess
         return installed
     }
@@ -87,9 +122,14 @@ class DesktopTray(
     /** What is playing, shown on hover, and the right word on the play item. */
     fun show(title: String?, artist: String?, playing: Boolean) {
         playItem.label = if (playing) "Pause" else "Play"
+        if (this.playing != playing) {
+            this.playing = playing
+            tellMenu()
+        }
+        notifier?.tip(title?.takeIf { it.isNotBlank() } ?: "Noctorium", artist.orEmpty())
         // Windows cuts a tray tooltip off at 127 characters, so it is shortened here where the cut can
         // be made on purpose.
-        icon.toolTip = when {
+        icon?.toolTip = when {
             title.isNullOrBlank() -> "Noctorium"
             artist.isNullOrBlank() -> "Noctorium\n$title"
             else -> "Noctorium\n$title · $artist"
@@ -98,7 +138,9 @@ class DesktopTray(
 
     /** A note from the tray, used once to say that closing the window did not stop the music. */
     fun note(title: String, message: String) {
-        if (installed) icon.displayMessage(title, message, TrayIcon.MessageType.INFO)
+        if (!installed) return
+        notifier?.note(title, message)
+        icon?.displayMessage(title, message, TrayIcon.MessageType.INFO)
     }
 
     /**
@@ -108,11 +150,15 @@ class DesktopTray(
      * Shortened the way the tooltip is, because the system cuts a long note off wherever it likes.
      */
     fun announce(title: String, artist: String?) {
-        if (installed) icon.displayMessage(title.take(60), artist?.takeIf { it.isNotBlank() }?.take(120).orEmpty(), TrayIcon.MessageType.NONE)
+        if (!installed) return
+        val by = artist?.takeIf { it.isNotBlank() }?.take(120).orEmpty()
+        notifier?.note(title.take(60), by)
+        icon?.displayMessage(title.take(60), by, TrayIcon.MessageType.NONE)
     }
 
     override fun close() {
-        if (installed) runCatching { SystemTray.getSystemTray().remove(icon) }
+        if (installed) notifier?.close()
+        if (installed && icon != null) runCatching { SystemTray.getSystemTray().remove(icon) }
         installed = false
     }
 
@@ -124,6 +170,15 @@ class DesktopTray(
          * extension -- and where there is none, closing into it would leave the music playing with nothing
          * on screen to bring the window back, so the close button keeps quitting.
          */
-        val supported: Boolean by lazy { runCatching { SystemTray.isSupported() }.getOrDefault(false) }
+        val supported: Boolean by lazy { hasNotifier || runCatching { SystemTray.isSupported() }.getOrDefault(false) }
+
+        private val hasNotifier: Boolean by lazy { StatusNotifier.available() }
+
+        /** Started with the computer, Noctorium can be there before the desktop's tray is: it is given a few seconds. */
+        fun awaitTray() {
+            if (System.getProperty("os.name") != "Linux") return
+            val until = System.nanoTime() + 8_000_000_000
+            while (System.nanoTime() < until && !StatusNotifier.available()) Thread.sleep(400)
+        }
     }
 }

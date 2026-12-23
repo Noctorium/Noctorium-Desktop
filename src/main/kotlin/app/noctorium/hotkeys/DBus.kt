@@ -15,9 +15,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /*
- * Just enough D-Bus to talk to the desktop portal: a connection to the session bus over its Unix socket, the
- * wire format for the handful of types the GlobalShortcuts portal uses, method calls and their replies, and the
- * signals the portal answers with.
+ * Just enough D-Bus to talk to the desktop portal, and to be an icon in the tray (see StatusNotifier): a connection to
+ * the session bus over its Unix socket, the wire format for the handful of types they use, method calls and their
+ * replies, answers to the desktop's own calls, and signals both ways.
  *
  * Written here rather than taken from a library because the portal needs one connection kept open for as long
  * as the shortcuts are -- its session belongs to the connection that made it -- which rules out calling a
@@ -39,6 +39,8 @@ internal data class DBusMessage(
     val errorName: String?,
     val signature: String,
     val body: List<Any?>,
+    val sender: String? = null,
+    val expectsReply: Boolean = false,
 ) {
     companion object {
         const val METHOD_CALL = 1
@@ -47,6 +49,9 @@ internal data class DBusMessage(
         const val SIGNAL = 4
     }
 }
+
+/** What this program answers a call with: the values, and their types. */
+internal class DBusReply(val signature: String = "", val values: List<Any?> = emptyList())
 
 /** Writes values in D-Bus's little-endian wire format, aligning each as the format asks. */
 internal class DBusWriter(private val start: Int = 0) {
@@ -102,8 +107,11 @@ internal class DBusWriter(private val start: Int = 0) {
                 u32(0)
                 align(DBusSignature.alignment(element[0]))
                 val first = out.size()
-                val items: Collection<Any?> = if (element[0] == '{') (value as Map<Any?, Any?>).entries.map { listOf(it.key, it.value) } else value as List<Any?>
-                items.forEach { writeOne(element, it) }
+                when (value) {
+                    is ByteArray -> out.write(value)
+                    is Map<*, *> -> value.entries.forEach { writeOne(element, listOf(it.key, it.value)) }
+                    else -> (value as List<Any?>).forEach { writeOne(element, it) }
+                }
                 val length = out.size() - first
                 patch(lengthAt, length)
             }
@@ -221,12 +229,14 @@ internal object DBusSignature {
 
 /**
  * A connection to the session bus: authenticated as this user, said hello to, and read on a thread of its own.
- * Method calls wait for their reply; signals go to [onSignal].
+ * Method calls wait for their reply; signals go to [onSignal], and calls made to this program to [onCall], which answers
+ * them there and then, on the thread that reads, and so may not make a call itself.
  */
 internal class DBusConnection private constructor(private val channel: SocketChannel) : AutoCloseable {
     private val serials = AtomicInteger(1)
     private val replies = ConcurrentHashMap<Int, CompletableFuture<DBusMessage>>()
     @Volatile var onSignal: (DBusMessage) -> Unit = {}
+    @Volatile var onCall: (DBusMessage) -> DBusReply? = { null }
     @Volatile private var open = true
     private val input = Channels.newInputStream(channel)
     private val output = Channels.newOutputStream(channel)
@@ -245,7 +255,8 @@ internal class DBusConnection private constructor(private val channel: SocketCha
         val serial = serials.getAndIncrement()
         val answer = CompletableFuture<DBusMessage>()
         replies[serial] = answer
-        send(DBusMessage.METHOD_CALL, serial, destination, path, iface, member, signature, args)
+        val headers = listOf(1 to Variant("o", path), 2 to Variant("s", iface), 3 to Variant("s", member), 6 to Variant("s", destination))
+        send(DBusMessage.METHOD_CALL, serial, headers, signature, args)
         val reply = try {
             answer.get(10, TimeUnit.SECONDS)
         } finally {
@@ -255,14 +266,28 @@ internal class DBusConnection private constructor(private val channel: SocketCha
         return reply
     }
 
+    /** Says [member] to whoever listens. */
+    fun signal(path: String, iface: String, member: String, signature: String = "", args: List<Any?> = emptyList()) {
+        val headers = listOf(1 to Variant("o", path), 2 to Variant("s", iface), 3 to Variant("s", member))
+        send(DBusMessage.SIGNAL, serials.getAndIncrement(), headers, signature, args)
+    }
+
+    private fun answer(message: DBusMessage) {
+        val reply = runCatching { onCall(message) }.getOrNull()
+        if (!message.expectsReply) return
+        val to = listOfNotNull(5 to Variant("u", message.serial), message.sender?.let { 6 to Variant("s", it) })
+        if (reply != null) {
+            send(DBusMessage.METHOD_RETURN, serials.getAndIncrement(), to, reply.signature, reply.values)
+        } else {
+            send(DBusMessage.ERROR, serials.getAndIncrement(), to + (4 to Variant("s", "org.freedesktop.DBus.Error.UnknownMethod")), "", emptyList())
+        }
+    }
+
     @Synchronized
-    private fun send(type: Int, serial: Int, destination: String, path: String, iface: String, member: String, signature: String, args: List<Any?>) {
+    private fun send(type: Int, serial: Int, headers: List<Pair<Int, Variant>>, signature: String, args: List<Any?>) {
         val body = DBusWriter().apply { if (signature.isNotEmpty()) write(signature, args) }.bytes()
         val fields = buildList {
-            add(listOf(1, Variant("o", path)))
-            add(listOf(2, Variant("s", iface)))
-            add(listOf(3, Variant("s", member)))
-            add(listOf(6, Variant("s", destination)))
+            headers.forEach { (code, value) -> add(listOf(code, value)) }
             if (signature.isNotEmpty()) add(listOf(8, Variant("g", signature)))
         }
         val header = DBusWriter().apply {
@@ -299,10 +324,13 @@ internal class DBusConnection private constructor(private val channel: SocketCha
                     errorName = fields[4] as String?,
                     signature = signature,
                     body = if (signature.isEmpty()) emptyList() else DBusReader(whole, whole.position()).read(signature),
+                    sender = fields[7] as String?,
+                    expectsReply = fixed[2].toInt() and 1 == 0,
                 )
                 when (message.type) {
                     DBusMessage.METHOD_RETURN, DBusMessage.ERROR -> message.replySerial?.let { replies[it]?.complete(message) }
                     DBusMessage.SIGNAL -> runCatching { onSignal(message) }
+                    DBusMessage.METHOD_CALL -> answer(message)
                 }
             }
         } catch (_: Exception) {

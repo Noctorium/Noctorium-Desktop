@@ -78,6 +78,7 @@ fun main(args: Array<String>) {
 
     // Started with the computer into the tray: no window until somebody asks for one.
     val intoTray = LaunchAtLogin.TRAY_ARGUMENT in args
+    if (intoTray) DesktopTray.awaitTray()
     // Counts the times a later start asked this one to show itself; the window follows the count.
     val wakes = MutableStateFlow(0)
 
