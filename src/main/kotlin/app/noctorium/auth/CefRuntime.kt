@@ -43,6 +43,8 @@ internal object CefRuntime {
             // Chromium's own sandbox is built on the kind of namespace a Flatpak does not allow inside its
             // own, and without this the sign-in page never opens there. The Flatpak is the sandbox.
             if (!System.getenv("FLATPAK_ID").isNullOrBlank()) builder.addJcefArgs("--no-sandbox", "--no-zygote")
+            // Chromium would keep its cookies' key in the keyring, and have the desktop ask for a password to make one.
+            if (System.getProperty("os.name") == "Linux") builder.addJcefArgs("--password-store=basic")
             builder.setProgressHandler { state, percent ->
                 // States read like INSTALL / EXTRACTING / INITIALIZING; DOWNLOADING should never appear now
                 // that the natives are bundled, and if it does the platform artifact is missing from the build.

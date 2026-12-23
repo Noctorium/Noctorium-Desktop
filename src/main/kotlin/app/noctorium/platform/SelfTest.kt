@@ -66,7 +66,7 @@ object SelfTest {
             val back = store.get(key)
             store.remove(key)
             check(back == value) { "stored a secret and got back ${if (back == null) "nothing" else "something else"}" }
-            store.note ?: if (store.persistent) "kept by the system" else "kept for this session only"
+            if (store.persistent) "kept for next time" else "kept for this session only"
         }
         check("chromium") {
             val folder = chromiumFolder() ?: error("nowhere to unpack it")
