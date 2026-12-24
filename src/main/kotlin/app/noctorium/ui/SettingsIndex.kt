@@ -63,7 +63,7 @@ internal object SettingsIndex {
         // account's settings for them.
         outside(Destination.TOGETHER, settingsOn = SettingsPage.ACCOUNT) {
             setting(
-                "Listen together", "A room where you and your friends hear the same song at the same moment, and a party guests add songs to.",
+                "Listen together", "A room where you and your friends hear the same song at the same moment, and a party they add songs to from their phones.",
                 "listening room", "party", "friends", "jam", "group session", "room code",
             )
         }

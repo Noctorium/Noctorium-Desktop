@@ -129,8 +129,8 @@ class FrontEndUpdatesTest {
         val frontEnds = frontEnds()
         assertTrue(frontEnds.installed(FrontEnd.RUST))
         frontEnds.keepUpToDate()
-        waitFor("the update") { which() == "1.0.0" && frontEnds.versions.value[FrontEnd.RUST]!!.updating == null }
-        assertEquals(FrontEndVersions(Version(1, 0, 0)), frontEnds.versions.value[FrontEnd.RUST])
+        waitFor("the update") { frontEnds.versions.value[FrontEnd.RUST] == FrontEndVersions(Version(1, 0, 0)) }
+        assertEquals("1.0.0", which())
         assertEquals(1, asked.count { it.endsWith("/releases") }, "only the repository of the one that is here is asked")
     }
 

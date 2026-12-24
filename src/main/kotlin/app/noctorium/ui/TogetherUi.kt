@@ -48,7 +48,7 @@ import app.noctorium.ui.skins.TextButton
 import app.noctorium.ui.skins.scrollingPage
 import app.noctorium.ui.skins.skinned
 
-/** Listen Together's own page, in the sidebar. */
+/** Listen Together's own page, in the sidebar and the picture's menu on Home. */
 @Composable
 internal fun TogetherScreen(state: AppState) {
     val classic = skinned()
@@ -163,7 +163,7 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(together.view?.room?.party == true, state::setRoomParty)
             Spacer(Modifier.width(10.dp))
-            Text("Party: guests add songs from their phone's browser, no app or account", fontSize = 13.sp)
+            Text("Party: friends with a Noctorium account add songs from their phone's browser, no app needed", fontSize = 13.sp)
         }
     }
     together.partyLink?.let { link ->

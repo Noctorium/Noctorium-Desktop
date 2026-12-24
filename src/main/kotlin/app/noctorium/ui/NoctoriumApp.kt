@@ -860,7 +860,7 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                     FilledTonalButton({ year = true }) { Text("Your year") }
                     Spacer(Modifier.width(8.dp))
                 }
-                // The picture opens a choice of the account or its Stats, as on the phone.
+                // The picture opens the same small menu as on the phone.
                 Box {
                     var menu by remember { mutableStateOf(false) }
                     AccountPicture(state, 36.dp) { menu = true }
@@ -869,6 +869,11 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                             text = { Text("Account") },
                             leadingIcon = { Icon(Icons.Default.AccountCircle, null) },
                             onClick = { menu = false; AccountView.stats = false; state.navigate(Destination.ACCOUNT) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Listen together") },
+                            leadingIcon = { Icon(Icons.Default.Headphones, null) },
+                            onClick = { menu = false; state.navigate(Destination.TOGETHER) },
                         )
                         DropdownMenuItem(
                             text = { Text("Stats") },
