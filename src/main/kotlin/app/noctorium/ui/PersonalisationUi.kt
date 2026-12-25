@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -264,7 +265,7 @@ internal data class HomeContent(
  * Everything but the three that are the listener's, so that a service the core adds to Home is counted here
  * without anybody remembering to.
  */
-internal val SERVICE_HOME_PARTS: Set<HomePart> = HomePart.entries.toSet() - setOf(HomePart.GREETING, HomePart.PINNED, HomePart.RECENT)
+internal val SERVICE_HOME_PARTS: Set<HomePart> = HomePart.entries.toSet() - setOf(HomePart.GREETING, HomePart.PINNED, HomePart.RECENT, HomePart.FRIENDS)
 
 internal fun homeContent(ui: AppUiState, hidden: Set<HomePart>): HomeContent {
     val filter = ui.providerFilter
@@ -316,17 +317,17 @@ internal fun sidebarShows(destination: Destination, hidden: Set<Destination>): B
 
 /** The name each destination has in the sidebar, which is also its name in Settings. */
 internal fun Destination.sidebarLabel(): String = when (this) {
-    Destination.HOME -> "Home"
-    Destination.SEARCH -> "Search"
-    Destination.LINK -> "Paste link"
-    Destination.LIBRARY -> "Library"
-    Destination.DOWNLOADS -> "Downloads"
-    Destination.NOW_PLAYING -> "Now playing"
-    Destination.QUEUE -> "Queue"
-    Destination.SETTINGS -> "Settings"
+    Destination.HOME -> t("Home")
+    Destination.SEARCH -> t("Search")
+    Destination.LINK -> t("Paste link")
+    Destination.LIBRARY -> t("Library")
+    Destination.DOWNLOADS -> t("Downloads")
+    Destination.NOW_PLAYING -> t("Now playing")
+    Destination.QUEUE -> t("Queue")
+    Destination.SETTINGS -> t("Settings")
     Destination.CONNECT -> "Connect"
-    Destination.TOGETHER -> "Together"
-    Destination.ACCOUNT -> "Account"
+    Destination.TOGETHER -> t("Together")
+    Destination.ACCOUNT -> t("Account")
 }
 
 internal fun Destination.sidebarIcon(): ImageVector = when (this) {
@@ -464,11 +465,10 @@ internal fun SoundSettingsPanel(preferences: NoctoriumPreferences, state: AppSta
 @Composable
 internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpotify: Boolean = playingOnSpotify(state)) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Equalizer, "Equaliser")
+        CardHeading(Icons.Default.Equalizer, t("Equaliser"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Ten bands from the deepest bass to the air above the cymbals, applied by the player itself as the " +
-                "music plays. Drag a band to shape the sound; the presets are a gentle place to start.",
+            t("Ten bands from the deepest bass to the air above the cymbals, applied by the player itself as the music plays. Drag a band to shape the sound; the presets are a gentle place to start."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -479,8 +479,7 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
                     OnSpotifyMark()
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Spotify plays this song in its own app, where the equaliser cannot reach. It shapes the songs " +
-                            "played here again from the next one.",
+                        t("Spotify plays this song in its own app, where the equaliser cannot reach. It shapes the songs played here again from the next one."),
                         fontSize = 12.sp,
                     )
                 }
@@ -488,17 +487,17 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
         }
         Spacer(Modifier.height(14.dp))
         ToggleRow(
-            "Equaliser",
+            t("Equaliser"),
             if (equalizer.enabled) {
-                "On. The music plays through the curve below."
+                t("On. The music plays through the curve below.")
             } else {
-                "Off: the music plays as it arrives. Choosing a preset or moving a band switches it on."
+                t("Off: the music plays as it arrives. Choosing a preset or moving a band switches it on.")
             },
             equalizer.enabled,
             enabled = !onSpotify,
         ) { on -> state.updateEqualizer { copy(enabled = on) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Preset", EqualizerPreset.entries, equalizer.preset, { it.displayName }, enabled = !onSpotify, state::setEqualizerPreset)
+        ChoiceRow(t("Preset"), EqualizerPreset.entries, equalizer.preset, { it.displayName }, enabled = !onSpotify, state::setEqualizerPreset)
         Spacer(Modifier.height(18.dp))
         EqualizerCurve(equalizer.gains, equalizer.enabled && !onSpotify, state::setEqualizerBand, enabled = !onSpotify)
         Spacer(Modifier.height(16.dp))
@@ -506,7 +505,7 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Your own curve is kept when you choose a preset, for coming back to under Your own.",
+                t("Your own curve is kept when you choose a preset, for coming back to under Your own."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 modifier = Modifier.weight(1f),
@@ -519,7 +518,7 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
             ) {
                 Icon(Icons.Default.RestartAlt, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Reset to flat", fontSize = 12.sp)
+                Text(t("Reset to flat"), fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -529,12 +528,12 @@ internal fun EqualizerCard(equalizer: EqualizerSettings, state: AppState, onSpot
 
 /** Voice down, for singing along: its own setting, apart from the curve's switch. Written when let go of. */
 @Composable
-private fun VoiceDownRow(percent: Int, enabled: Boolean, commit: (Int) -> Unit) = SettingAnchor("Voice down") { Column {
+private fun VoiceDownRow(percent: Int, enabled: Boolean, commit: (Int) -> Unit) = SettingAnchor(t("Voice down")) { Column {
     var dragging by remember(percent) { mutableFloatStateOf(percent.toFloat()) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(132.dp)) {
-            Text("Voice down", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text("For singing along", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(t("Voice down"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(t("For singing along"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
         Slider(
             value = dragging,
@@ -545,10 +544,10 @@ private fun VoiceDownRow(percent: Int, enabled: Boolean, commit: (Int) -> Unit) 
             enabled = enabled,
             modifier = Modifier.weight(1f),
         )
-        Text(if (dragging.toInt() == 0) "Off" else "${dragging.toInt()}%", Modifier.width(64.dp), textAlign = TextAlign.End, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (dragging.toInt() == 0) t("Off") else "${dragging.toInt()}%", Modifier.width(64.dp), textAlign = TextAlign.End, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Text(
-        "Takes out what is the same in both ears, which is the voice on most songs, not all.",
+        t("Takes out what is the same in both ears, which is the voice on most songs, not all."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
     )
@@ -606,9 +605,9 @@ internal fun EqualizerCurve(gains: List<Float>, active: Boolean, commit: (Int, F
                 .fillMaxWidth()
                 .height(172.dp)
                 .semantics {
-                    contentDescription = "Equaliser curve: " + bands.indices.joinToString { i ->
-                        "${Equalizer.label(bands[i])} hertz ${formatGain(shown[i])} decibels"
-                    }
+                    contentDescription = t("Equaliser curve: {0}", bands.indices.joinToString { i ->
+                        t("{0} hertz {1} decibels", Equalizer.label(bands[i]), formatGain(shown[i]))
+                    })
                 }
                 .pointerInput(enabled) {
                     // Resting: nothing it set would reach what is playing. See EqualizerCard.
@@ -719,12 +718,12 @@ internal fun EqualizerCurve(gains: List<Float>, active: Boolean, commit: (Int, F
 
 /** The preamp: decibels added before the bands, written when the slider is let go of. */
 @Composable
-private fun PreampRow(preampDb: Float, enabled: Boolean = true, commit: (Float) -> Unit) = SettingAnchor("Preamp") {
+private fun PreampRow(preampDb: Float, enabled: Boolean = true, commit: (Float) -> Unit) = SettingAnchor(t("Preamp")) {
     var dragging by remember(preampDb) { mutableFloatStateOf(preampDb) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(132.dp)) {
-            Text("Preamp", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text("Before the bands", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(t("Preamp"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(t("Before the bands"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
         Slider(
             value = dragging,
@@ -735,7 +734,7 @@ private fun PreampRow(preampDb: Float, enabled: Boolean = true, commit: (Float) 
             modifier = Modifier.weight(1f),
         )
         Text(
-            "${formatGain(dragging)} dB",
+            t("{0} dB", formatGain(dragging)),
             Modifier.width(64.dp),
             textAlign = TextAlign.End,
             fontSize = 12.sp,
@@ -835,7 +834,7 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
                         drawCircle(Color.Black.copy(alpha = .35f), radius = 9.5.dp.toPx(), center = centre, style = Stroke(1.dp.toPx()))
                         drawCircle(Color.White, radius = 8.dp.toPx(), center = centre, style = Stroke(2.5.dp.toPx()))
                     }
-                    .semantics { contentDescription = "Saturation and brightness" },
+                    .semantics { contentDescription = t("Saturation and brightness") },
             )
             Spacer(Modifier.height(14.dp))
             Box(
@@ -856,7 +855,7 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
                         drawCircle(Color.Black.copy(alpha = .35f), radius = radius + 3.5.dp.toPx(), center = centre, style = Stroke(1.dp.toPx()))
                         drawCircle(Color.White, radius = radius + 2.dp.toPx(), center = centre, style = Stroke(2.5.dp.toPx()))
                     }
-                    .semantics { contentDescription = "Hue" },
+                    .semantics { contentDescription = t("Hue") },
             )
         }
         Spacer(Modifier.width(22.dp))
@@ -871,7 +870,7 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Your accent", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("Your accent"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(hsv.toArgb().toHexColour(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
             }
@@ -885,7 +884,7 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
                         if (argb != latestCurrent) latestChoose(argb)
                     }
                 },
-                label = { Text("Hex", fontSize = 11.sp) },
+                label = { Text(t("Hex"), fontSize = 11.sp) },
                 singleLine = true,
                 isError = parseHexColour(hex) == null,
                 textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
@@ -896,7 +895,7 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
             if (contrast < 3.0) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Hard to see on this theme's page: buttons and the seek bar would all but disappear.",
+                    t("Hard to see on this theme's page: buttons and the seek bar would all but disappear."),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
@@ -911,9 +910,9 @@ internal fun AccentColourPicker(current: Long, page: Long, choose: (Long) -> Uni
 /** The three typefaces side by side, each written in itself, so the choice is made by reading them. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FontChooser(selected: FontChoice, choose: (FontChoice) -> Unit) = SettingAnchor("Typeface") {
+internal fun FontChooser(selected: FontChoice, choose: (FontChoice) -> Unit) = SettingAnchor(t("Typeface")) {
     Column {
-        Text("Typeface", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Typeface"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FontChoice.entries.forEach { font ->
@@ -947,7 +946,7 @@ private fun FontOption(font: FontChoice, selected: Boolean, modifier: Modifier, 
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
-            Text("Late night songs", fontFamily = family, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t("Late night songs"), fontFamily = family, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             Text(font.description, fontFamily = family, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 13.sp)
         }
@@ -960,41 +959,41 @@ private fun FontOption(font: FontChoice, selected: Boolean, modifier: Modifier, 
 @Composable
 internal fun LyricsLookCard(look: LyricsLook, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Lyrics, "Lyrics")
+        CardHeading(Icons.Default.Lyrics, t("Lyrics"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "How the words are set on the now playing screen, in every layout, sing along included.",
+            t("How the words are set on the now playing screen, in every layout, sing along included."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(15.dp))
-        ChoiceRow("Size", LyricsSize.entries, look.size, { it.displayName }) { size -> state.updateLyricsLook { copy(size = size) } }
+        ChoiceRow(t("Size"), LyricsSize.entries, look.size, { it.displayName }) { size -> state.updateLyricsLook { copy(size = size) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Alignment", LyricsAlignment.entries, look.alignment, { it.displayName }) { alignment ->
+        ChoiceRow(t("Alignment"), LyricsAlignment.entries, look.alignment, { it.displayName }) { alignment ->
             state.updateLyricsLook { copy(alignment = alignment) }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "As laid out keeps each layout's own: to the left beside the cover, centred for singing along.",
+            t("As laid out keeps each layout's own: to the left beside the cover, centred for singing along."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "Dim the lines not being sung",
-            "Off keeps every line at full strength, with the one being sung still picked out in the accent.",
+            t("Dim the lines not being sung"),
+            t("Off keeps every line at full strength, with the one being sung still picked out in the accent."),
             look.dimOtherLines,
         ) { on -> state.updateLyricsLook { copy(dimOtherLines = on) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Lyrics typeface", listOf<FontChoice?>(null) + FontChoice.entries, look.font, { it?.displayName ?: "As everywhere" }) { font -> state.updateLyricsLook { copy(font = font) } }
+        ChoiceRow(t("Lyrics typeface"), listOf<FontChoice?>(null) + FontChoice.entries, look.font, { it?.displayName ?: t("As everywhere") }) { font -> state.updateLyricsLook { copy(font = font) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Line spacing", LyricsSpacing.entries, look.spacing, { it.displayName }) { spacing -> state.updateLyricsLook { copy(spacing = spacing) } }
+        ChoiceRow(t("Line spacing"), LyricsSpacing.entries, look.spacing, { it.displayName }) { spacing -> state.updateLyricsLook { copy(spacing = spacing) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("The line being sung", LyricsHighlight.entries, look.highlight, { it.displayName }) { highlight -> state.updateLyricsLook { copy(highlight = highlight) } }
+        ChoiceRow(t("The line being sung"), LyricsHighlight.entries, look.highlight, { it.displayName }) { highlight -> state.updateLyricsLook { copy(highlight = highlight) } }
         Spacer(Modifier.height(6.dp))
         Text(look.highlight.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Spacer(Modifier.height(16.dp))
-        ToggleRow("Lyrics light", "A soft light round the line being sung.", look.glow) { on -> state.updateLyricsLook { copy(glow = on) } }
+        ToggleRow(t("Lyrics light"), t("A soft light round the line being sung."), look.glow) { on -> state.updateLyricsLook { copy(glow = on) } }
         Spacer(Modifier.height(14.dp))
         // The real line drawing with three made-up lines, so each choice is seen as it will be.
         Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .55f), shape = RoundedCornerShape(12.dp)) {
@@ -1002,9 +1001,9 @@ internal fun LyricsLookCard(look: LyricsLook, state: AppState) {
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp * look.size.scale),
             ) {
-                LyricLineText(LyricLine("The streetlights hum a little tune", 1_000), active = false, synced = true, look = look)
-                LyricLineText(LyricLine("and every window keeps the time", 4_000), active = true, synced = true, look = look)
-                LyricLineText(LyricLine("until the morning finds us singing", 7_000), active = false, synced = true, look = look)
+                LyricLineText(LyricLine(t("The streetlights hum a little tune"), 1_000), active = false, synced = true, look = look)
+                LyricLineText(LyricLine(t("and every window keeps the time"), 4_000), active = true, synced = true, look = look)
+                LyricLineText(LyricLine(t("until the morning finds us singing"), 7_000), active = false, synced = true, look = look)
             }
         }
     }

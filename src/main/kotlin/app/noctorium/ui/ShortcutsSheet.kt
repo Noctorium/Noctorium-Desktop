@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,7 @@ import androidx.compose.ui.unit.sp
 fun ShortcutsSheet(shortcuts: InAppShortcuts, dismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Keyboard shortcuts", fontWeight = FontWeight.Bold) },
+        title = { Text(t("Keyboard shortcuts"), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 // Across the whole of the dialog under a Windows skin, so its scroll bar runs down the dialog's edge.
@@ -76,14 +77,12 @@ fun ShortcutsSheet(shortcuts: InAppShortcuts, dismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "While the caret is in a box, letters are letters — only the combinations with Ctrl, " +
-                        "and Escape, still do anything. Every one of these can be changed in Settings, under " +
-                        "Keyboard shortcuts, which also has the ones that work from any program.",
+                    t("While the caret is in a box, letters are letters — only the combinations with Ctrl, and Escape, still do anything. Every one of these can be changed in Settings, under Keyboard shortcuts, which also has the ones that work from any program."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { TextButton(dismiss) { Text("Close") } },
+        confirmButton = { TextButton(dismiss) { Text(t("Close")) } },
     )
 }

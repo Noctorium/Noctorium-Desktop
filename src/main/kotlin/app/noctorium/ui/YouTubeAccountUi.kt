@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,7 +92,7 @@ internal fun YouTubeChannelChooser(channels: List<YouTubeChannel>, settings: Set
                             Text(
                                 listOfNotNull(
                                     channel.handle,
-                                    if (channel.isDefault) "the account's own channel" else "a brand channel",
+                                    if (channel.isDefault) t("the account's own channel") else t("a brand channel"),
                                 ).joinToString(" · "),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 10.sp,
@@ -106,15 +107,14 @@ internal fun YouTubeChannelChooser(channels: List<YouTubeChannel>, settings: Set
 
 /** The switch for filing what is played here in the account's YouTube Music history. */
 @Composable
-internal fun YouTubeHistorySetting(settings: SettingsState, state: AppState) = SettingAnchor("Add what I play to my YouTube Music history") {
+internal fun YouTubeHistorySetting(settings: SettingsState, state: AppState) = SettingAnchor(t("Add what I play to my YouTube Music history")) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text("Add what I play to my YouTube Music history", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(t("Add what I play to my YouTube Music history"), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "Songs from YouTube and YouTube Music show up in your history there, after a few seconds of " +
-                    "playing, and YouTube Music's own recommendations learn from them.",
+                t("Songs from YouTube and YouTube Music show up in your history there, after a few seconds of playing, and YouTube Music's own recommendations learn from them."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -139,14 +139,13 @@ internal fun PhoneSignInDialog(state: AppState, close: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
         icon = { Icon(Icons.Default.PhoneAndroid, null) },
-        title = { Text("Sign in with your phone") },
+        title = { Text(t("Sign in with your phone")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(360.dp)) {
                 when (val current = transfer) {
                     is AppState.SignInTransfer.Waiting -> {
                         Text(
-                            "In Noctorium on your phone, open Settings, then YouTube Music, and press Send to computer. " +
-                                "Point the phone at this code. Both need to be on the same Wi-Fi.",
+                            t("In Noctorium on your phone, open Settings, then YouTube Music, and press Send to computer. Point the phone at this code. Both need to be on the same Wi-Fi."),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -154,7 +153,7 @@ internal fun PhoneSignInDialog(state: AppState, close: () -> Unit) {
                         QrCode(current.code, Modifier.size(260.dp))
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "The code works once, for five minutes, and only for this computer.",
+                            t("The code works once, for five minutes, and only for this computer."),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -163,13 +162,13 @@ internal fun PhoneSignInDialog(state: AppState, close: () -> Unit) {
                         CircularProgressIndicator(Modifier.size(28.dp))
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            if (current == AppState.SignInTransfer.Checking) "Checking the session with YouTube…" else "Getting ready…",
+                            if (current == AppState.SignInTransfer.Checking) t("Checking the session with YouTube…") else t("Getting ready…"),
                             fontSize = 12.sp,
                         )
                     }
                     is AppState.SignInTransfer.Done -> StatusLine(
                         ok = true,
-                        text = "Signed in" + (current.channel?.let { " as $it" } ?: "") + ". This computer has its own copy of the session now.",
+                        text = t("Signed in{0}. This computer has its own copy of the session now.", (current.channel?.let { t(" as {0}", it) } ?: "")),
                     )
                     is AppState.SignInTransfer.Failed -> StatusLine(ok = false, text = current.message)
                 }
@@ -177,12 +176,12 @@ internal fun PhoneSignInDialog(state: AppState, close: () -> Unit) {
         },
         confirmButton = {
             when (transfer) {
-                is AppState.SignInTransfer.Failed -> TextButton(state::receiveYouTubeSignIn) { Text("Show a new code") }
-                is AppState.SignInTransfer.Done -> TextButton(close) { Text("Done") }
+                is AppState.SignInTransfer.Failed -> TextButton(state::receiveYouTubeSignIn) { Text(t("Show a new code")) }
+                is AppState.SignInTransfer.Done -> TextButton(close) { Text(t("Done")) }
                 else -> Unit
             }
         },
-        dismissButton = { if (transfer !is AppState.SignInTransfer.Done) TextButton(close) { Text("Cancel") } },
+        dismissButton = { if (transfer !is AppState.SignInTransfer.Done) TextButton(close) { Text(t("Cancel")) } },
     )
 }
 
@@ -241,14 +240,11 @@ internal fun PasteCookiesDialog(state: AppState, close: () -> Unit) {
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Paste cookies") },
+        title = { Text(t("Paste cookies")) },
         text = {
             Column(Modifier.width(520.dp)) {
                 Text(
-                    "Sign in to music.youtube.com in a private browser window, copy its cookies with a cookie " +
-                        "export extension, or the Cookie header of any request in the network panel, and paste " +
-                        "them here. Then close that private window without using it again, so the browser " +
-                        "does not renew the cookies out from under Noctorium.",
+                    t("Sign in to music.youtube.com in a private browser window, copy its cookies with a cookie export extension, or the Cookie header of any request in the network panel, and paste them here. Then close that private window without using it again, so the browser does not renew the cookies out from under Noctorium."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -256,22 +252,22 @@ internal fun PasteCookiesDialog(state: AppState, close: () -> Unit) {
                 OutlinedTextField(
                     text,
                     { text = it },
-                    placeholder = { Text("SAPISID=…; SID=…   or a cookies.txt, or a JSON export") },
+                    placeholder = { Text(t("SAPISID=…; SID=…   or a cookies.txt, or a JSON export")) },
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp).tracksTyping(),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "These cookies are as good as your password. They stay on this computer, and are only sent to YouTube.",
+                    t("These cookies are as good as your password. They stay on this computer, and are only sent to YouTube."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
         confirmButton = {
-            Button({ state.importYouTubeCookies(text); close() }, enabled = text.isNotBlank()) { Text("Sign in") }
+            Button({ state.importYouTubeCookies(text); close() }, enabled = text.isNotBlank()) { Text(t("Sign in")) }
         },
-        dismissButton = { TextButton(close) { Text("Cancel") } },
+        dismissButton = { TextButton(close) { Text(t("Cancel")) } },
     )
 }
 
@@ -291,7 +287,7 @@ internal fun FollowArtistChip(track: Track, state: AppState, modifier: Modifier 
     FilterChip(
         selected = following,
         onClick = state::toggleFollowArtist,
-        label = { Text(if (following) "Following ${known.name}" else "Follow ${known.name}", fontSize = 12.sp) },
+        label = { Text(if (following) t("Following {0}", known.name) else t("Follow {0}", known.name), fontSize = 12.sp) },
         leadingIcon = { Icon(if (following) Icons.Default.Check else Icons.Default.PersonAdd, null, Modifier.size(16.dp)) },
         modifier = modifier,
     )

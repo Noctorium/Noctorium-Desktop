@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,20 +65,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What [OverlaySettings] can say, in words, for the choices on the page. */
-private val SHOW_MODES = listOf("always" to "Always", "playing" to "While playing", "change" to "When a song starts", "hotkey" to "Only with the hotkey")
-private val CORNERS = listOf(
-    "topLeft" to "Top left", "topCenter" to "Top centre", "topRight" to "Top right",
-    "bottomLeft" to "Bottom left", "bottomCenter" to "Bottom centre", "bottomRight" to "Bottom right", "custom" to "Where I dragged it",
+private val SHOW_MODES get() = listOf("always" to t("Always"), "playing" to t("While playing"), "change" to t("When a song starts"), "hotkey" to t("Only with the hotkey"))
+private val CORNERS get() = listOf(
+    "topLeft" to t("Top left"), "topCenter" to t("Top centre"), "topRight" to t("Top right"),
+    "bottomLeft" to t("Bottom left"), "bottomCenter" to t("Bottom centre"), "bottomRight" to t("Bottom right"), "custom" to t("Where I dragged it"),
 )
-private val HOTKEYS: List<Triple<String, (OverlaySettings) -> String, (OverlaySettings, String) -> OverlaySettings>> = listOf(
-    Triple("Show the controls", { it.hotkeyControls }, { s, v -> s.copy(hotkeyControls = v) }),
-    Triple("Full-screen overlay", { it.hotkeyFullScreen }, { s, v -> s.copy(hotkeyFullScreen = v) }),
-    Triple("Play or pause", { it.hotkeyPlayPause }, { s, v -> s.copy(hotkeyPlayPause = v) }),
-    Triple("Next song", { it.hotkeyNext }, { s, v -> s.copy(hotkeyNext = v) }),
-    Triple("Previous song", { it.hotkeyPrevious }, { s, v -> s.copy(hotkeyPrevious = v) }),
-    Triple("Like", { it.hotkeyLike }, { s, v -> s.copy(hotkeyLike = v) }),
-    Triple("Volume up", { it.hotkeyVolumeUp }, { s, v -> s.copy(hotkeyVolumeUp = v) }),
-    Triple("Volume down", { it.hotkeyVolumeDown }, { s, v -> s.copy(hotkeyVolumeDown = v) }),
+private val HOTKEYS: List<Triple<String, (OverlaySettings) -> String, (OverlaySettings, String) -> OverlaySettings>> get() = listOf(
+    Triple(t("Show the controls"), { it.hotkeyControls }, { s, v -> s.copy(hotkeyControls = v) }),
+    Triple(t("Full-screen overlay"), { it.hotkeyFullScreen }, { s, v -> s.copy(hotkeyFullScreen = v) }),
+    Triple(t("Play or pause"), { it.hotkeyPlayPause }, { s, v -> s.copy(hotkeyPlayPause = v) }),
+    Triple(t("Next song"), { it.hotkeyNext }, { s, v -> s.copy(hotkeyNext = v) }),
+    Triple(t("Previous song"), { it.hotkeyPrevious }, { s, v -> s.copy(hotkeyPrevious = v) }),
+    Triple(t("Like"), { it.hotkeyLike }, { s, v -> s.copy(hotkeyLike = v) }),
+    Triple(t("Volume up"), { it.hotkeyVolumeUp }, { s, v -> s.copy(hotkeyVolumeUp = v) }),
+    Triple(t("Volume down"), { it.hotkeyVolumeDown }, { s, v -> s.copy(hotkeyVolumeDown = v) }),
 )
 
 /** The hotkeys set more than once, by their names: each would only work for one of its jobs. */
@@ -116,12 +117,12 @@ internal fun OverlayPanel() {
             CardHeading(Icons.Default.PictureInPictureAlt, "Noctorium Overlay")
             Spacer(Modifier.height(8.dp))
             ToggleRow(
-                "Show the overlay",
+                t("Show the overlay"),
                 when {
-                    overlayStatus is FrontEndStatus.Downloading -> "Downloading…"
-                    settings.enabled && running -> "On. It comes back each time Noctorium starts."
-                    settings.enabled -> "On, starting…"
-                    else -> "A small player over games and full-screen windows, which clicks go straight through. Downloaded the first time it is switched on."
+                    overlayStatus is FrontEndStatus.Downloading -> t("Downloading…")
+                    settings.enabled && running -> t("On. It comes back each time Noctorium starts.")
+                    settings.enabled -> t("On, starting…")
+                    else -> t("A small player over games and full-screen windows, which clicks go straight through. Downloaded the first time it is switched on.")
                 },
                 settings.enabled,
             ) { on -> if (on && !settings.warned) warning = true else turn(on) }
@@ -134,91 +135,91 @@ internal fun OverlayPanel() {
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Palette, "Presets")
+            CardHeading(Icons.Default.Palette, t("Presets"))
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((id, name) in OverlaySettings.PRESETS) {
                     FilterChip(settings.preset == id, { set { it.withPreset(id) } }, label = { Text(name) })
                 }
-                TextButton({ set { OverlaySettings(enabled = it.enabled, warned = it.warned) } }) { Text("Reset everything") }
+                TextButton({ set { OverlaySettings(enabled = it.enabled, warned = it.warned) } }) { Text(t("Reset everything")) }
             }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Schedule, "When it shows")
+            CardHeading(Icons.Default.Schedule, t("When it shows"))
             Spacer(Modifier.height(8.dp))
             Choices(SHOW_MODES, settings.show) { v -> set { it.copy(show = v) } }
             if (settings.show == "change") {
-                LabelledSlider("For how long", "${settings.showSeconds} s", settings.showSeconds, 2..30) { v -> set { it.copy(showSeconds = v) } }
+                LabelledSlider(t("For how long"), t("{0} s", settings.showSeconds), settings.showSeconds, 2..30) { v -> set { it.copy(showSeconds = v) } }
             }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.ViewColumn, "Where and how big")
+            CardHeading(Icons.Default.ViewColumn, t("Where and how big"))
             Spacer(Modifier.height(8.dp))
             Choices(CORNERS, settings.corner) { v -> set { it.copy(corner = v) } }
             if (settings.corner != "custom") {
-                LabelledSlider("In from the side", "${settings.offsetX} px", settings.offsetX, 0..400) { v -> set { it.copy(offsetX = v) } }
-                LabelledSlider("In from the top or bottom", "${settings.offsetY} px", settings.offsetY, 0..400) { v -> set { it.copy(offsetY = v) } }
+                LabelledSlider(t("In from the side"), t("{0} px", settings.offsetX), settings.offsetX, 0..400) { v -> set { it.copy(offsetX = v) } }
+                LabelledSlider(t("In from the top or bottom"), t("{0} px", settings.offsetY), settings.offsetY, 0..400) { v -> set { it.copy(offsetY = v) } }
             }
-            LabelledSlider("Screen", if (settings.screen == 0) "Main" else "${settings.screen + 1}", settings.screen, 0..3) { v -> set { it.copy(screen = v) } }
+            LabelledSlider(t("Screen"), if (settings.screen == 0) t("Main") else "${settings.screen + 1}", settings.screen, 0..3) { v -> set { it.copy(screen = v) } }
             ToggleRow(
-                "Move it with the mouse",
-                "While this is on, the overlay takes clicks: drag it where you want it. Switch it off to let clicks through again.",
+                t("Move it with the mouse"),
+                t("While this is on, the overlay takes clicks: drag it where you want it. Switch it off to let clicks through again."),
                 settings.moving,
                 enabled = settings.enabled,
             ) { on -> set { it.copy(moving = on, corner = if (on) "custom" else it.corner) } }
-            LabelledSlider("Size", "${settings.scale} %", settings.scale, 60..200, step = 10) { v -> set { it.copy(scale = v) } }
-            LabelledSlider("Width", "${settings.width} px", settings.width, 200..640, step = 10) { v -> set { it.copy(width = v) } }
-            LabelledSlider("Songs in the queue", "${settings.queueRows}", settings.queueRows, 3..20) { v -> set { it.copy(queueRows = v) } }
+            LabelledSlider(t("Size"), "${settings.scale} %", settings.scale, 60..200, step = 10) { v -> set { it.copy(scale = v) } }
+            LabelledSlider(t("Width"), t("{0} px", settings.width), settings.width, 200..640, step = 10) { v -> set { it.copy(width = v) } }
+            LabelledSlider(t("Songs in the queue"), "${settings.queueRows}", settings.queueRows, 3..20) { v -> set { it.copy(queueRows = v) } }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Tune, "Look")
+            CardHeading(Icons.Default.Tune, t("Look"))
             Spacer(Modifier.height(8.dp))
-            ToggleRow("Follow Noctorium's theme", "Its colours and accent, changing with it.", settings.followTheme) { on -> set { it.copy(followTheme = on) } }
+            ToggleRow(t("Follow Noctorium's theme"), t("Its colours and accent, changing with it."), settings.followTheme) { on -> set { it.copy(followTheme = on) } }
             if (!settings.followTheme) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HexField("Background", settings.background) { v -> set { it.copy(background = v) } }
-                    HexField("Writing", settings.text) { v -> set { it.copy(text = v) } }
-                    HexField("Accent", settings.accent) { v -> set { it.copy(accent = v) } }
+                    HexField(t("Background"), settings.background) { v -> set { it.copy(background = v) } }
+                    HexField(t("Writing"), settings.text) { v -> set { it.copy(text = v) } }
+                    HexField(t("Accent"), settings.accent) { v -> set { it.copy(accent = v) } }
                 }
             }
-            LabelledSlider("Background", "${settings.opacity} %", settings.opacity, 0..100, step = 5) { v -> set { it.copy(opacity = v) } }
-            LabelledSlider("Rounded corners", "${settings.cornerRadius} px", settings.cornerRadius.coerceAtMost(40), 0..40) { v -> set { it.copy(cornerRadius = v) } }
-            LabelledSlider("Border", "${settings.borderWidth} px", settings.borderWidth, 0..6) { v -> set { it.copy(borderWidth = v) } }
-            LabelledSlider("Writing size", "${settings.fontSize} px", settings.fontSize, 10..28) { v -> set { it.copy(fontSize = v) } }
-            LabelledSlider("Cover size", "${settings.coverSize} px", settings.coverSize, 24..160, step = 4) { v -> set { it.copy(coverSize = v) } }
-            ToggleRow("Lit edge", "A soft light round its edge.", settings.glow) { on -> set { it.copy(glow = on) } }
-            ToggleRow("Shadow", "Under the card, and under the writing when there is no background.", settings.shadow) { on -> set { it.copy(shadow = on) } }
-            ToggleRow("Bold title", "The song's name in bold.", settings.boldTitle) { on -> set { it.copy(boldTitle = on) } }
-            LabelledSlider("Motion", if (settings.motion == 0) "None" else "${settings.motion} %", settings.motion, 0..200, step = 25) { v -> set { it.copy(motion = v) } }
+            LabelledSlider(t("Background"), "${settings.opacity} %", settings.opacity, 0..100, step = 5) { v -> set { it.copy(opacity = v) } }
+            LabelledSlider(t("Rounded corners"), t("{0} px", settings.cornerRadius), settings.cornerRadius.coerceAtMost(40), 0..40) { v -> set { it.copy(cornerRadius = v) } }
+            LabelledSlider(t("Border"), t("{0} px", settings.borderWidth), settings.borderWidth, 0..6) { v -> set { it.copy(borderWidth = v) } }
+            LabelledSlider(t("Writing size"), t("{0} px", settings.fontSize), settings.fontSize, 10..28) { v -> set { it.copy(fontSize = v) } }
+            LabelledSlider(t("Cover size"), t("{0} px", settings.coverSize), settings.coverSize, 24..160, step = 4) { v -> set { it.copy(coverSize = v) } }
+            ToggleRow(t("Lit edge"), t("A soft light round its edge."), settings.glow) { on -> set { it.copy(glow = on) } }
+            ToggleRow(t("Shadow"), t("Under the card, and under the writing when there is no background."), settings.shadow) { on -> set { it.copy(shadow = on) } }
+            ToggleRow(t("Bold title"), t("The song's name in bold."), settings.boldTitle) { on -> set { it.copy(boldTitle = on) } }
+            LabelledSlider(t("Motion"), if (settings.motion == 0) t("None") else "${settings.motion} %", settings.motion, 0..200, step = 25) { v -> set { it.copy(motion = v) } }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.MusicNote, "What it shows")
+            CardHeading(Icons.Default.MusicNote, t("What it shows"))
             Spacer(Modifier.height(8.dp))
-            ToggleRow("Cover", "The song's artwork.", settings.showCover) { on -> set { it.copy(showCover = on) } }
-            ToggleRow("Artist", "Under the title.", settings.showArtist) { on -> set { it.copy(showArtist = on) } }
-            ToggleRow("How far in", "How far into the song.", settings.showProgress) { on -> set { it.copy(showProgress = on) } }
-            ToggleRow("Times", "Played and length, beside the bar.", settings.showTimes) { on -> set { it.copy(showTimes = on) } }
-            ToggleRow("Up next", "The next song in the queue.", settings.showUpNext) { on -> set { it.copy(showUpNext = on) } }
-            ToggleRow("Like", "A heart when the song is liked.", settings.showLike) { on -> set { it.copy(showLike = on) } }
-            ToggleRow("Dancing bars", "A little equaliser while music plays.", settings.showBars) { on -> set { it.copy(showBars = on) } }
-            ToggleRow("Notices", "What Noctorium says, such as a song that would not play.", settings.showNotices) { on -> set { it.copy(showNotices = on) } }
-            ToggleRow("Key hint", "The line that says which keys bring up the controls.", settings.showHint) { on -> set { it.copy(showHint = on) } }
+            ToggleRow(t("Cover"), t("The song's artwork."), settings.showCover) { on -> set { it.copy(showCover = on) } }
+            ToggleRow(t("Artist"), t("Under the title."), settings.showArtist) { on -> set { it.copy(showArtist = on) } }
+            ToggleRow(t("How far in"), t("How far into the song."), settings.showProgress) { on -> set { it.copy(showProgress = on) } }
+            ToggleRow(t("Times"), t("Played and length, beside the bar."), settings.showTimes) { on -> set { it.copy(showTimes = on) } }
+            ToggleRow(t("Up next"), t("The next song in the queue."), settings.showUpNext) { on -> set { it.copy(showUpNext = on) } }
+            ToggleRow(t("Like"), t("A heart when the song is liked."), settings.showLike) { on -> set { it.copy(showLike = on) } }
+            ToggleRow(t("Dancing bars"), t("A little equaliser while music plays."), settings.showBars) { on -> set { it.copy(showBars = on) } }
+            ToggleRow(t("Notices"), t("What Noctorium says, such as a song that would not play."), settings.showNotices) { on -> set { it.copy(showNotices = on) } }
+            ToggleRow(t("Key hint"), t("The line that says which keys bring up the controls."), settings.showHint) { on -> set { it.copy(showHint = on) } }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.ViewColumn, "Full-screen overlay")
+            CardHeading(Icons.Default.ViewColumn, t("Full-screen overlay"))
             Spacer(Modifier.height(4.dp))
             Text(
-                "${settings.hotkeyFullScreen.ifBlank { "Its key, below," }} opens panels over a borderless or windowed game, like Discord's; Esc gives the game back. Pin a panel there to keep it over the game. Exclusive full screen is not covered.",
+                t("{0} opens panels over a borderless or windowed game, like Discord's; Esc gives the game back. Pin a panel there to keep it over the game. Exclusive full screen is not covered.", settings.hotkeyFullScreen.ifBlank { t("Its key, below,") }),
                 color = scheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
-            LabelledSlider("Game dimmed behind it", "${settings.fullDim} %", settings.fullDim, 0..90, step = 5) { v -> set { it.copy(fullDim = v) } }
-            Text("Panels", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            LabelledSlider(t("Game dimmed behind it"), "${settings.fullDim} %", settings.fullDim, 0..90, step = 5) { v -> set { it.copy(fullDim = v) } }
+            Text(t("Panels"), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((id, name) in OVERLAY_PANELS) {
                     val on = id in settings.fullPanels
@@ -226,15 +227,15 @@ internal fun OverlayPanel() {
                 }
             }
             if (settings.pinned.isNotEmpty()) {
-                TextButton({ set { it.copy(pinned = emptyList()) } }) { Text("Unpin all (${settings.pinned.size})") }
+                TextButton({ set { it.copy(pinned = emptyList()) } }) { Text(t("Unpin all ({0})", settings.pinned.size)) }
             }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Keyboard, "Keys that work in games")
+            CardHeading(Icons.Default.Keyboard, t("Keys that work in games"))
             Spacer(Modifier.height(4.dp))
             Text(
-                "They work everywhere, games included. Write them as modifiers and a key, such as alt+shift+KeyN, ctrl+alt+Space or alt+ArrowRight. Leave one empty for none.",
+                t("They work everywhere, games included. Write them as modifiers and a key, such as alt+shift+KeyN, ctrl+alt+Space or alt+ArrowRight. Leave one empty for none."),
                 color = scheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -247,7 +248,7 @@ internal fun OverlayPanel() {
                     label = { Text(label, fontSize = 11.sp) },
                     singleLine = true,
                     isError = value.trim().lowercase() in clashes,
-                    supportingText = if (value.trim().lowercase() in clashes) ({ Text("Set for another job too.") }) else null,
+                    supportingText = if (value.trim().lowercase() in clashes) ({ Text(t("Set for another job too.")) }) else null,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
@@ -258,14 +259,14 @@ internal fun OverlayPanel() {
             SettingsPanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("The overlay's program", fontWeight = FontWeight.SemiBold)
+                        Text(t("The overlay's program"), fontWeight = FontWeight.SemiBold)
                         versions[FrontEnd.OVERLAY]?.inWords()?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 11.sp) }
                     }
                     OutlinedButton({
                         scope.launch { turn(false).join(); frontEnds.remove(FrontEnd.OVERLAY); problem = frontEnds.download(FrontEnd.OVERLAY) }
-                    }) { Text("Download again") }
+                    }) { Text(t("Download again")) }
                     Spacer(Modifier.width(8.dp))
-                    TextButton({ scope.launch { turn(false).join(); frontEnds.remove(FrontEnd.OVERLAY) } }) { Text("Remove") }
+                    TextButton({ scope.launch { turn(false).join(); frontEnds.remove(FrontEnd.OVERLAY) } }) { Text(t("Remove")) }
                 }
                 FrontEndUpdates()
             }
@@ -318,7 +319,7 @@ private fun OverlayPreview(s: OverlaySettings) {
             else -> Alignment.TopStart
         },
     ) {
-        Text("Your game", Modifier.align(Alignment.Center), color = Color.White.copy(alpha = .25f), fontSize = 22.sp)
+        Text(t("Your game"), Modifier.align(Alignment.Center), color = Color.White.copy(alpha = .25f), fontSize = 22.sp)
         Surface(
             modifier = Modifier.padding(12.dp)
                 .then(if (s.shadow && s.opacity > 0) Modifier.shadow(8.dp, shape) else Modifier)
@@ -349,8 +350,8 @@ private fun OverlayPreview(s: OverlaySettings) {
                         LinearProgressIndicator(progress = { .4f }, color = accent, trackColor = text.copy(alpha = .2f), modifier = Modifier.fillMaxWidth())
                     }
                     if (s.showTimes) Text("1:41 / 4:03", color = text.copy(alpha = .6f), fontSize = (s.fontSize * scale * .7f).sp)
-                    if (s.showUpNext) Text("Up next: Wait", color = text.copy(alpha = .6f), fontSize = (s.fontSize * scale * .75f).sp, maxLines = 1)
-                    if (s.showHint && s.hotkeyControls.isNotBlank()) Text("${s.hotkeyControls} for controls", color = text.copy(alpha = .4f), fontSize = (s.fontSize * scale * .65f).sp)
+                    if (s.showUpNext) Text(t("Up next: Wait"), color = text.copy(alpha = .6f), fontSize = (s.fontSize * scale * .75f).sp, maxLines = 1)
+                    if (s.showHint && s.hotkeyControls.isNotBlank()) Text(t("{0} for controls", s.hotkeyControls), color = text.copy(alpha = .4f), fontSize = (s.fontSize * scale * .65f).sp)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.User32
@@ -94,8 +95,8 @@ private class WindowsMediaKeys(private val onPress: (Shortcut) -> Unit) : MediaK
         threadId = Kernel32.INSTANCE.GetCurrentThreadId()
         val keys = listOf(
             Triple(ID_PLAY, MediaKeys.VK_MEDIA_PLAY_PAUSE, "Play/Pause"),
-            Triple(ID_NEXT, MediaKeys.VK_MEDIA_NEXT_TRACK, "Next"),
-            Triple(ID_PREVIOUS, MediaKeys.VK_MEDIA_PREV_TRACK, "Previous"),
+            Triple(ID_NEXT, MediaKeys.VK_MEDIA_NEXT_TRACK, t("Next")),
+            Triple(ID_PREVIOUS, MediaKeys.VK_MEDIA_PREV_TRACK, t("Previous")),
         )
         keys.forEach { (id, vk, name) ->
             // False means somebody else has it. Not an error worth surfacing: it is how the operating

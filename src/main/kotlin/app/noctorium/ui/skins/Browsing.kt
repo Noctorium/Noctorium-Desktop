@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -229,7 +230,7 @@ internal fun SkinTrackCard(
             if (hovered || alwaysShowControls) {
                 Box(Modifier.align(Alignment.TopEnd).padding(3.dp)) { CardButtonGround { menu() } }
                 PushButton(play, Modifier.align(Alignment.BottomEnd).padding(6.dp).size(28.dp), minWidth = 0.dp, minHeight = 0.dp, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                    Icon(Icons.Default.PlayArrow, "Play", Modifier.size(16.dp))
+                    Icon(Icons.Default.PlayArrow, t("Play"), Modifier.size(16.dp))
                 }
             }
         }

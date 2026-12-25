@@ -1,5 +1,6 @@
 package app.noctorium.hotkeys
 
+import app.noctorium.language.t
 import app.noctorium.settings.KeyChord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -126,7 +127,7 @@ class GlobalHotKeys(
         }
         val held = backend ?: runCatching { support.create { number -> actions[number]?.let(onPressed) } }
             .onFailure { failure ->
-                mutableState.update { state -> state.copy(results = wanted.mapValues { HotKeyResult.Failed(failure.message ?: "Could not start") }) }
+                mutableState.update { state -> state.copy(results = wanted.mapValues { HotKeyResult.Failed(failure.message ?: t("Could not start")) }) }
             }
             .getOrNull()
             ?.also { backend = it }
@@ -138,7 +139,7 @@ class GlobalHotKeys(
             byNumber.mapValues { HotKeyResult.Failed(failure.message ?: failure.javaClass.simpleName) }
         }
         mutableState.update { state ->
-            state.copy(results = wanted.keys.associateWith { action -> results[numbers.getValue(action)] ?: HotKeyResult.Failed("No answer") })
+            state.copy(results = wanted.keys.associateWith { action -> results[numbers.getValue(action)] ?: HotKeyResult.Failed(t("No answer")) })
         }
     }
 

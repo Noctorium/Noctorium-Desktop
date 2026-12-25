@@ -1,5 +1,6 @@
 package app.noctorium.frontend
 
+import app.noctorium.language.t
 import app.noctorium.settings.AppDirectories
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,7 @@ import java.nio.file.Path
  * back only [x] and [y], after being moved, and [pinned]. The names are the overlay's too (Noctorium-Overlay/src/settings.rs).
  */
 /** The full-screen layer's panels, by the overlay's names (Noctorium-Overlay/src/settings.rs PANELS). */
-val OVERLAY_PANELS = listOf("nowPlaying" to "Now playing", "queue" to "Queue", "search" to "Search", "lyrics" to "Lyrics", "library" to "Library")
+val OVERLAY_PANELS get() = listOf("nowPlaying" to t("Now playing"), "queue" to t("Queue"), "search" to t("Search"), "lyrics" to t("Lyrics"), "library" to t("Library"))
 
 @Serializable
 data class OverlaySettings(
@@ -93,7 +94,7 @@ data class OverlaySettings(
     }.copy(preset = name)
 
     companion object {
-        val PRESETS = listOf("card" to "Card", "pill" to "Pill", "minimal" to "Minimal", "neon" to "Neon", "bigcover" to "Big cover")
+        val PRESETS get() = listOf("card" to t("Card"), "pill" to t("Pill"), "minimal" to t("Minimal"), "neon" to t("Neon"), "bigcover" to t("Big cover"))
     }
 }
 

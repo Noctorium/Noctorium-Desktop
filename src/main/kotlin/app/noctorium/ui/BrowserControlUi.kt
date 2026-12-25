@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,16 +37,16 @@ internal fun BrowserControlPanel() {
     val scheme = MaterialTheme.colorScheme
     SettingsPageColumn {
         SettingsPanelCard {
-            CardHeading(Icons.Default.SettingsRemote, "Control from a browser")
+            CardHeading(Icons.Default.SettingsRemote, t("Control from a browser"))
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth().toggleable(address != null, role = Role.Switch) { problem = browserControl.turn(it) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Control from a browser", fontWeight = FontWeight.SemiBold)
+                    Text(t("Control from a browser"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The whole player in a browser on this computer, such as a game's own browser like Steam's, or Noctorium Tauri as a remote. It answers this computer only, never the network.",
+                        t("The whole player in a browser on this computer, such as a game's own browser like Steam's, or Noctorium Tauri as a remote. It answers this computer only, never the network."),
                         color = scheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -61,11 +62,11 @@ internal fun BrowserControlPanel() {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     QrCode(link, Modifier.size(170.dp))
                     Column {
-                        Text("Scan it, or open this address", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(t("Scan it, or open this address"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         SelectionContainer { Text(link, fontSize = 12.sp, color = scheme.onSurfaceVariant) }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "The key in it is what lets a browser in. It works on this computer only.",
+                            t("The key in it is what lets a browser in. It works on this computer only."),
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
                         )

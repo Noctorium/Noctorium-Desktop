@@ -1,15 +1,22 @@
 package app.noctorium.platform
 
+import app.noctorium.language.t
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg
 import java.nio.file.Files
 import java.nio.file.Path
 
 /** Whether Noctorium starts when the listener signs in to the computer, and how it comes up if it does. */
-enum class StartupMode(val displayName: String, val description: String) {
+enum class StartupMode(displayName: String, description: String) {
     OFF("Off", "Noctorium starts when you open it."),
     WINDOW("Open the window", "Noctorium opens with the computer, as though you had started it yourself."),
     TRAY("In the tray", "Noctorium starts with the computer and waits in the tray, out of the way until you want it."),
+    ;
+
+    private val displayNameInEnglish = displayName
+    val displayName: String get() = t(displayNameInEnglish)
+    private val descriptionInEnglish = description
+    val description: String get() = t(descriptionInEnglish)
 }
 
 /**

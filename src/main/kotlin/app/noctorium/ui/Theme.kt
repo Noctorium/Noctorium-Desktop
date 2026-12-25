@@ -200,15 +200,15 @@ private const val LIT_MARK_RADIUS = 1.75f
 private const val LIT_MARK_INSET = 1.5f
 
 /** The typeface a [FontChoice] means here, or null for the system's own, which is what Material uses unasked. */
-fun FontChoice.fontFamily(): FontFamily? = when (this) {
+fun FontChoice.fontFamily(): FontFamily? = when (val font = drawn) {
     FontChoice.DEFAULT -> null
     FontChoice.SERIF -> FontFamily.Serif
     FontChoice.MONO -> FontFamily.Monospace
-    else -> builtInFamilies.getOrPut(this) {
+    else -> builtInFamilies.getOrPut(font) {
         // The built-in ones come with Noctorium, in core's resources; a face with no bold is drawn bolder by Skia.
         FontFamily(listOfNotNull(
-            regularFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Normal) },
-            boldFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Bold) },
+            font.regularFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Normal) },
+            font.boldFile?.let { androidx.compose.ui.text.platform.Font(it, FontWeight.Bold) },
         ))
     }
 }

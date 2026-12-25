@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -209,17 +210,17 @@ private fun TaskPane(selected: Destination, hidden: Set<Destination>, settings: 
             link(Destination.DOWNLOADS)
         }
         if (PLAYING_DESTINATIONS.any { sidebarShows(it, hidden) }) {
-            TaskPanel("Playing") {
+            TaskPanel(t("Playing")) {
                 link(Destination.NOW_PLAYING)
                 link(Destination.QUEUE)
                 link(Destination.CONNECT)
                 link(Destination.TOGETHER)
             }
         }
-        if (settings) TaskPanel("Other places") { link(Destination.SETTINGS) }
-        TaskPanel("Details") {
+        if (settings) TaskPanel(t("Other places")) { link(Destination.SETTINGS) }
+        TaskPanel(t("Details")) {
             if (playing == null) {
-                Text("Nothing is playing.", fontSize = 11.sp, color = Luna.Text)
+                Text(t("Nothing is playing."), fontSize = 11.sp, color = Luna.Text)
             } else {
                 RemoteArtwork(playing.artworkUrl, playing.provider, Modifier.size(64.dp).background(Luna.Window).padding(1.dp))
                 Spacer(Modifier.height(6.dp))

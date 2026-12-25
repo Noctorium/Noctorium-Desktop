@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -128,16 +129,16 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                     horizontalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     if (!cramped && !more) {
-                        ToolbarButton(Icons.Default.Add, "Add to playlist", button, glyph, enabled = current != null) { adding = true }
+                        ToolbarButton(Icons.Default.Add, t("Add to playlist"), button, glyph, enabled = current != null) { adding = true }
                         ToolbarSeparator()
                     }
-                    ToolbarButton(Icons.Default.SkipPrevious, "Previous track", button, glyph, onClick = state::previous)
+                    ToolbarButton(Icons.Default.SkipPrevious, t("Previous track"), button, glyph, onClick = state::previous)
                     if (more && playback.status != PlaybackStatus.RESOLVING) {
                         // One button that says what it will do, as the other bars' play button does.
                         val playing = playback.status == PlaybackStatus.PLAYING
                         ToolbarButton(
                             if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            if (playing) "Pause" else "Play",
+                            if (playing) t("Pause") else t("Play"),
                             button,
                             glyph,
                             enabled = current != null,
@@ -147,7 +148,7 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                         // Pressing it gives up on a song that is taking too long, as every bar's play button does.
                         ToolbarButton(
                             Icons.Default.PlayArrow,
-                            "Stop looking for this song",
+                            t("Stop looking for this song"),
                             button,
                             glyph,
                             picture = { CircularProgressIndicator(Modifier.size(glyph * .8f), strokeWidth = 2.dp, color = LocalContentColor.current) },
@@ -156,7 +157,7 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                     } else {
                         ToolbarButton(
                             Icons.Default.PlayArrow,
-                            "Play",
+                            t("Play"),
                             button,
                             glyph,
                             enabled = current != null,
@@ -167,7 +168,7 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                     if (!more) {
                         ToolbarButton(
                             Icons.Default.Pause,
-                            "Pause",
+                            t("Pause"),
                             button,
                             glyph,
                             enabled = loaded,
@@ -176,10 +177,10 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                         )
                     }
                     if (PlayerButton.STOP in shown) {
-                        ToolbarButton(Icons.Default.Stop, "Stop", button, glyph, enabled = current != null, onClick = state::stop)
+                        ToolbarButton(Icons.Default.Stop, t("Stop"), button, glyph, enabled = current != null, onClick = state::stop)
                     }
                     // Lit while next leads somewhere, autoplay's lined-up songs included: see QueueState.hasNext.
-                    ToolbarButton(Icons.Default.SkipNext, "Next track", button, glyph, enabled = queue.hasNext, onClick = state::next)
+                    ToolbarButton(Icons.Default.SkipNext, t("Next track"), button, glyph, enabled = queue.hasNext, onClick = state::next)
                     ToolbarSeparator()
                     if (!cramped) {
                         ToolbarSong(current, playback, state, words = !tight, Modifier.width(if (tight) 34.dp else if (narrow) 170.dp else 230.dp))
@@ -198,10 +199,10 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                     if (more && (PlayerButton.LIKE in shown || PlayerButton.LYRICS in shown || PlayerButton.QUEUE in shown)) {
                         if (PlayerButton.LIKE in shown) ToolbarLike(current, state, button, glyph)
                         if (PlayerButton.LYRICS in shown) {
-                            ToolbarButton(Icons.Default.Lyrics, "Lyrics", button, glyph, lit = SidePanelState.shows(SidePanel.LYRICS)) { SidePanelState.toggle(SidePanel.LYRICS) }
+                            ToolbarButton(Icons.Default.Lyrics, t("Lyrics"), button, glyph, lit = SidePanelState.shows(SidePanel.LYRICS)) { SidePanelState.toggle(SidePanel.LYRICS) }
                         }
                         if (PlayerButton.QUEUE in shown) {
-                            ToolbarButton(Icons.AutoMirrored.Filled.QueueMusic, "Queue", button, glyph, lit = SidePanelState.shows(SidePanel.QUEUE)) { SidePanelState.toggle(SidePanel.QUEUE) }
+                            ToolbarButton(Icons.AutoMirrored.Filled.QueueMusic, t("Queue"), button, glyph, lit = SidePanelState.shows(SidePanel.QUEUE)) { SidePanelState.toggle(SidePanel.QUEUE) }
                         }
                         ToolbarSeparator()
                     }
@@ -209,9 +210,9 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                         ToolbarButton(
                             if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                             when (queue.repeatMode) {
-                                RepeatMode.OFF -> "Repeat off"
-                                RepeatMode.ALL -> "Repeat all"
-                                RepeatMode.ONE -> "Repeat one"
+                                RepeatMode.OFF -> t("Repeat off")
+                                RepeatMode.ALL -> t("Repeat all")
+                                RepeatMode.ONE -> t("Repeat one")
                             },
                             button,
                             glyph,
@@ -220,7 +221,7 @@ internal fun ToolbarPlayerBar(queue: QueueState, playback: PlaybackState, state:
                         )
                     }
                     if (PlayerButton.SHUFFLE in shown) {
-                        ToolbarButton(Icons.Default.Shuffle, "Shuffle", button, glyph, lit = queue.shuffleEnabled, onClick = state::toggleShuffle)
+                        ToolbarButton(Icons.Default.Shuffle, t("Shuffle"), button, glyph, lit = queue.shuffleEnabled, onClick = state::toggleShuffle)
                     }
                     // What is under way stays on any bar: a sleep timer counting down, the music playing elsewhere, a speed.
                     if (PlayerButton.SLEEP_TIMER in shown) SleepTimerButton(state, size = button)
@@ -274,7 +275,7 @@ private fun ToolbarLike(track: Track?, state: AppState, size: Dp, glyph: Dp) {
     ToolbarButton(
         if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
         when {
-            track == null -> "Like"
+            track == null -> t("Like")
             supported -> likeLabel(track.provider, liked)
             else -> likeUnavailable(track.provider)
         },
@@ -330,7 +331,7 @@ private fun ToolbarSong(current: Track?, playback: PlaybackState, state: AppStat
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        current?.title ?: "Nothing playing",
+                        current?.title ?: t("Nothing playing"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.SemiBold,
@@ -339,7 +340,7 @@ private fun ToolbarSong(current: Track?, playback: PlaybackState, state: AppStat
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            playback.errorMessage ?: current?.artistLine ?: "Choose a track to start",
+                            playback.errorMessage ?: current?.artistLine ?: t("Choose a track to start"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = if (playback.errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

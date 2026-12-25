@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
@@ -73,8 +74,8 @@ import app.noctorium.ui.skins.skinned
 /** What the Shortcuts tile says. */
 internal fun shortcutsSubtitle(shortcuts: ShortcutPreferences): String {
     val search = InAppShortcuts.from(shortcuts, isMacPlatform).chordsOf(ShortcutAction.QUICK_SEARCH).firstOrNull { it != null }
-    val quick = search?.let { "${chordLabel(it)} for quick search" } ?: "Every key can be changed"
-    return if (shortcuts.globalEnabled) "$quick · global shortcuts on" else quick
+    val quick = search?.let { t("{0} for quick search", chordLabel(it)) } ?: t("Every key can be changed")
+    return if (shortcuts.globalEnabled) t("{0} · global shortcuts on", quick) else quick
 }
 
 /** A chord being recorded: which place it goes in, in Noctorium or [global]ly. */
@@ -143,12 +144,11 @@ internal fun ShortcutsSettingsPanel(preferences: NoctoriumPreferences, state: Ap
 
     SettingsPageColumn {
         SettingsPanelCard {
-            CardHeading(Icons.Default.Keyboard, "In Noctorium")
+            CardHeading(Icons.Default.Keyboard, t("In Noctorium"))
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "While Noctorium is the window in front. Click a shortcut's keys and press the new ones: Escape leaves it as it " +
-                        "was, Backspace takes it away. While you type in a box, only the ones with ${if (isMacPlatform) "⌘, ⌃ or ⌥" else "Ctrl or Alt"} still work.",
+                    t("While Noctorium is the window in front. Click a shortcut's keys and press the new ones: Escape leaves it as it was, Backspace takes it away. While you type in a box, only the ones with {0} still work.", if (isMacPlatform) t("⌘, ⌃ or ⌥") else t("Ctrl or Alt")),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f),
@@ -158,7 +158,7 @@ internal fun ShortcutsSettingsPanel(preferences: NoctoriumPreferences, state: Ap
                     TextButton({ state.updateDesktop { copy(shortcuts = shortcuts.copy(inApp = emptyMap())) } }) {
                         Icon(Icons.Default.RestartAlt, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Reset all", fontSize = 12.sp)
+                        Text(t("Reset all"), fontSize = 12.sp)
                     }
                 }
             }
@@ -195,11 +195,11 @@ internal fun ShortcutsSettingsPanel(preferences: NoctoriumPreferences, state: Ap
                 }
             }
             Spacer(Modifier.height(14.dp))
-            GroupLabel("Always")
-            ShortcutRow("Close what is open, or leave the box you are typing in", changed = false, reset = {}) {
+            GroupLabel(t("Always"))
+            ShortcutRow(t("Close what is open, or leave the box you are typing in"), changed = false, reset = {}) {
                 KeyCaps(KeyChord("Escape"), dim = true)
             }
-            ShortcutRow("The keyboard's own media keys", changed = false, reset = {}) {
+            ShortcutRow(t("The keyboard's own media keys"), changed = false, reset = {}) {
                 Text("▶❚❚  ⏭  ⏮  ⏹", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -207,16 +207,16 @@ internal fun ShortcutsSettingsPanel(preferences: NoctoriumPreferences, state: Ap
         GlobalShortcutsCard(shortcuts, state, listening, { listening = it; clash = null; refusal = null }, ::record, { listening = null }, clash, { settle(it); clash = null }, { clash = null }, refusal)
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Search, "Quick search")
+            CardHeading(Icons.Default.Search, t("Quick search"))
             Spacer(Modifier.height(6.dp))
             val quick = inApp.chordsOf(ShortcutAction.QUICK_SEARCH).firstOrNull { it != null }
             Text(
-                (quick?.let { "${chordLabel(it)} brings a search bar up over everything in Noctorium. " } ?: "A search bar over everything in Noctorium. ") +
-                    "Start or end what you type with a bang to search one service: !ytm YouTube Music, !sc SoundCloud, !sp Spotify, " +
-                    "!bc Bandcamp, !am Apple Music, !dz Deezer, !td Tidal, !all every one. The arrows choose, Enter " +
-                    "plays, Shift+Enter adds to the queue, " +
-                    "${if (isMacPlatform) "⌘" else "Ctrl"}+Enter opens the Search page and Escape closes it. As a global shortcut it opens " +
-                    "in a small window of its own, even with Noctorium in the tray, and gives you back to where you were when it closes.",
+                (quick?.let { t("{0} brings a search bar up over everything in Noctorium. ", chordLabel(it)) } ?: t("A search bar over everything in Noctorium. ")) +
+                    t("Start or end what you type with a bang to search one service: !ytm YouTube Music, !sc SoundCloud, !sp Spotify, ") +
+                    t("!bc Bandcamp, !am Apple Music, !dz Deezer, !td Tidal, !all every one. The arrows choose, Enter ") +
+                    t("plays, Shift+Enter adds to the queue, ") +
+                    t("{0}+Enter opens the Search page and Escape closes it. As a global shortcut it opens ", if (isMacPlatform) "⌘" else "Ctrl") +
+                    t("in a small window of its own, even with Noctorium in the tray, and gives you back to where you were when it closes."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -245,22 +245,20 @@ private fun GlobalShortcutsCard(
     val supported = live?.supported ?: true
     val bound = shortcuts.global.mapNotNull { (id, chord) -> ShortcutAction.byId(id)?.let { action -> KeyChord.parse(chord)?.let { action to it } } }.toMap()
     SettingsPanelCard {
-        CardHeading(Icons.Default.Language, "Global shortcuts")
+        CardHeading(Icons.Default.Language, t("Global shortcuts"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Keys that work from any program, even with Noctorium in the tray. Each is asked of the system by name and " +
-                "nothing else is seen: no other key you type ever reaches Noctorium. A chord another program already has " +
-                "is left to it.",
+            t("Keys that work from any program, even with Noctorium in the tray. Each is asked of the system by name and nothing else is seen: no other key you type ever reaches Noctorium. A chord another program already has is left to it."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Use global shortcuts",
+            t("Use global shortcuts"),
             when {
-                !supported -> live?.unavailable ?: "Not supported on this desktop."
-                shortcuts.globalEnabled -> "On" + (live?.how?.let { ", through $it." } ?: ".")
-                else -> "Off: Noctorium takes no keys from other programs."
+                !supported -> live?.unavailable ?: t("Not supported on this desktop.")
+                shortcuts.globalEnabled -> t("On{0}", (live?.how?.let { t(", through {0}.", it) } ?: "."))
+                else -> t("Off: Noctorium takes no keys from other programs.")
             },
             shortcuts.globalEnabled && supported,
             enabled = supported,
@@ -272,13 +270,13 @@ private fun GlobalShortcutsCard(
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Suggested: " + suggestions.joinToString(", ") { (action, chord) -> "${chordLabel(chord)} for ${action.title.lowercase()}" } + ".",
+                    t("Suggested: {0}.", suggestions.joinToString(", ") { (action, chord) -> t("{0} for {1}", chordLabel(chord), action.title.lowercase()) }),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton({ suggestions.forEach { (action, chord) -> state.setShortcut(action.id, chord.toString(), global = true) } }) {
-                    Text("Use these", fontSize = 12.sp)
+                    Text(t("Use these"), fontSize = 12.sp)
                 }
             }
         }
@@ -287,12 +285,12 @@ private fun GlobalShortcutsCard(
             ShortcutAction.entries.filter { it.global }.forEach { action ->
                 val here = Recording(action, 0, global = true)
                 Column {
-                    ShortcutRow(action.title, changed = action in bound, reset = { state.resetShortcut(action.id, global = true) }, resetLabel = "Remove") {
+                    ShortcutRow(action.title, changed = action in bound, reset = { state.resetShortcut(action.id, global = true) }, resetLabel = t("Remove")) {
                         if (shortcuts.globalEnabled && bound[action] != null) {
                             GlobalStatus(live?.results?.get(action.id))
                             Spacer(Modifier.width(10.dp))
                         }
-                        ChordButton(bound[action], listening == here, { listen(here) }, { record(here, it) }, cancel, emptyLabel = "Not set")
+                        ChordButton(bound[action], listening == here, { listen(here) }, { record(here, it) }, cancel, emptyLabel = t("Not set"))
                     }
                     if (refusal?.first == action) Note(refusal.second, error = true)
                     clash?.takeIf { it.recording.action == action && it.recording.global }?.let { found -> ClashNote(found, { settle(found) }, dismiss) }
@@ -301,9 +299,7 @@ private fun GlobalShortcutsCard(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "They must hold two of ${if (isMacPlatform) "⌃, ⌥ and ⌘" else if (isLinuxPlatform) "Ctrl, Alt and Super" else "Ctrl, Alt and Win"}, " +
-                "so they cannot take a key other programs use. ${if (isMacPlatform) "⌘F" else "Ctrl+F"} is Find everywhere and stays in Noctorium. " +
-                "The media keys already work from anywhere.",
+            t("They must hold two of {0}, so they cannot take a key other programs use. {1} is Find everywhere and stays in Noctorium. The media keys already work from anywhere.", if (isMacPlatform) t("⌃, ⌥ and ⌘") else if (isLinuxPlatform) t("Ctrl, Alt and Super") else t("Ctrl, Alt and Win"), if (isMacPlatform) "⌘F" else "Ctrl+F"),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -314,9 +310,9 @@ private fun GlobalShortcutsCard(
 @Composable
 private fun GlobalStatus(result: HotKeyResult?) {
     val (text, colour, icon) = when (result) {
-        HotKeyResult.Registered -> Triple("Active", MaterialTheme.colorScheme.primary, Icons.Default.CheckCircle)
-        HotKeyResult.Pending, null -> Triple("Asking…", MaterialTheme.colorScheme.onSurfaceVariant, Icons.Default.Schedule)
-        HotKeyResult.Taken -> Triple("Taken by another program", MaterialTheme.colorScheme.error, Icons.Default.ErrorOutline)
+        HotKeyResult.Registered -> Triple(t("Active"), MaterialTheme.colorScheme.primary, Icons.Default.CheckCircle)
+        HotKeyResult.Pending, null -> Triple(t("Asking…"), MaterialTheme.colorScheme.onSurfaceVariant, Icons.Default.Schedule)
+        HotKeyResult.Taken -> Triple(t("Taken by another program"), MaterialTheme.colorScheme.error, Icons.Default.ErrorOutline)
         is HotKeyResult.Unsupported -> Triple(result.reason, MaterialTheme.colorScheme.error, Icons.Default.ErrorOutline)
         is HotKeyResult.Failed -> Triple(result.reason, MaterialTheme.colorScheme.error, Icons.Default.ErrorOutline)
     }
@@ -342,7 +338,7 @@ private fun GroupLabel(text: String) {
 /** One shortcut: what it does, its keys, and a way back to how it came where it has been changed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShortcutRow(title: String, changed: Boolean, reset: () -> Unit, resetLabel: String = "Reset", keys: @Composable () -> Unit) {
+private fun ShortcutRow(title: String, changed: Boolean, reset: () -> Unit, resetLabel: String = t("Reset"), keys: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontSize = 13.sp, modifier = Modifier.weight(1f))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
@@ -368,7 +364,7 @@ private fun ChordButton(
     listen: () -> Unit,
     record: (KeyChord?) -> Unit,
     cancel: () -> Unit,
-    emptyLabel: String = "Add",
+    emptyLabel: String = t("Add"),
 ) {
     val focus = remember { FocusRequester() }
     var held by remember { mutableStateOf("") }
@@ -398,7 +394,7 @@ private fun ChordButton(
         }
         .focusable()
     if (listening) {
-        val text = if (held.isEmpty()) "Press the keys…" else "$held+…"
+        val text = if (held.isEmpty()) t("Press the keys…") else "$held+…"
         if (classic) {
             PushButton(cancel, recorder, latched = true, minWidth = 0.dp, minHeight = 0.dp, padding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
                 Text(text, fontSize = 12.sp)
@@ -469,7 +465,7 @@ internal fun KeyCaps(chord: KeyChord, modifier: Modifier = Modifier, dim: Boolea
 /** The chord pressed is somebody else's: says whose, and lets the listener move it here or leave it. */
 @Composable
 private fun ClashNote(clash: Clash, move: () -> Unit, leave: () -> Unit) {
-    val names = clash.others.joinToString(" and ") { "“${it.action.title}”" }
+    val names = clash.others.joinToString(t(" and ")) { "“${it.action.title}”" }
     Surface(
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (skinned()) 1f else .5f),
         shape = RoundedCornerShape(10.dp),
@@ -478,9 +474,9 @@ private fun ClashNote(clash: Clash, move: () -> Unit, leave: () -> Unit) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ErrorOutline, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
             Spacer(Modifier.width(8.dp))
-            Text("${chordLabel(clash.chord)} is already $names.", fontSize = 12.sp, modifier = Modifier.weight(1f))
-            TextButton(move) { Text("Use it here instead", fontSize = 12.sp) }
-            IconButton(leave, Modifier.size(28.dp)) { Icon(Icons.Default.Close, "Keep it there", Modifier.size(15.dp)) }
+            Text(t("{0} is already {1}.", chordLabel(clash.chord), names), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            TextButton(move) { Text(t("Use it here instead"), fontSize = 12.sp) }
+            IconButton(leave, Modifier.size(28.dp)) { Icon(Icons.Default.Close, t("Keep it there"), Modifier.size(15.dp)) }
         }
     }
 }

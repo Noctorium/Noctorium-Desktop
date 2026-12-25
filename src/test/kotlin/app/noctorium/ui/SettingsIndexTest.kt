@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.Density
 import app.noctorium.core.AppState
 import app.noctorium.desktopAppState
 import app.noctorium.domain.inBeta
+import app.noctorium.language.Language
+import app.noctorium.language.Languages
 import app.noctorium.settings.AccentPreset
 import app.noctorium.settings.PlayerBarStyle
 import app.noctorium.settings.SettingMatchKind
@@ -70,7 +72,22 @@ class SettingsIndexTest {
     }
 
     @Test
-    fun `every setting on every page has an entry in the index, and every entry a setting`() {
+    fun `every setting on every page has an entry in the index, and every entry a setting`() = everySettingIsFound()
+
+    /** The search goes by the names on the pages, so the two have to be the same words in Russian too. */
+    @Test
+    fun `and in Russian`() {
+        Languages.use(Language.RUSSIAN)
+        try {
+            assertEquals("Язык", first("язык").entry.title)
+            assertEquals("Язык", first("language").entry.title)
+            everySettingIsFound()
+        } finally {
+            Languages.use(Language.ENGLISH)
+        }
+    }
+
+    private fun everySettingIsFound() {
         val seen = SettingsPage.entries.associateWith { mutableSetOf<String>() }
         fun look() = drawn().forEach { (page, names) -> seen.getValue(page) += names }
         look()

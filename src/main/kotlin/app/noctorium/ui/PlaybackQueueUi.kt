@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,30 +102,30 @@ internal val SLEEP_FADES = listOf(0, 15, 30, 60)
 
 /** A radio's share of the listener's own songs, in words. Kept here for the phone, which says it the same way. */
 internal fun radioMixLabel(percent: Int): String = when (percent) {
-    0 -> "All new"
-    100 -> "All yours"
-    else -> "$percent% yours"
+    0 -> t("All new")
+    100 -> t("All yours")
+    else -> t("{0}% yours", percent)
 }
 
 internal fun sleepFadeLabel(seconds: Int): String = when {
-    seconds <= 0 -> "Off"
-    seconds % 60 == 0 -> "${seconds / 60} min"
-    else -> "$seconds s"
+    seconds <= 0 -> t("Off")
+    seconds % 60 == 0 -> t("{0} min", seconds / 60)
+    else -> t("{0} s", seconds)
 }
 
 /** The line under Playback and queue on the Settings list. */
 internal fun playbackSummary(preferences: NoctoriumPreferences): String = listOfNotNull(
-    if (preferences.autoplay) "Autoplay on" else "Autoplay off",
-    if (preferences.playbackSpeed == 1f) "normal speed" else "${speedLabel(preferences.playbackSpeed)} speed",
-    "the queue kept".takeIf { preferences.keepQueue },
+    if (preferences.autoplay) t("Autoplay on") else t("Autoplay off"),
+    if (preferences.playbackSpeed == 1f) t("normal speed") else t("{0} speed", speedLabel(preferences.playbackSpeed)),
+    t("the queue kept").takeIf { preferences.keepQueue },
 ).joinToString(" · ")
 
 /** What a queue saved as a playlist is called unless it is named otherwise: the day it was saved. */
 internal fun queuePlaylistName(day: LocalDate): String =
-    "Queue, ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}"
+    t("Queue, {0} {1}", day.dayOfMonth, day.month.getDisplayName(TextStyle.FULL, app.noctorium.language.Languages.locale))
 
 /** How the core says it when Spotify's own autoplay carries on, and Noctorium follows it. */
-private const val SPOTIFY_CHOOSES = "Spotify chooses what comes next"
+private val SPOTIFY_CHOOSES: String get() = t("Spotify chooses what comes next")
 
 /** What Up next says about autoplay, under the songs that were chosen. */
 internal sealed interface AutoplayShown {
@@ -159,7 +160,7 @@ internal fun autoplayShown(
 ): AutoplayShown = when {
     queue.tracks.isEmpty() || queue.repeatMode != RepeatMode.OFF -> AutoplayShown.Hidden
     !autoplay -> AutoplayShown.Off
-    queue.suggestions.isNotEmpty() -> AutoplayShown.Lined(queue.suggestionsFrom ?: "Songs like the last one", queue.suggestions)
+    queue.suggestions.isNotEmpty() -> AutoplayShown.Lined(queue.suggestionsFrom ?: t("Songs like the last one"), queue.suggestions)
     from == AutoplaySource.SAME_SERVICE && playsOnSpotify(queue.tracks.last(), spotify) ->
         AutoplayShown.SpotifyChooses(queue.suggestionsFrom ?: SPOTIFY_CHOOSES)
     else -> AutoplayShown.Waiting
@@ -180,7 +181,7 @@ internal fun SpeedControl(speed: Float, onSpotify: Boolean, compact: Boolean, se
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Speed",
+                t("Speed"),
                 fontSize = if (compact) 12.sp else 13.sp,
                 fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Medium,
                 modifier = Modifier.weight(1f),
@@ -193,7 +194,7 @@ internal fun SpeedControl(speed: Float, onSpotify: Boolean, compact: Boolean, se
             )
             if (speed != 1f) {
                 Spacer(Modifier.width(4.dp))
-                TextButton({ dragging = 1f; set(1f) }, enabled = !onSpotify) { Text("Normal", fontSize = 11.sp) }
+                TextButton({ dragging = 1f; set(1f) }, enabled = !onSpotify) { Text(t("Normal"), fontSize = 11.sp) }
             }
         }
         // No marks along it: thirty of them read as a dotted line. The value still moves in twentieths.
@@ -247,11 +248,10 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsPanelCard {
-            CardHeading(Icons.Default.Speed, "Speed")
+            CardHeading(Icons.Default.Speed, t("Speed"))
             Spacer(Modifier.height(6.dp))
             Text(
-                "Faster or slower without changing the pitch, from half to double. For a talk or a podcast as much as " +
-                    "for music.",
+                t("Faster or slower without changing the pitch, from half to double. For a talk or a podcast as much as for music."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -259,7 +259,7 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
             SpeedControl(preferences.playbackSpeed, onSpotify, compact = false, set = state::setPlaybackSpeed)
             if (onSpotify) {
                 Text(
-                    "Spotify plays the song now playing in its own app, at its own speed.",
+                    t("Spotify plays the song now playing in its own app, at its own speed."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -267,21 +267,21 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.AllInclusive, "Autoplay")
+            CardHeading(Icons.Default.AllInclusive, t("Autoplay"))
             Spacer(Modifier.height(6.dp))
             Text(
-                "When the queue runs out, songs like the last one carry on, shown under the queue before they play.",
+                t("When the queue runs out, songs like the last one carry on, shown under the queue before they play."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(12.dp))
             ToggleRow(
-                "Autoplay",
-                if (preferences.autoplay) "On: the music carries on when the queue ends." else "Off: the music stops when the queue ends.",
+                t("Autoplay"),
+                if (preferences.autoplay) t("On: the music carries on when the queue ends.") else t("Off: the music stops when the queue ends."),
                 preferences.autoplay,
             ) { on -> state.setAutoplay(on) }
             Spacer(Modifier.height(14.dp))
-            SettingAnchor("Where its songs come from") { Text("Where its songs come from", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+            SettingAnchor(t("Where its songs come from")) { Text(t("Where its songs come from"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.height(4.dp))
             AutoplaySource.entries.forEach { source ->
                 val selected = preferences.autoplayFrom == source
@@ -305,18 +305,18 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow(
-                "Skip songs played lately",
-                "Leaves out what you played recently, so the same few do not keep coming round.",
+                t("Skip songs played lately"),
+                t("Leaves out what you played recently, so the same few do not keep coming round."),
                 preferences.autoplayAvoidRecent,
                 enabled = preferences.autoplay,
             ) { on -> state.setAutoplayAvoidRecent(on) }
             Spacer(Modifier.height(14.dp))
-            SettingAnchor("Radio mix") {
-                ChoiceRow("Radio: your songs or new ones", listOf(0, 25, 50, 75, 100), preferences.radioFamiliarPercent, ::radioMixLabel, state::setRadioFamiliar)
+            SettingAnchor(t("Radio mix")) {
+                ChoiceRow(t("Radio: your songs or new ones"), listOf(0, 25, 50, 75, 100), preferences.radioFamiliarPercent, ::radioMixLabel, state::setRadioFamiliar)
             }
             Spacer(Modifier.height(7.dp))
             Text(
-                "How much of a radio started from a song, an artist or a mood is songs you already play and like.",
+                t("How much of a radio started from a song, an artist or a mood is songs you already play and like."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -324,63 +324,61 @@ internal fun PlaybackQueueSettingsPanel(preferences: NoctoriumPreferences, state
             HomePlaySetting(preferences, state)
             Spacer(Modifier.height(14.dp))
             // What the setup asked: the taste Home and the mixes are made from, weekly discovery, and the setup again.
-            SettingAnchor("Your taste") {
+            SettingAnchor(t("Your taste")) {
                 val taste = preferences.taste
-                Text("Your taste", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(t("Your taste"), fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 Text(
-                    if (taste.isEmpty) "Nothing chosen yet." else (taste.artists + taste.moods.map { it.label }).joinToString(", "),
+                    if (taste.isEmpty) t("Nothing chosen yet.") else (taste.artists + taste.moods.map { it.label }).joinToString(", "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow(
-                "Discover weekly",
-                "A playlist of songs you haven't heard, from radios of the artists you play most, made again every Monday.",
+                t("Discover weekly"),
+                t("A playlist of songs you haven't heard, from radios of the artists you play most, made again every Monday."),
                 preferences.discoverWeekly,
             ) { on -> state.setDiscoverWeekly(on) }
-            androidx.compose.material3.TextButton(state::redoSetup) { Text("Redo first-time setup") }
+            androidx.compose.material3.TextButton(state::redoSetup) { Text(t("Redo first-time setup")) }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.AutoMirrored.Filled.QueueMusic, "The queue")
+            CardHeading(Icons.AutoMirrored.Filled.QueueMusic, t("The queue"))
             Spacer(Modifier.height(12.dp))
             ToggleRow(
-                "Same loudness for every song",
-                "Each song is measured once, then played at the same loudness as the rest: no reaching for the volume between an old record and a new one. From a song's second play, or once it has loaded whole.",
+                t("Same loudness for every song"),
+                t("Each song is measured once, then played at the same loudness as the rest: no reaching for the volume between an old record and a new one. From a song's second play, or once it has loaded whole."),
                 preferences.sameLoudness,
                 change = state::setSameLoudness,
             )
-            SettingAnchor("Crossfade") {
-                ChoiceRow("Crossfade", Crossfade.CHOICES, preferences.crossfadeSeconds, ::sleepFadeLabel, state::setCrossfade)
+            SettingAnchor(t("Crossfade")) {
+                ChoiceRow(t("Crossfade"), Crossfade.CHOICES, preferences.crossfadeSeconds, ::sleepFadeLabel, state::setCrossfade)
             }
             Spacer(Modifier.height(7.dp))
             Text(
-                "Each song fades into the next instead of stopping first. Never inside an album, whose gaps are the " +
-                    "record's, and not for songs Spotify plays in its own app.",
+                t("Each song fades into the next instead of stopping first. Never inside an album, whose gaps are the record's, and not for songs Spotify plays in its own app."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
             Spacer(Modifier.height(14.dp))
             ToggleRow(
-                "Keep the queue between launches",
+                t("Keep the queue between launches"),
                 if (preferences.keepQueue) {
-                    "Noctorium opens with the queue as you left it, and picks the song up where it was."
+                    t("Noctorium opens with the queue as you left it, and picks the song up where it was.")
                 } else {
-                    "Off: each launch starts with an empty queue."
+                    t("Off: each launch starts with an empty queue.")
                 },
                 preferences.keepQueue,
             ) { on -> state.setKeepQueue(on) }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Bedtime, "Sleep timer")
+            CardHeading(Icons.Default.Bedtime, t("Sleep timer"))
             Spacer(Modifier.height(12.dp))
-            ChoiceRow("Fade out", SLEEP_FADES, preferences.sleepFadeSeconds, ::sleepFadeLabel, state::setSleepFade)
+            ChoiceRow(t("Fade out"), SLEEP_FADES, preferences.sleepFadeSeconds, ::sleepFadeLabel, state::setSleepFade)
             Spacer(Modifier.height(7.dp))
             Text(
-                "The music grows quieter over the timer's last moments instead of stopping dead, and the volume is " +
-                    "back where it was for the next song. Also in the sleep timer's own menu.",
+                t("The music grows quieter over the timer's last moments instead of stopping dead, and the volume is back where it was for the next song. Also in the sleep timer's own menu."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -408,21 +406,21 @@ internal fun LazyListScope.autoplaySection(shown: AutoplayShown, state: AppState
                 Icon(Icons.Default.AllInclusive, null, Modifier.size(16.dp), tint = ink(.35f))
                 Spacer(Modifier.width(9.dp))
                 Text(
-                    "Autoplay is off, so the music stops when the queue ends.",
+                    t("Autoplay is off, so the music stops when the queue ends."),
                     color = ink(.5f),
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton({ state.setAutoplay(true) }) { Text("Turn on", fontSize = 12.sp) }
+                TextButton({ state.setAutoplay(true) }) { Text(t("Turn on"), fontSize = 12.sp) }
             }
         }
         AutoplayShown.Waiting -> item(key = "autoplay:waiting") {
-            AutoplayNote("Autoplay lines up more songs when the queue is about to end.")
+            AutoplayNote(t("Autoplay lines up more songs when the queue is about to end."))
         }
         is AutoplayShown.SpotifyChooses -> item(key = "autoplay:spotify") {
             Column {
                 AutoplayHeading(shown.line, refresh = null)
-                AutoplayNote("Spotify's own autoplay carries on after the queue, and each song it plays joins the queue as it starts.")
+                AutoplayNote(t("Spotify's own autoplay carries on after the queue, and each song it plays joins the queue as it starts."))
             }
         }
         is AutoplayShown.Lined -> {
@@ -440,7 +438,7 @@ private fun AutoplayHeading(from: String, refresh: (() -> Unit)?) {
         Icon(Icons.Default.AllInclusive, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = .75f))
         Spacer(Modifier.width(9.dp))
         Text(
-            "Autoplay · $from",
+            t("Autoplay · {0}", from),
             color = ink(.72f),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -450,7 +448,7 @@ private fun AutoplayHeading(from: String, refresh: (() -> Unit)?) {
         )
         refresh?.let {
             IconButton(it, Modifier.size(30.dp)) {
-                Icon(Icons.Default.Refresh, "Look for other songs", Modifier.size(16.dp), tint = ink(.55f))
+                Icon(Icons.Default.Refresh, t("Look for other songs"), Modifier.size(16.dp), tint = ink(.55f))
             }
         }
     }
@@ -517,13 +515,13 @@ private fun CompactSuggestionRow(track: Track, index: Int, state: AppState) {
 @Composable
 private fun SuggestionActions(index: Int, state: AppState, size: androidx.compose.ui.unit.Dp) {
     IconButton({ state.playSuggestion(index) }, Modifier.size(size)) {
-        Icon(Icons.Default.PlayArrow, "Play now", Modifier.size(18.dp), tint = ink(.8f))
+        Icon(Icons.Default.PlayArrow, t("Play now"), Modifier.size(18.dp), tint = ink(.8f))
     }
     IconButton({ state.keepSuggestion(index) }, Modifier.size(size)) {
-        Icon(Icons.Default.Add, "Add to the queue", Modifier.size(18.dp), tint = ink(.7f))
+        Icon(Icons.Default.Add, t("Add to the queue"), Modifier.size(18.dp), tint = ink(.7f))
     }
     IconButton({ state.removeSuggestion(index) }, Modifier.size(size)) {
-        Icon(Icons.Default.Close, "Leave this one out", Modifier.size(16.dp), tint = ink(.55f))
+        Icon(Icons.Default.Close, t("Leave this one out"), Modifier.size(16.dp), tint = ink(.55f))
     }
 }
 
@@ -538,24 +536,24 @@ internal fun QueueActionsMenu(queue: QueueState, state: AppState, saved: (String
     var open by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     if (naming) {
-        PlaylistNameDialog("Save the queue as a playlist", queuePlaylistName(LocalDate.now()), "Save") { title ->
+        PlaylistNameDialog(t("Save the queue as a playlist"), queuePlaylistName(LocalDate.now()), t("Save")) { title ->
             naming = false
             title?.let { state.saveQueueAsPlaylist(it)?.let { playlist -> saved(playlist.title) } }
         }
     }
     Box {
         IconButton({ open = true }, Modifier.size(36.dp)) {
-            Icon(Icons.Default.MoreVert, "Queue actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.MoreVert, t("Queue actions"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(
-                text = { Text("Shuffle what's next") },
+                text = { Text(t("Shuffle what's next")) },
                 leadingIcon = { Icon(Icons.Default.Shuffle, null) },
                 enabled = queue.upNext.size >= 2,
                 onClick = { state.shuffleUpcoming(); open = false },
             )
             DropdownMenuItem(
-                text = { Text("Clear what's next") },
+                text = { Text(t("Clear what's next")) },
                 leadingIcon = { Icon(Icons.Default.ClearAll, null) },
                 enabled = queue.upNext.isNotEmpty(),
                 onClick = { state.clearUpcoming(); open = false },
@@ -563,7 +561,7 @@ internal fun QueueActionsMenu(queue: QueueState, state: AppState, saved: (String
             QueueMenuExtras(queue, state) { open = false }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Save queue as playlist…") },
+                text = { Text(t("Save queue as playlist…")) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
                 enabled = queue.tracks.isNotEmpty(),
                 onClick = { open = false; naming = true },

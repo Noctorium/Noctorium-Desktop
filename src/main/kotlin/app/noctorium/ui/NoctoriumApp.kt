@@ -1,5 +1,8 @@
 package app.noctorium.ui
 
+import app.noctorium.language.Language
+import app.noctorium.language.Languages
+import app.noctorium.language.t
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -379,7 +382,7 @@ fun NoctoriumApp(
       CompositionLocalProvider(
           LocalTyping provides typing,
           // A typeface drawn bigger or smaller than most (the pixel ones) is evened out here too.
-          LocalDensity provides Density(density.density, density.fontScale * preferences.textSize.scale * preferences.font.scale),
+          LocalDensity provides Density(density.density, density.fontScale * preferences.textSize.scale * preferences.font.drawn.scale),
           LocalMotion provides preferences.animations,
           LocalDensityLook provides preferences.density,
           LocalUiSound provides appState::sound,
@@ -657,7 +660,7 @@ private fun NavigationRail(
             if (PLAYING_DESTINATIONS.any { sidebarShows(it, hidden) }) {
                 Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
                 Text(
-                    "PLAYING",
+                    t("PLAYING"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -692,7 +695,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
     }
     Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
     Text(
-        "PLAYLISTS",
+        t("PLAYLISTS"),
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
         fontSize = 10.sp,
         fontWeight = FontWeight.SemiBold,
@@ -715,7 +718,7 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
             }
         }
         if (library.loading && library.playlists.isEmpty() && library.localPlaylists.isEmpty()) {
-            item { Text("Loading…", Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+            item { Text(t("Loading…"), Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         }
     }
 }
@@ -747,7 +750,7 @@ internal fun SidebarPlaylist(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (pinned) Icon(Icons.Default.PushPin, "Pinned", Modifier.padding(start = 4.dp).size(12.dp), tint = MaterialTheme.colorScheme.primary)
+        if (pinned) Icon(Icons.Default.PushPin, t("Pinned"), Modifier.padding(start = 4.dp).size(12.dp), tint = MaterialTheme.colorScheme.primary)
         // Rows too short for a badge leave it out.
         if (!compact) {
             Spacer(Modifier.width(6.dp))
@@ -806,7 +809,8 @@ internal fun SidebarPlaylistIcon(
  * it had not a moment before. Past that, a label is cut rather than wrapped, so the rail keeps its rhythm
  * at the largest text size too.
  */
-private val RAIL_WIDTH = 196.dp
+// Russian's names for the same places are longer.
+private val RAIL_WIDTH get() = if (Languages.locale.language == "ru") 226.dp else 196.dp
 private val RAIL_ICONS_WIDTH = 72.dp
 
 /** How tall the window has to be for the sidebar's items at their ordinary spacing, Connect among them. */
@@ -841,6 +845,10 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
     // The filter at the top and the parts put away in Settings, decided together in one place.
     val home = homeContent(ui, hidden)
     val list = rememberLazyListState()
+    // Asked for only while Home is on the screen, and never with the row put away.
+    val showFriends = HomePart.FRIENDS !in hidden
+    LaunchedEffect(showFriends) { if (showFriends) state.followFriends() }
+    val friends by state.friendsPlaying.collectAsState()
     LazyColumn(Modifier.fillMaxSize().classicScrollbar(list).padding(horizontal = 32.dp), state = list, contentPadding = chromePadding(bottom = 36.dp)) {
         item {
             Spacer(Modifier.height(28.dp))
@@ -851,13 +859,13 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                 }
                 Spacer(Modifier.width(16.dp))
                 if (state.settings.collectAsState().value.preferences.settingsButton == SettingsButton.HOME) {
-                    IconButton({ state.navigate(Destination.SETTINGS) }) { Icon(Icons.Default.Settings, "Settings") }
+                    IconButton({ state.navigate(Destination.SETTINGS) }) { Icon(Icons.Default.Settings, t("Settings")) }
                 }
                 var year by remember { mutableStateOf(false) }
                 val yearAsked by yearInReviewAsked.collectAsState()
                 if (year || yearAsked) YearInReviewDialog(state) { year = false; yearInReviewAsked.value = false }
                 if (yearInReviewSeason()) {
-                    FilledTonalButton({ year = true }) { Text("Your year") }
+                    FilledTonalButton({ year = true }) { Text(t("Your year")) }
                     Spacer(Modifier.width(8.dp))
                 }
                 // The picture opens the same small menu as on the phone.
@@ -866,22 +874,22 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
                     AccountPicture(state, 36.dp) { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Account") },
+                            text = { Text(t("Account")) },
                             leadingIcon = { Icon(Icons.Default.AccountCircle, null) },
                             onClick = { menu = false; AccountView.stats = false; state.navigate(Destination.ACCOUNT) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Listen together") },
+                            text = { Text(t("Listen together")) },
                             leadingIcon = { Icon(Icons.Default.Headphones, null) },
                             onClick = { menu = false; state.navigate(Destination.TOGETHER) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Stats") },
+                            text = { Text(t("Stats")) },
                             leadingIcon = { Icon(Icons.Default.Insights, null) },
                             onClick = { menu = false; AccountView.stats = true; state.navigate(Destination.ACCOUNT) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Year in review") },
+                            text = { Text(t("Year in review")) },
                             leadingIcon = { Icon(Icons.Default.AutoAwesome, null) },
                             onClick = { menu = false; year = true },
                         )
@@ -898,13 +906,16 @@ internal fun HomeScreen(ui: AppUiState, state: AppState) {
         // played last, which beats anything the services suggest.
         if (home.pinned.isNotEmpty()) {
             item {
-                TrackRowSection("Pinned", "Kept here by you", home.pinned, state)
+                TrackRowSection(t("Pinned"), t("Kept here by you"), home.pinned, state)
             }
         }
         if (home.recent.isNotEmpty()) {
             item {
-                TrackRowSection("Jump back in", "Where you left off", home.recent, state)
+                TrackRowSection(t("Jump back in"), t("Where you left off"), home.recent, state)
             }
+        }
+        if (showFriends && friends.isNotEmpty() && ui.providerFilter == ProviderFilter.ALL) {
+            item { FriendsRow(friends, state) }
         }
         if (home.nothingToShow) {
             item { HomePutAway(everything = hidden.containsAll(HomePart.entries), state) }
@@ -939,9 +950,9 @@ private fun MoodRow(state: AppState) {
             )
         }
         val said = when {
-            radio.starting -> "Starting ${radio.name}…"
+            radio.starting -> t("Starting {0}…", radio.name)
             radio.problem != null -> radio.problem
-            radio.name != null -> "Playing ${radio.name}"
+            radio.name != null -> t("Playing {0}", radio.name)
             else -> null
         }
         said?.let { Text(it, Modifier.align(Alignment.CenterVertically), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
@@ -959,23 +970,23 @@ private fun HomePutAway(everything: Boolean, state: AppState) {
     Column(Modifier.fillMaxWidth().padding(vertical = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Default.AutoAwesome, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(12.dp))
-        Text(if (everything) "Home is all put away" else "Nothing here just now", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(if (everything) t("Home is all put away") else t("Nothing here just now"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Text(
             if (everything) {
-                "You have hidden every part of it. The music is a search away, and Home comes back whenever you like."
+                t("You have hidden every part of it. The music is a search away, and Home comes back whenever you like.")
             } else {
-                "Play something and it will be waiting here, or bring back more of Home."
+                t("Play something and it will be waiting here, or bring back more of Home.")
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.widthIn(max = 460.dp),
         )
         Spacer(Modifier.height(18.dp))
-        FilledTonalButton({ openSettingsPage(state, SettingsPage.BROWSING, "On Home") }) {
+        FilledTonalButton({ openSettingsPage(state, SettingsPage.BROWSING, t("On Home")) }) {
             Icon(Icons.Default.Tune, null, Modifier.size(17.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Choose what Home shows")
+            Text(t("Choose what Home shows"))
         }
     }
 }
@@ -1025,10 +1036,10 @@ private fun HomeHeader(greeting: String?, filter: @Composable () -> Unit) {
 
 /** Greeting keyed to the actual clock rather than a fixed string. */
 private fun greeting(): String = when (java.time.LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..17 -> "Good afternoon"
-    in 18..22 -> "Good evening"
-    else -> "Still up"
+    in 5..11 -> t("Good morning")
+    in 12..17 -> t("Good afternoon")
+    in 18..22 -> t("Good evening")
+    else -> t("Still up")
 }
 
 @Composable
@@ -1153,8 +1164,8 @@ private fun PlaylistRowSection(
 internal fun Playlist.cardLine(): String? {
     val owner = ownerName?.takeIf { it.isNotBlank() }
     return when {
-        isArtistPage() -> listOfNotNull("Artist", owner?.takeUnless { it.equals("Artist", ignoreCase = true) }).joinToString(" · ")
-        isAlbumPage() -> listOfNotNull("Album", owner).joinToString(" · ")
+        isArtistPage() -> listOfNotNull(t("Artist"), owner?.takeUnless { it.equals("Artist", ignoreCase = true) }).joinToString(" · ")
+        isAlbumPage() -> listOfNotNull(t("Album"), owner).joinToString(" · ")
         else -> owner
     }
 }
@@ -1266,7 +1277,7 @@ private fun TrackCard(
                         Modifier.align(Alignment.BottomEnd).padding(10.dp).size(38.dp).clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Default.PlayArrow, "Play", tint = MaterialTheme.colorScheme.onPrimary) }
+                    ) { Icon(Icons.Default.PlayArrow, t("Play"), tint = MaterialTheme.colorScheme.onPrimary) }
                 }
             }
             Spacer(Modifier.height(9.dp))
@@ -1315,7 +1326,7 @@ private fun LibraryScreen(state: AppState) {
     var smartOpen by remember { mutableStateOf(false) }
 
     if (smartOpen) {
-        SmartPlaylistDialog("New smart playlist", "", SmartRules(), readyMade = true) { name, rules ->
+        SmartPlaylistDialog(t("New smart playlist"), "", SmartRules(), readyMade = true) { name, rules ->
             smartOpen = false
             if (name != null && rules != null) state.createSmartPlaylist(name, rules)?.let(state::openLocalPlaylist)
         }
@@ -1324,8 +1335,8 @@ private fun LibraryScreen(state: AppState) {
         val likes by state.likes.collectAsState()
         val sync by state.playlistSyncState.collectAsState()
         NewPlaylistDialog(
-            title = "New playlist",
-            confirmLabel = "Create",
+            title = t("New playlist"),
+            confirmLabel = t("Create"),
             soundCloudReady = likes.soundCloudReady,
             youTubeReady = likes.youTubeReady,
             noctoriumNote = noctoriumPlaylistNote(sync),
@@ -1372,26 +1383,26 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
         Spacer(Modifier.height(26.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                ScreenTitle("Your library", 34.sp)
+                ScreenTitle(t("Your library"), 34.sp)
                 Text(
-                    "Playlists you made or imported here, and playlists from your accounts and the links you follow.",
+                    t("Playlists you made or imported here, and playlists from your accounts and the links you follow."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                 )
             }
             Button(newPlaylist) {
-                Icon(Icons.Default.Add, null); Spacer(Modifier.width(7.dp)); Text("New playlist")
+                Icon(Icons.Default.Add, null); Spacer(Modifier.width(7.dp)); Text(t("New playlist"))
             }
             Spacer(Modifier.width(9.dp))
             OutlinedButton(newSmart) {
-                Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Smart playlist")
+                Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Smart playlist"))
             }
             Spacer(Modifier.width(9.dp))
             OutlinedButton(importLink) {
-                Icon(Icons.Default.Link, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Paste link")
+                Icon(Icons.Default.Link, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Paste link"))
             }
             IconButton({ state.refreshLibrary(force = true) }, enabled = !library.loading) {
-                Icon(Icons.Default.Refresh, "Reload playlists")
+                Icon(Icons.Default.Refresh, t("Reload playlists"))
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1422,7 +1433,7 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                "From your accounts and links",
+                t("From your accounts and links"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1434,7 +1445,7 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
             library.needsSoundCloudUsername && library.playlists.isEmpty() ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { SoundCloudNamePrompt(state) }
             library.errorMessage != null && library.playlists.isEmpty() -> LibraryProblem(library.errorMessage!!, state)
-            library.playlists.isEmpty() -> EmptyScreen("No playlists yet", "Playlists you own on a connected service appear here.")
+            library.playlists.isEmpty() -> EmptyScreen(t("No playlists yet"), t("Playlists you own on a connected service appear here."))
             else -> LazyColumn(
                 Modifier.classicScrollbar(accountLists),
                 state = accountLists,
@@ -1482,7 +1493,7 @@ private fun LikedCard(playlist: Playlist, modifier: Modifier = Modifier, open: (
                 Column(Modifier.weight(1f)) {
                     Text(playlist.title, color = scheme.onPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(playlist.provider.displayName, playlist.trackCount?.let { if (it == 1) "1 song" else "$it songs" }).joinToString("  ·  "),
+                        listOfNotNull(playlist.provider.displayName, playlist.trackCount?.let { if (it == 1) t("1 song") else t("{0} songs", it) }).joinToString("  ·  "),
                         color = scheme.onPrimary.copy(alpha = .85f),
                         fontSize = 13.sp,
                     )
@@ -1515,7 +1526,7 @@ private fun LibraryNotice(message: String, problem: Boolean, dismiss: () -> Unit
             Icon(icon, null, Modifier.size(17.dp), tint = tint)
             Spacer(Modifier.width(9.dp))
             SelectionContainer(Modifier.weight(1f)) { Text(message, fontSize = 12.sp) }
-            IconButton(dismiss, Modifier.size(26.dp)) { Icon(Icons.Default.Close, "Dismiss", Modifier.size(15.dp)) }
+            IconButton(dismiss, Modifier.size(26.dp)) { Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(15.dp)) }
         }
     }
 }
@@ -1528,17 +1539,17 @@ private fun LibraryNotice(message: String, problem: Boolean, dismiss: () -> Unit
 internal fun localPlaylistLine(playlist: LocalPlaylist): String {
     // A smart playlist keeps no songs, only its rules; its count is the songs they chose when it was opened.
     if (playlist.smart != null) {
-        val kind = if (playlist.synced) " • Noctorium playlist" else ""
-        return if (playlist.tracks.isEmpty()) "Smart playlist$kind" else "Smart playlist • ${playlist.trackCount} ${if (playlist.trackCount == 1) "track" else "tracks"} now$kind"
+        val kind = if (playlist.synced) t(" • Noctorium playlist") else ""
+        return if (playlist.tracks.isEmpty()) t("Smart playlist{0}", kind) else t("Smart playlist • {0} now{1}", pluralTracks(playlist.trackCount), kind)
     }
     val made = when (playlist.importedFrom?.source) {
-        null -> "made in Noctorium"
-        app.noctorium.playlists.PlaylistImport.SPOTIFY_DATA -> "imported from Spotify"
-        else -> "imported"
+        null -> t("made in Noctorium")
+        app.noctorium.playlists.PlaylistImport.SPOTIFY_DATA -> t("imported from Spotify")
+        else -> t("imported")
     }
     // Said of a Noctorium playlist only: a local one is what every playlist was before, and still is unless chosen.
-    val kind = if (playlist.synced) " • Noctorium playlist" else ""
-    return "${playlist.trackCount} ${if (playlist.trackCount == 1) "track" else "tracks"}$kind • $made"
+    val kind = if (playlist.synced) t(" • Noctorium playlist") else ""
+    return "${pluralTracks(playlist.trackCount)}$kind • $made"
 }
 
 /** Pins the playlist to the top of the Library and the sidebar, or unpins it: lit while it is pinned. */
@@ -1548,7 +1559,7 @@ private fun PinButton(state: AppState, key: String) {
     IconButton({ state.togglePin(key) }) {
         Icon(
             Icons.Default.PushPin,
-            if (pinned) "Unpin" else "Pin to the top",
+            if (pinned) t("Unpin") else t("Pin to the top"),
             Modifier.size(18.dp),
             tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f),
         )
@@ -1575,7 +1586,7 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
                     Text(playlist.title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (playlist.synced) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.CloudSync, "Noctorium playlist: on every device", Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.CloudSync, t("Noctorium playlist: on every device"), Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 Text(
@@ -1586,7 +1597,7 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
             }
             PinButton(state, playlist.libraryKey)
             IconButton({ state.copyPlaylistShareLink(playlist) }) {
-                Icon(Icons.Default.Share, "Copy share link", Modifier.size(18.dp))
+                Icon(Icons.Default.Share, t("Copy share link"), Modifier.size(18.dp))
             }
             NoctoriumBadge()
             Spacer(Modifier.width(8.dp))
@@ -1604,14 +1615,14 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
 
     val rules = playlist.smart
     if (rulesOpen && rules != null) {
-        SmartPlaylistDialog("Edit rules", playlist.title, rules, readyMade = false) { _, changed ->
+        SmartPlaylistDialog(t("Edit rules"), playlist.title, rules, readyMade = false) { _, changed ->
             rulesOpen = false
             changed?.let { state.setSmartRules(playlist.id, it) }
         }
     }
 
     if (renameOpen) {
-        PlaylistNameDialog("Rename playlist", playlist.title, "Rename") { title ->
+        PlaylistNameDialog(t("Rename playlist"), playlist.title, t("Rename")) { title ->
             renameOpen = false
             title?.let { state.renamePlaylist(playlist.id, it) }
         }
@@ -1619,24 +1630,24 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete \"${playlist.title}\"?") },
+            title = { Text(t("Delete \"{0}\"?", playlist.title)) },
             text = {
                 Text(
-                    if (playlist.synced) "The playlist is removed from Noctorium on every device. The tracks themselves are untouched."
-                    else "The playlist is removed from Noctorium. The tracks themselves are untouched.",
+                    if (playlist.synced) t("The playlist is removed from Noctorium on every device. The tracks themselves are untouched.")
+                    else t("The playlist is removed from Noctorium. The tracks themselves are untouched."),
                 )
             },
             confirmButton = {
-                Button({ confirmDelete = false; state.deletePlaylist(playlist.id) }) { Text("Delete") }
+                Button({ confirmDelete = false; state.deletePlaylist(playlist.id) }) { Text(t("Delete")) }
             },
-            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text("Keep") } },
+            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text(t("Keep")) } },
         )
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(state::closeLocalPlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to library") }
+            IconButton(state::closeLocalPlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back to library")) }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 ScreenTitle(playlist.title, 27.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1648,7 +1659,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
             }
             if (playlist.tracks.isNotEmpty()) {
                 Button({ state.playLocalPlaylist(playlist) }) {
-                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays("Play all", state))
+                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play all"), state))
                 }
                 val downloads by state.downloadState.collectAsState()
                 // Counted over what may be kept: a Bandcamp song in the list is not one more to download.
@@ -1659,7 +1670,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                         Spacer(Modifier.width(7.dp))
                         // Naming how many are left makes clear that a second press is not needed, and that a
                         // playlist already kept is finished rather than the button being broken.
-                        Text(if (missing == 0) "All downloaded" else "Download $missing")
+                        Text(if (missing == 0) t("All downloaded") else t("Download {0}", missing))
                     }
                 }
             }
@@ -1671,36 +1682,36 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         val forYouTube = playlist.tracks.filter { ProviderType.YOUTUBE_MUSIC.acceptsTrack(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlinedButton({ state.copyPlaylistShareLink(playlist) }) {
-                Icon(Icons.Default.Share, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("Copy share link")
+                Icon(Icons.Default.Share, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Copy share link"))
             }
             OutlinedButton({ state.copyPlaylistAsText(playlist) }) {
-                Icon(Icons.Default.ContentCopy, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("Copy as text")
+                Icon(Icons.Default.ContentCopy, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Copy as text"))
             }
-            if (playlist.smart != null) OutlinedButton({ rulesOpen = true }) { Text("Edit rules") }
-            OutlinedButton({ renameOpen = true }) { Text("Rename") }
-            OutlinedButton({ confirmDelete = true }) { Text("Delete") }
+            if (playlist.smart != null) OutlinedButton({ rulesOpen = true }) { Text(t("Edit rules")) }
+            OutlinedButton({ renameOpen = true }) { Text(t("Rename")) }
+            OutlinedButton({ confirmDelete = true }) { Text(t("Delete")) }
             // Which kind it is, and the way to make it the other.
             if (playlist.synced) {
                 OutlinedButton({ state.setPlaylistNoctorium(playlist.id, false) }) {
-                    Icon(Icons.Default.PhoneAndroid, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("Keep on this computer only")
+                    Icon(Icons.Default.PhoneAndroid, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Keep on this computer only"))
                 }
             } else {
                 OutlinedButton({ state.setPlaylistNoctorium(playlist.id, true) }) {
-                    Icon(Icons.Default.CloudSync, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("Make it a Noctorium playlist")
+                    Icon(Icons.Default.CloudSync, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Make it a Noctorium playlist"))
                 }
             }
             if (forSoundCloud.isNotEmpty()) {
                 OutlinedButton({ state.publishPlaylistToSoundCloud(playlist.copy(tracks = forSoundCloud)) }) {
                     Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Save to SoundCloud")
+                    Text(t("Save to SoundCloud"))
                 }
             }
             if (forYouTube.isNotEmpty()) {
                 OutlinedButton({ state.publishPlaylistToYouTube(playlist.copy(tracks = forYouTube)) }) {
                     Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Save to YouTube Music")
+                    Text(t("Save to YouTube Music"))
                 }
             }
         }
@@ -1708,15 +1719,15 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         notice?.let { LibraryNotice(it, noticeIsProblem, state::clearLibraryNotice) }
         Spacer(Modifier.height(8.dp))
         Text(
-            "A share link carries the whole playlist inside it, so anyone with Noctorium can paste it and get the same tracks.",
+            t("A share link carries the whole playlist inside it, so anyone with Noctorium can paste it and get the same tracks."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(12.dp))
         if (playlist.tracks.isEmpty() && rules != null) {
-            EmptyScreen("No songs match yet", "The rules choose from the songs played on this computer and in your playlists. Edit the rules, or listen a while.")
+            EmptyScreen(t("No songs match yet"), t("The rules choose from the songs played on this computer and in your playlists. Edit the rules, or listen a while."))
         } else if (playlist.tracks.isEmpty()) {
-            EmptyScreen("Nothing here yet", "Use the ⋮ menu on any track to add it to this playlist.")
+            EmptyScreen(t("Nothing here yet"), t("Use the ⋮ menu on any track to add it to this playlist."))
         } else {
             LazyColumn(Modifier.classicScrollbar(songs), state = songs, verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = chromePadding(bottom = 28.dp)) {
                 items(playlist.tracks, key = { it.queueKey }) { track ->
@@ -1726,7 +1737,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                         // A smart playlist's songs are its rules' to choose.
                         if (rules == null) {
                             IconButton({ state.removeTrackFromPlaylist(playlist.id, track.queueKey) }) {
-                                Icon(Icons.Default.RemoveCircleOutline, "Remove from playlist", Modifier.size(18.dp))
+                                Icon(Icons.Default.RemoveCircleOutline, t("Remove from playlist"), Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1737,13 +1748,17 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
 }
 
 /** Where a new playlist should live. Noctorium always works; the services need a signed-in account. */
-private enum class PlaylistDestination(val label: String) {
+private enum class PlaylistDestination(label: String) {
     /** On every Noctorium the listener uses, through the place chosen in Settings › Noctorium playlists. */
     NOCTORIUM("Noctorium playlist"),
     /** On this computer only. */
     SPICE("Local playlist"),
     SOUNDCLOUD("On SoundCloud"),
     YOUTUBE("On YouTube Music"),
+    ;
+
+    private val labelInEnglish = label
+    val label: String get() = t(labelInEnglish)
 }
 
 /**
@@ -1765,9 +1780,9 @@ private fun NewPlaylistDialog(
      * saying "sign in under Settings" about an account that is signed in sends somebody to check it, which
      * cost me a detour on an account that was working perfectly.
      */
-    unavailableNote: String = "Sign in under Settings to use this.",
+    unavailableNote: String = t("Sign in under Settings to use this."),
     /** What a Noctorium playlist would be: where it is kept, or that somewhere has yet to be chosen. */
-    noctoriumNote: String = "On every device you use Noctorium on.",
+    noctoriumNote: String = t("On every device you use Noctorium on."),
     finish: (String?, PlaylistDestination) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
@@ -1781,12 +1796,12 @@ private fun NewPlaylistDialog(
                 OutlinedTextField(
                     name,
                     { name = it.take(120) },
-                    label = { Text("Playlist name") },
+                    label = { Text(t("Playlist name")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Create it", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Create it"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     PlaylistDestination.entries.forEach { option ->
@@ -1798,10 +1813,10 @@ private fun NewPlaylistDialog(
                         val selected = destination == option
                         val note = when {
                             option == PlaylistDestination.NOCTORIUM -> noctoriumNote
-                            option == PlaylistDestination.SPICE -> "Stays on this computer only, any service."
+                            option == PlaylistDestination.SPICE -> t("Stays on this computer only, any service.")
                             available && option == PlaylistDestination.SOUNDCLOUD ->
-                                "Made on your account, private until you change it."
-                            available -> "Made on your YouTube account, private until you change it."
+                                t("Made on your account, private until you change it.")
+                            available -> t("Made on your YouTube account, private until you change it.")
                             else -> unavailableNote
                         }
                         // Option buttons with what each means beneath them, under a Windows skin.
@@ -1845,7 +1860,7 @@ private fun NewPlaylistDialog(
         confirmButton = {
             Button({ finish(name, destination) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
         },
-        dismissButton = { OutlinedButton({ finish(null, destination) }) { Text("Cancel") } },
+        dismissButton = { OutlinedButton({ finish(null, destination) }) { Text(t("Cancel")) } },
     )
 }
 
@@ -1864,13 +1879,13 @@ internal fun PlaylistNameDialog(
             OutlinedTextField(
                 name,
                 { name = it.take(120) },
-                label = { Text("Playlist name") },
+                label = { Text(t("Playlist name")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().tracksTyping(),
             )
         },
         confirmButton = { Button({ finish(name) }, enabled = name.isNotBlank()) { Text(confirmLabel) } },
-        dismissButton = { OutlinedButton({ finish(null) }) { Text("Cancel") } },
+        dismissButton = { OutlinedButton({ finish(null) }) { Text(t("Cancel")) } },
     )
 }
 
@@ -1879,11 +1894,11 @@ private fun ImportLinkDialog(finish: (String?) -> Unit) {
     var link by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { finish(null) },
-        title = { Text("Paste a shared playlist") },
+        title = { Text(t("Paste a shared playlist")) },
         text = {
             Column {
                 Text(
-                    "Paste a noctorium://playlist link someone sent you. The tracks travel inside the link, so nothing needs to be online.",
+                    t("Paste a noctorium://playlist link someone sent you. The tracks travel inside the link, so nothing needs to be online."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -1891,15 +1906,15 @@ private fun ImportLinkDialog(finish: (String?) -> Unit) {
                 OutlinedTextField(
                     link,
                     { link = it },
-                    label = { Text("Share link") },
+                    label = { Text(t("Share link")) },
                     placeholder = { Text(PlaylistShareLink.PREFIX + "…") },
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                     maxLines = 4,
                 )
             }
         },
-        confirmButton = { Button({ finish(link) }, enabled = link.isNotBlank()) { Text("Import") } },
-        dismissButton = { OutlinedButton({ finish(null) }) { Text("Cancel") } },
+        confirmButton = { Button({ finish(link) }, enabled = link.isNotBlank()) { Text(t("Import")) } },
+        dismissButton = { OutlinedButton({ finish(null) }) { Text(t("Cancel")) } },
     )
 }
 
@@ -1915,12 +1930,11 @@ private fun SoundCloudNamePrompt(state: AppState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Cloud, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(9.dp))
-                Text("One thing needed for SoundCloud", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(t("One thing needed for SoundCloud"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(Modifier.height(7.dp))
             Text(
-                "SoundCloud finds your playlists by profile name, and the browser session does not reveal it. " +
-                    "Open your SoundCloud profile and copy the last part of the address — soundcloud.com/<name>.",
+                t("SoundCloud finds your playlists by profile name, and the browser session does not reveal it. Open your SoundCloud profile and copy the last part of the address — soundcloud.com/<name>."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -1929,19 +1943,19 @@ private fun SoundCloudNamePrompt(state: AppState) {
                 OutlinedTextField(
                     username,
                     { username = it.take(80) },
-                    label = { Text("Profile name or profile link") },
+                    label = { Text(t("Profile name or profile link")) },
                     placeholder = { Text("your-name") },
                     singleLine = true,
                     modifier = Modifier.weight(1f).tracksTyping(),
                 )
                 Spacer(Modifier.width(10.dp))
                 Button({ state.setSoundCloudUsername(username) }, enabled = username.isNotBlank()) {
-                    Icon(Icons.Default.Search, null); Spacer(Modifier.width(7.dp)); Text("Load playlists")
+                    Icon(Icons.Default.Search, null); Spacer(Modifier.width(7.dp)); Text(t("Load playlists"))
                 }
             }
             Spacer(Modifier.height(9.dp))
             Text(
-                "Your own sets are public, so this works whether or not the browser session is connected.",
+                t("Your own sets are public, so this works whether or not the browser session is connected."),
                 color = MaterialTheme.colorScheme.tertiary,
                 fontSize = 11.sp,
             )
@@ -1989,7 +2003,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(state::closePlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to library") }
+            IconButton(state::closePlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back to library")) }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 ScreenTitle(playlist.title, 27.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1999,7 +2013,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                             playlist.provider.displayName,
                             playlist.ownerName,
                             playlist.tracks.size.takeIf { it > 0 }?.let { count ->
-                                "$count ${if (count == 1) "track" else "tracks"}"
+                                pluralTracks(count)
                             },
                         ).joinToString(" • "),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2016,7 +2030,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
             }
             if (playlist.tracks.isNotEmpty()) {
                 Button({ state.playPlaylist(playlist) }) {
-                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays("Play all", state))
+                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play all"), state))
                 }
                 val downloads by state.downloadState.collectAsState()
                 // None for a Bandcamp album or artist, whose songs are bought rather than downloaded.
@@ -2027,7 +2041,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                         Spacer(Modifier.width(7.dp))
                         // Naming how many are left makes clear that a second press is not needed, and that a
                         // playlist already kept is finished rather than the button being broken.
-                        Text(if (missing == 0) "All downloaded" else "Download $missing")
+                        Text(if (missing == 0) t("All downloaded") else t("Download {0}", missing))
                     }
                 }
             }
@@ -2059,7 +2073,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
         when {
             library.openPlaylistLoading -> LoadingSection()
             library.openPlaylistError != null -> LibraryProblem(library.openPlaylistError!!, state)
-            playlist.tracks.isEmpty() -> EmptyScreen("Nothing to play", "This playlist came back empty.")
+            playlist.tracks.isEmpty() -> EmptyScreen(t("Nothing to play"), t("This playlist came back empty."))
             else -> LazyColumn(
                 Modifier.classicScrollbar(songs),
                 state = songs,
@@ -2078,14 +2092,14 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) { TrackRow(track, playlist.tracks, state) }
                                 IconButton({ state.moveInYouTubePlaylist(index, index - 1) }, enabled = index > 0, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Default.KeyboardArrowUp, "Move up", Modifier.size(19.dp))
+                                    Icon(Icons.Default.KeyboardArrowUp, t("Move up"), Modifier.size(19.dp))
                                 }
                                 IconButton(
                                     { state.moveInYouTubePlaylist(index, index + 1) },
                                     enabled = index < playlist.tracks.lastIndex,
                                     modifier = Modifier.size(34.dp),
                                 ) {
-                                    Icon(Icons.Default.KeyboardArrowDown, "Move down", Modifier.size(19.dp))
+                                    Icon(Icons.Default.KeyboardArrowDown, t("Move down"), Modifier.size(19.dp))
                                 }
                             }
                         }
@@ -2120,7 +2134,7 @@ private fun SoundCloudPlaylistActions(playlist: Playlist, state: AppState) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (renaming) {
-        PlaylistNameDialog("Rename on ${playlist.provider.displayName}", playlist.title, "Rename") { title ->
+        PlaylistNameDialog(t("Rename on {0}", playlist.provider.displayName), playlist.title, t("Rename")) { title ->
             renaming = false
             title?.let { state.renameSoundCloudPlaylist(playlist.id, it) }
         }
@@ -2128,20 +2142,19 @@ private fun SoundCloudPlaylistActions(playlist: Playlist, state: AppState) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete \"${playlist.title}\" from ${playlist.provider.displayName}?") },
+            title = { Text(t("Delete \"{0}\" from {1}?", playlist.title, playlist.provider.displayName)) },
             text = {
                 Text(
-                    "This removes the playlist from your ${playlist.provider.displayName} account, not just from " +
-                        "Noctorium. The tracks themselves are untouched.",
+                    t("This removes the playlist from your {0} account, not just from Noctorium. The tracks themselves are untouched.", playlist.provider.displayName),
                 )
             },
             confirmButton = {
                 Button({
                     confirmDelete = false
                     state.deleteSoundCloudPlaylist(playlist.id)
-                }) { Text("Delete") }
+                }) { Text(t("Delete")) }
             },
-            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text("Keep") } },
+            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text(t("Keep")) } },
         )
     }
 
@@ -2157,13 +2170,13 @@ private fun SoundCloudPlaylistActions(playlist: Playlist, state: AppState) {
                     Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(7.dp))
-                Text(if (isPublic) "Make private" else "Make public")
+                Text(if (isPublic) t("Make private") else t("Make public"))
             }
         }
         OutlinedButton({ renaming = true }) {
-            Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text("Rename")
+            Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(t("Rename"))
         }
-        OutlinedButton({ confirmDelete = true }) { Text("Delete") }
+        OutlinedButton({ confirmDelete = true }) { Text(t("Delete")) }
     }
 }
 
@@ -2173,7 +2186,7 @@ private fun LibraryProblem(message: String, state: AppState) {
         Column(Modifier.widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.CloudOff, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.height(12.dp))
-            Text("Playlists could not be loaded", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(t("Playlists could not be loaded"), fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             SelectionContainer {
                 Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -2181,9 +2194,9 @@ private fun LibraryProblem(message: String, state: AppState) {
             Spacer(Modifier.height(15.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Button({ state.navigate(Destination.SETTINGS) }) {
-                    Icon(Icons.Default.Settings, null); Spacer(Modifier.width(7.dp)); Text("Open settings")
+                    Icon(Icons.Default.Settings, null); Spacer(Modifier.width(7.dp)); Text(t("Open settings"))
                 }
-                OutlinedButton({ state.refreshLibrary(force = true) }) { Text("Try again") }
+                OutlinedButton({ state.refreshLibrary(force = true) }) { Text(t("Try again")) }
             }
         }
     }
@@ -2215,7 +2228,7 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
         // Music or Radio sits beside the heading, above the box: it says what this page searches, and the box
         // itself stays nothing but a box to type in.
         Row(Modifier.fillMaxWidth().widthIn(max = 860.dp), verticalAlignment = Alignment.Bottom) {
-            ScreenTitle("Search", 32.sp)
+            ScreenTitle(t("Search"), 32.sp)
             Spacer(Modifier.width(14.dp))
             SearchKindPicker(ui.searchKind, state::setSearchKind, Modifier.padding(bottom = 7.dp), kinds = state.searchKinds())
         }
@@ -2229,12 +2242,12 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
             prefix = ui.searchBang?.takeIf { !radio }?.let { bang -> { Row(verticalAlignment = Alignment.CenterVertically) { BangChipView(BangChip(bang.typed, serviceName(bang.mode), bang.mode), compact = true); Spacer(Modifier.width(8.dp)) } } },
             placeholder = {
                 Text(
-                    if (radio) "A station, a city or a kind of music: “jazz”, “BBC”, “Tokyo”"
-                    else if (ui.searchKind == SearchKind.ARTISTS) "An artist's name, on every service or with !ytm, !sc, !sp, !bc, !am, !dz, !td for one"
-                    else if (ui.searchKind == SearchKind.PLAYLISTS) "A playlist's name or a mood: “lofi”, “gym”, “90s hits”, or !ytm, !sc for one service"
-                    else if (ui.searchKind == SearchKind.LYRICS) "A line of the song you remember: “waiting in a car, waiting for a ride in the dark”"
-                    else if (ui.searchKind == SearchKind.USERS) "A username or a name: see what they are listening to"
-                    else "Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !am, !dz, !td for one service",
+                    if (radio) t("A station, a city or a kind of music: “jazz”, “BBC”, “Tokyo”")
+                    else if (ui.searchKind == SearchKind.ARTISTS) t("An artist's name, on every service or with !ytm, !sc, !sp, !bc, !am, !dz, !td for one")
+                    else if (ui.searchKind == SearchKind.PLAYLISTS) t("A playlist's name or a mood: “lofi”, “gym”, “90s hits”, or !ytm, !sc for one service")
+                    else if (ui.searchKind == SearchKind.LYRICS) t("A line of the song you remember: “waiting in a car, waiting for a ride in the dark”")
+                    else if (ui.searchKind == SearchKind.USERS) t("A username or a name: see what they are listening to")
+                    else t("Artists, songs, albums and playlists, or !ytm, !sc, !sp, !bc, !am, !dz, !td for one service"),
                 )
             },
             singleLine = true,
@@ -2269,18 +2282,18 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
             }
             ui.searchLoading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             ui.searchQuery.isBlank() -> EmptyScreen(
-                "Search ${ui.searchMode.displayName}",
+                t("Search {0}", ui.searchMode.displayName),
                 searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.errorMessage != null -> PlaybackError(ui.errorMessage.orEmpty())
             // Spotify answers a search with nothing at all when nobody is signed in, which would otherwise
             // read as Spotify having nothing by that name -- and Tidal the same while there is no way to read it.
             ui.searchMode == SearchMode.SPOTIFY && !settings.spotify.connected -> EmptyScreen(
-                "Spotify is not connected",
+                t("Spotify is not connected"),
                 searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchMode == SearchMode.TIDAL && !settings.tidal.readsCatalogue -> EmptyScreen(
-                "Tidal is not connected",
+                t("Tidal is not connected"),
                 searchHint(ui.searchMode, settings.spotify, settings.preferences.hybridSearch, settings.tidal),
             )
             ui.searchKind == SearchKind.PLAYLISTS -> PlaylistResultsGrid(ui.searchResults.playlists, state)
@@ -2293,12 +2306,12 @@ internal fun SearchScreen(ui: AppUiState, state: AppState, focusRequest: Int = 0
 internal fun servicesLine(names: List<String>): String = when (names.size) {
     0 -> ""
     1 -> names.single()
-    else -> names.dropLast(1).joinToString() + " and " + names.last()
+    else -> names.dropLast(1).joinToString() + t(" and ") + names.last()
 }
 
 /** A service as Hybrid search names it: YouTube's videos by what they are, to tell them from YouTube Music. */
 internal fun hybridServiceName(provider: ProviderType): String =
-    if (provider == ProviderType.YOUTUBE_VIDEO) "YouTube videos" else provider.displayName
+    if (provider == ProviderType.YOUTUBE_VIDEO) t("YouTube videos") else provider.displayName
 
 /**
  * What the search page says before anything is typed: which services a search asks, or what one of them
@@ -2325,18 +2338,18 @@ internal fun searchHint(
                 (service != ProviderType.TIDAL || tidal.readsCatalogue)
         }
         if (answering.isEmpty()) {
-            "None of the services chosen for Hybrid search can answer yet. Choose them under Settings › Customization."
+            t("None of the services chosen for Hybrid search can answer yet. Choose them under Settings › Customization.")
         } else {
-            servicesLine(answering.map(::hybridServiceName)) + " results appear together."
+            servicesLine(answering.map(::hybridServiceName)) + t(" results appear together.")
         }
     }
-    mode == SearchMode.SPOTIFY && !spotify.connected -> "Connect Spotify under Settings › Spotify library to search it."
+    mode == SearchMode.SPOTIFY && !spotify.connected -> t("Connect Spotify under Settings › Spotify library to search it.")
 
     mode == SearchMode.TIDAL && !tidal.configured ->
-        "Tidal needs a free Tidal app of your own before it can be searched. Set one up under Settings › Tidal."
+        t("Tidal needs a free Tidal app of your own before it can be searched. Set one up under Settings › Tidal.")
     mode == SearchMode.TIDAL && !tidal.readsCatalogue ->
-        "Connect Tidal under Settings › Tidal to search it, or add your Tidal app's secret there."
-    else -> "Only ${mode.displayName} results will appear."
+        t("Connect Tidal under Settings › Tidal to search it, or add your Tidal app's secret there.")
+    else -> t("Only {0} results will appear.", mode.displayName)
 }
 
 /**
@@ -2358,18 +2371,18 @@ private fun SearchResultsList(results: SearchResults, state: AppState) {
             item(key = "search:shelf") {
                 PlaylistRowSection(
                     when {
-                        shelf.all { it.isArtistPage() } -> "Artists"
-                        results.tracks.isEmpty() && shelf.none { it.isArtistPage() || it.isAlbumPage() } -> "Playlists"
-                        else -> "Albums and artists"
+                        shelf.all { it.isArtistPage() } -> t("Artists")
+                        results.tracks.isEmpty() && shelf.none { it.isArtistPage() || it.isAlbumPage() } -> t("Playlists")
+                        else -> t("Albums and artists")
                     },
-                    "From " + servicesLine(shelf.map { it.provider.displayName }.distinct()),
+                    t("From {0}", servicesLine(shelf.map { it.provider.displayName }.distinct())),
                     shelf,
                     state,
                 )
             }
             if (results.tracks.isNotEmpty()) {
                 item(key = "search:songs") {
-                    Text("Songs", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 7.dp))
+                    Text(t("Songs"), fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 7.dp))
                 }
             }
         }
@@ -2384,7 +2397,7 @@ private fun SearchResultsList(results: SearchResults, state: AppState) {
 private fun PlaylistResultsGrid(found: List<Playlist>, state: AppState) {
     val playlists = remember(found) { found.distinctBy { it.playlistKey } }
     if (playlists.isEmpty()) {
-        Text("No playlists by that name.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("No playlists by that name."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     val cardWidth = state.settings.collectAsState().value.preferences.let { it.density.cover(it.cardSize.widthDp) }.dp
@@ -2398,7 +2411,7 @@ private fun PlaylistResultsGrid(found: List<Playlist>, state: AppState) {
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Text(
-                "Playlists from " + servicesLine(playlists.map { it.provider.displayName }.distinct()),
+                t("Playlists from {0}", servicesLine(playlists.map { it.provider.displayName }.distinct())),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -2434,7 +2447,7 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
     val songs = rememberLazyListState()
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(18.dp))
-        IconButton(state::closePlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+        IconButton(state::closePlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back")) }
         LazyColumn(
             Modifier.classicScrollbar(songs),
             state = songs,
@@ -2462,7 +2475,7 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                 val narrow = maxWidth < 620.dp
                 val words: @Composable (Modifier) -> Unit = { wordsModifier -> Column(wordsModifier) {
                         Text(
-                            "ARTIST",
+                            t("ARTIST"),
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -2473,8 +2486,8 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                         Spacer(Modifier.height(6.dp))
                         Text(
                             listOfNotNull(
-                                "On ${artist.provider.displayName}",
-                                playlist.tracks.size.takeIf { it > 0 && !library.openPlaylistLoading }?.let { if (it == 1) "1 song" else "$it songs" },
+                                t("On {0}", artist.provider.displayName),
+                                playlist.tracks.size.takeIf { it > 0 && !library.openPlaylistLoading }?.let { if (it == 1) t("1 song") else t("{0} songs", it) },
                                 artist.followersLine,
                             ).joinToString("  ·  "),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2495,15 +2508,15 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                         Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Button({ state.playPlaylist(playlist) }, enabled = playlist.tracks.isNotEmpty()) {
-                                Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays("Play", state))
+                                Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play"), state))
                             }
                             Spacer(Modifier.width(9.dp))
                             FilledTonalButton({ state.shufflePlaylist(playlist) }, enabled = playlist.tracks.size > 1) {
-                                Icon(Icons.Default.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Shuffle")
+                                Icon(Icons.Default.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Shuffle"))
                             }
                             Spacer(Modifier.width(9.dp))
                             FilledTonalButton({ state.startArtistRadio(playlist.title) }) {
-                                Icon(Icons.Default.Radio, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Radio")
+                                Icon(Icons.Default.Radio, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Radio"))
                             }
                             artist.pageUrl?.takeIf { !narrow }?.let { page ->
                                 Spacer(Modifier.width(9.dp))
@@ -2543,7 +2556,7 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
             val popular = if (library.openPlaylistLoading) 0 else artist.popular.coerceAtMost(playlist.tracks.size)
             if (popular > 0) {
                 item(key = "artist:popular") {
-                    Text("Popular", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(t("Popular"), fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 itemsIndexed(playlist.tracks.take(popular), key = { _, track -> "popular:" + track.queueKey }) { index, track ->
                     NumberedTrack(index, track, playlist.tracks, state)
@@ -2556,14 +2569,14 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
             }
             val rest = playlist.tracks.drop(popular)
             if (popular == 0 || rest.isNotEmpty()) item(key = "artist:songs") {
-                Text(if (popular > 0) "More songs" else "Songs", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = if (popular > 0) 10.dp else 0.dp, bottom = 4.dp))
+                Text(if (popular > 0) t("More songs") else t("Songs"), fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = if (popular > 0) 10.dp else 0.dp, bottom = 4.dp))
             }
             when {
                 library.openPlaylistLoading -> item(key = "artist:loading") { LoadingSection() }
                 library.openPlaylistError != null -> item(key = "artist:problem") { LibraryProblem(library.openPlaylistError!!, state) }
                 playlist.tracks.isEmpty() -> item(key = "artist:empty") {
                     Text(
-                        "${artist.provider.displayName} has no songs to play by ${artist.name}.",
+                        t("{0} has no songs to play by {1}.", artist.provider.displayName, artist.name),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -2649,8 +2662,8 @@ private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fr
  */
 internal fun likeLabel(provider: ProviderType, liked: Boolean): String = when (provider) {
 
-    ProviderType.SPOTIFY -> if (liked) "Remove from Liked Songs on Spotify" else "Save to Liked Songs on Spotify"
-    else -> if (liked) "Remove from your ${provider.displayName} likes" else "Like on ${provider.displayName}"
+    ProviderType.SPOTIFY -> if (liked) t("Remove from Liked Songs on Spotify") else t("Save to Liked Songs on Spotify")
+    else -> if (liked) t("Remove from your {0} likes", provider.displayName) else t("Like on {0}", provider.displayName)
 }
 
 /**
@@ -2661,11 +2674,11 @@ internal fun likeLabel(provider: ProviderType, liked: Boolean): String = when (p
  * nothing: what can be liked is the YouTube Music recording one of their songs is matched to, once it plays.
  */
 internal fun likeUnavailable(provider: ProviderType): String = when (provider) {
-    ProviderType.BANDCAMP -> "Bandcamp has no likes; its wishlist is kept on Bandcamp"
-    ProviderType.LOCAL -> "Files on this computer cannot be liked"
+    ProviderType.BANDCAMP -> t("Bandcamp has no likes; its wishlist is kept on Bandcamp")
+    ProviderType.LOCAL -> t("Files on this computer cannot be liked")
     ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL ->
-        "${provider.displayName} songs can't be liked from Noctorium yet; once one plays, its YouTube Music match can be"
-    else -> "Sign in to ${provider.displayName} to like tracks"
+        t("{0} songs can't be liked from Noctorium yet; once one plays, its YouTube Music match can be", provider.displayName)
+    else -> t("Sign in to {0} to like tracks", provider.displayName)
 }
 
 /**
@@ -2703,7 +2716,7 @@ private fun TrackMenu(track: Track, state: AppState) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton({ expanded = true }, Modifier.size(36.dp)) {
-            Icon(Icons.Default.MoreVert, "Track actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.MoreVert, t("Track actions"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // The song's menu, the same one the player bar's song opens on a right click: see SongMenu.
         SongMenu(track, state, expanded) { expanded = false }
@@ -2723,17 +2736,16 @@ internal fun EditTrackDialog(track: Track, existing: TrackEdit?, state: AppState
     var artist by remember { mutableStateOf(track.artistLine) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Edit details") },
+        title = { Text(t("Edit details")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Changes what this track is called here, in the queue, in lyrics searches and in what is " +
-                        "scrobbled. Only on this device; the service is not told.",
+                    t("Changes what this track is called here, in the queue, in lyrics searches and in what is scrobbled. Only on this device; the service is not told."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
-                OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
-                OutlinedTextField(artist, { artist = it }, label = { Text("Artist") }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
+                OutlinedTextField(title, { title = it }, label = { Text(t("Title")) }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
+                OutlinedTextField(artist, { artist = it }, label = { Text(t("Artist")) }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
             }
         },
         confirmButton = {
@@ -2745,14 +2757,14 @@ internal fun EditTrackDialog(track: Track, existing: TrackEdit?, state: AppState
                     artist.takeIf { it.trim() != track.artistLine.trim() || existing?.artist != null },
                 )
                 dismiss()
-            }) { Text("Save") }
+            }) { Text(t("Save")) }
         },
         dismissButton = {
             Row {
                 if (existing != null) {
-                    TextButton({ state.clearTrackEdit(track); dismiss() }) { Text("Use the service's") }
+                    TextButton({ state.clearTrackEdit(track); dismiss() }) { Text(t("Use the service's")) }
                 }
-                TextButton(dismiss) { Text("Cancel") }
+                TextButton(dismiss) { Text(t("Cancel")) }
             }
         },
     )
@@ -2778,9 +2790,9 @@ internal fun AddToPlaylistDialog(
         val likes by state.likes.collectAsState()
         val sync by state.playlistSyncState.collectAsState()
         NewPlaylistDialog(
-            title = "New playlist for ${track.title}",
+            title = t("New playlist for {0}", track.title),
             noctoriumNote = noctoriumPlaylistNote(sync),
-            confirmLabel = "Create and add",
+            confirmLabel = t("Create and add"),
             // A SoundCloud playlist can only hold SoundCloud tracks, so the option is offered only when the
             // track being added could actually go in one -- and the same for YouTube, which used to be offered
             // anything that was not SoundCloud's, a Bandcamp song included.
@@ -2788,7 +2800,7 @@ internal fun AddToPlaylistDialog(
             youTubeReady = likes.youTubeReady && ProviderType.YOUTUBE_MUSIC.acceptsTrack(track),
             // Here the other service is greyed out because the track cannot go there, whatever the state
             // of that account, so the note says that rather than blaming the sign-in.
-            unavailableNote = "Not where a ${track.provider.displayName} track can go.",
+            unavailableNote = t("Not where a {0} track can go.", track.provider.displayName),
         ) { name, destination ->
             dismiss()
             if (name != null) {
@@ -2805,13 +2817,13 @@ internal fun AddToPlaylistDialog(
 
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Add to playlist") },
+        title = { Text(t("Add to playlist")) },
         text = {
             LazyColumn(Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (servicePlaylists.isNotEmpty()) {
                     item {
                         Text(
-                            "ON ${track.provider.displayName.uppercase()}",
+                            t("ON {0}", track.provider.displayName.uppercase()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -2833,7 +2845,7 @@ internal fun AddToPlaylistDialog(
                                 Column(Modifier.weight(1f)) {
                                     Text(playlist.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        playlist.trackCount?.let { "$it tracks • on your account" } ?: "on your account",
+                                        playlist.trackCount?.let { t("{0} tracks • on your account", it) } ?: t("on your account"),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 10.sp,
                                     )
@@ -2844,7 +2856,7 @@ internal fun AddToPlaylistDialog(
                     item {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "IN SPICE",
+                            t("IN SPICE"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -2870,15 +2882,15 @@ internal fun AddToPlaylistDialog(
                                 )
                             }
                             if (playlist.tracks.any { it.queueKey == track.queueKey }) {
-                                Icon(Icons.Default.Check, "Already added", Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Check, t("Already added"), Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { Button({ creating = true }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("New playlist") } },
-        dismissButton = { OutlinedButton(dismiss) { Text("Cancel") } },
+        confirmButton = { Button({ creating = true }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text(t("New playlist")) } },
+        dismissButton = { OutlinedButton(dismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -2909,7 +2921,7 @@ internal fun SpeedButton(
             if (speed != 1f) {
                 Text(speedLabel(speed), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             } else {
-                Icon(Icons.Default.Speed, "Speed", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Speed, t("Speed"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         DropdownMenu(open, { open = false }) {
@@ -2918,8 +2930,7 @@ internal fun SpeedButton(
                 if (onSpotify) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Spotify plays this song in its own app, at its own speed. This one waits for the next song " +
-                            "played here.",
+                        t("Spotify plays this song in its own app, at its own speed. This one waits for the next song played here."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -2967,14 +2978,14 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
                         IconButton(state::toggleShuffle, Modifier.size(34.dp).litMark(queue.shuffleEnabled)) {
                             Icon(
                                 Icons.Default.Shuffle,
-                                "Shuffle",
+                                t("Shuffle"),
                                 Modifier.size(18.dp),
                                 tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                     IconButton(state::previous, Modifier.size(34.dp)) {
-                        Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(20.dp))
+                        Icon(Icons.Default.SkipPrevious, t("Previous track"), Modifier.size(20.dp))
                     }
                     // The one filled control in the bar, so the eye lands on it first.
                     FilledIconButton(
@@ -2992,17 +3003,17 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
                     }
                     // Stop, once asked for: back to the start of the song, paused. See AppState.stop.
                     if (PlayerButton.STOP in shown) {
-                        IconButton(state::stop, Modifier.size(34.dp), enabled = current != null) { Icon(Icons.Default.Stop, "Stop", Modifier.size(19.dp)) }
+                        IconButton(state::stop, Modifier.size(34.dp), enabled = current != null) { Icon(Icons.Default.Stop, t("Stop"), Modifier.size(19.dp)) }
                     }
                     // Lit while next leads somewhere, autoplay's lined-up songs included: see QueueState.hasNext.
                     IconButton(state::next, Modifier.size(34.dp), enabled = queue.hasNext) {
-                        Icon(Icons.Default.SkipNext, "Next track", Modifier.size(20.dp))
+                        Icon(Icons.Default.SkipNext, t("Next track"), Modifier.size(20.dp))
                     }
                     if (PlayerButton.REPEAT in shown) {
                         IconButton(state::cycleRepeat, Modifier.size(34.dp).litMark(queue.repeatMode != RepeatMode.OFF)) {
                             Icon(
                                 if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                                "Repeat",
+                                t("Repeat"),
                                 Modifier.size(18.dp),
                                 tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -3016,7 +3027,7 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
                             IconButton({ addToPlaylist = true }, Modifier.size(34.dp)) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.PlaylistAdd,
-                                    "Add to playlist",
+                                    t("Add to playlist"),
                                     Modifier.size(18.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -3042,7 +3053,7 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    current?.title ?: "Nothing playing",
+                                    current?.title ?: t("Nothing playing"),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontWeight = FontWeight.SemiBold,
@@ -3082,7 +3093,7 @@ private fun InlinePlayerBar(queue: QueueState, playback: PlaybackState, state: A
 private fun BarArtistLine(current: Track?, playback: PlaybackState, state: AppState, fontSize: TextUnit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            playback.errorMessage ?: current?.artistLine ?: "Choose a track to start",
+            playback.errorMessage ?: current?.artistLine ?: t("Choose a track to start"),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = if (playback.errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3149,7 +3160,7 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
         color = if (LocalInGlass.current) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().height(100.dp).clickable(
             enabled = current != null,
-            onClickLabel = "Open now playing",
+            onClickLabel = t("Open now playing"),
             onClick = { state.navigate(Destination.NOW_PLAYING) },
         ),
     ) {
@@ -3186,7 +3197,7 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    current?.title ?: "Nothing playing",
+                                    current?.title ?: t("Nothing playing"),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontWeight = FontWeight.SemiBold,
@@ -3207,13 +3218,13 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
                             IconButton(state::toggleShuffle, Modifier.size(36.dp).litMark(queue.shuffleEnabled)) {
                                 Icon(
                                     Icons.Default.Shuffle,
-                                    "Shuffle",
+                                    t("Shuffle"),
                                     tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
                         FilledTonalIconButton(state::previous, Modifier.size(40.dp)) {
-                            Icon(Icons.Default.SkipPrevious, "Previous track")
+                            Icon(Icons.Default.SkipPrevious, t("Previous track"))
                         }
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(
@@ -3229,20 +3240,20 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
                         }
                         if (PlayerButton.STOP in shown) {
                             Spacer(Modifier.width(4.dp))
-                            IconButton(state::stop, Modifier.size(36.dp), enabled = current != null) { Icon(Icons.Default.Stop, "Stop") }
+                            IconButton(state::stop, Modifier.size(36.dp), enabled = current != null) { Icon(Icons.Default.Stop, t("Stop")) }
                         }
                         Spacer(Modifier.width(8.dp))
                         FilledTonalIconButton(state::next, Modifier.size(40.dp), enabled = queue.hasNext) {
-                            Icon(Icons.Default.SkipNext, "Next track")
+                            Icon(Icons.Default.SkipNext, t("Next track"))
                         }
                         if (PlayerButton.REPEAT in shown) {
                             IconButton(state::cycleRepeat, Modifier.size(36.dp).litMark(queue.repeatMode != RepeatMode.OFF)) {
                                 Icon(
                                     if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                                     when (queue.repeatMode) {
-                                        RepeatMode.OFF -> "Repeat off"
-                                        RepeatMode.ALL -> "Repeat all"
-                                        RepeatMode.ONE -> "Repeat one"
+                                        RepeatMode.OFF -> t("Repeat off")
+                                        RepeatMode.ALL -> t("Repeat all")
+                                        RepeatMode.ONE -> t("Repeat one")
                                     },
                                     tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -3273,7 +3284,7 @@ private fun PlayerBarLayout(queue: QueueState, playback: PlaybackState, state: A
                                     },
                                 ) {
                                     IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }) {
-                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, "Open queue", tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
+                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, t("Open queue"), tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
                                     }
                                 }
                             }
@@ -3327,7 +3338,7 @@ internal fun NowPlayingScreen(queue: QueueState, playback: PlaybackState, state:
     }
 
     if (current == null) {
-        EmptyScreen("Nothing playing", "Choose a track, then click the player to open this view.")
+        EmptyScreen(t("Nothing playing"), t("Choose a track, then click the player to open this view."))
         return
     }
 
@@ -3656,7 +3667,7 @@ internal fun TransportControls(playback: PlaybackState, state: AppState, hasNext
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(state::previous, Modifier.size(44.dp)) {
-            Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(28.dp), tint = ink(.82f))
+            Icon(Icons.Default.SkipPrevious, t("Previous track"), Modifier.size(28.dp), tint = ink(.82f))
         }
         IconButton(
             state::togglePlayback,
@@ -3669,7 +3680,7 @@ internal fun TransportControls(playback: PlaybackState, state: AppState, hasNext
             }
         }
         IconButton(state::next, Modifier.size(44.dp), enabled = hasNext) {
-            Icon(Icons.Default.SkipNext, "Next track", Modifier.size(28.dp), tint = ink(if (hasNext) .82f else .3f))
+            Icon(Icons.Default.SkipNext, t("Next track"), Modifier.size(28.dp), tint = ink(if (hasNext) .82f else .3f))
         }
     }
 }
@@ -3693,19 +3704,19 @@ internal fun HeroFooter(track: Track, playback: PlaybackState, state: AppState, 
         ?.takeIf { it.isNotBlank() }
     // Where the song is playing, while it is not here: said where the album would be, in the accent, unless a line
     // is being sung.
-    val elsewhere = state.connect.collectAsState().value.target?.let { "Playing on ${it.name}" }?.takeIf { activeLine == null }
+    val elsewhere = state.connect.collectAsState().value.target?.let { t("Playing on {0}", it.name) }?.takeIf { activeLine == null }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LikeButton(track, state, size = 34.dp)
         DownloadButton(track, state, size = 34.dp)
         IconButton({ state.copyTrackLink(track) }, Modifier.size(34.dp)) {
-            Icon(Icons.Default.Link, "Copy link", Modifier.size(17.dp), tint = ink(.6f))
+            Icon(Icons.Default.Link, t("Copy link"), Modifier.size(17.dp), tint = ink(.6f))
         }
         val soundOpen by state.visualiserShown.collectAsState()
         // The button only where the visualiser lives on it; elsewhere it is always there.
         if (state.settings.collectAsState().value.preferences.visualiserPlace == app.noctorium.settings.VisualiserPlace.BUTTON) {
             IconButton({ state.setVisualiserOpen(!soundOpen) }, Modifier.size(34.dp)) {
-                Icon(Icons.Default.GraphicEq, "Visualiser", Modifier.size(18.dp), tint = if (soundOpen) MaterialTheme.colorScheme.primary else ink(.6f))
+                Icon(Icons.Default.GraphicEq, t("Visualiser"), Modifier.size(18.dp), tint = if (soundOpen) MaterialTheme.colorScheme.primary else ink(.6f))
             }
         }
         Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
@@ -3731,14 +3742,14 @@ internal fun HeroFooter(track: Track, playback: PlaybackState, state: AppState, 
             IconButton({ state.updateNowPlaying { copy(panelHidden = !panelHidden) } }, Modifier.size(34.dp)) {
                 Icon(
                     Icons.Default.ViewSidebar,
-                    if (look.panelHidden) "Show the panel" else "Hide the panel",
+                    if (look.panelHidden) t("Show the panel") else t("Hide the panel"),
                     Modifier.size(18.dp),
                     tint = if (look.panelHidden) ink(.45f) else ink(.82f),
                 )
             }
         }
         IconButton(arrange, Modifier.size(34.dp)) {
-            Icon(Icons.Default.Tune, "Arrange this screen", Modifier.size(18.dp), tint = ink(.6f))
+            Icon(Icons.Default.Tune, t("Arrange this screen"), Modifier.size(18.dp), tint = ink(.6f))
         }
     }
 }
@@ -3750,18 +3761,18 @@ internal fun HeroFooter(track: Track, playback: PlaybackState, state: AppState, 
 @Composable
 internal fun NowPlayingArranger(look: NowPlayingPreferences, backdrop: NowPlayingBackdrop, state: AppState, close: () -> Unit) {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
-        Text("Arrange now playing", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(t("Arrange now playing"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Spacer(Modifier.height(12.dp))
         NowPlayingLayoutPicker(look.layout, compact = true) { layout -> state.updateNowPlaying { copy(layout = layout) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Cover", CoverStyle.entries, look.cover, { it.displayName }) { cover -> state.updateNowPlaying { copy(cover = cover) } }
+        ChoiceRow(t("Cover"), CoverStyle.entries, look.cover, { it.displayName }) { cover -> state.updateNowPlaying { copy(cover = cover) } }
         Spacer(Modifier.height(14.dp))
-        ChoiceRow("Cover size", CoverSize.entries, look.coverSize, { it.displayName }) { size -> state.updateNowPlaying { copy(coverSize = size) } }
+        ChoiceRow(t("Cover size"), CoverSize.entries, look.coverSize, { it.displayName }) { size -> state.updateNowPlaying { copy(coverSize = size) } }
         Spacer(Modifier.height(14.dp))
-        ChoiceRow("Backdrop", NowPlayingBackdrop.entries, backdrop, { it.displayName }, state::setNowPlayingBackdrop)
+        ChoiceRow(t("Backdrop"), NowPlayingBackdrop.entries, backdrop, { it.displayName }, state::setNowPlayingBackdrop)
         if (look.layout in PANEL_BESIDE) {
             Spacer(Modifier.height(14.dp))
-            ChoiceRow("Panel width", NowPlayingPanelWidth.entries, look.panelWidth, { it.displayName }) { width ->
+            ChoiceRow(t("Panel width"), NowPlayingPanelWidth.entries, look.panelWidth, { it.displayName }) { width ->
                 state.updateNowPlaying { copy(panelWidth = width) }
             }
         }
@@ -3770,7 +3781,7 @@ internal fun NowPlayingArranger(look: NowPlayingPreferences, backdrop: NowPlayin
             close()
             openSettingsPage(state, SettingsPage.NOW_PLAYING)
         }) {
-            Text("More in Settings", fontSize = 12.sp)
+            Text(t("More in Settings"), fontSize = 12.sp)
         }
     }
 }
@@ -3844,8 +3855,8 @@ private fun NowPlayingPanel(
                 NowPlayingTab.LYRICS -> queue.current?.let { LyricsPanel(it, state, large = largeLyrics) }
                 NowPlayingTab.RELATED -> PanelPlaceholder(
                     icon = Icons.Default.AutoAwesome,
-                    title = "Related music",
-                    message = "More music based on the current track will appear here.",
+                    title = t("Related music"),
+                    message = t("More music based on the current track will appear here."),
                 )
             }
         }
@@ -3880,8 +3891,8 @@ private fun NowPlayingPanel(
                 NowPlayingTab.LYRICS -> queue.current?.let { LyricsPanel(it, state, large = largeLyrics) }
                 NowPlayingTab.RELATED -> PanelPlaceholder(
                     icon = Icons.Default.AutoAwesome,
-                    title = "Related music",
-                    message = "More music based on the current track will appear here.",
+                    title = t("Related music"),
+                    message = t("More music based on the current track will appear here."),
                 )
             }
         }
@@ -3907,10 +3918,10 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Sources", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Sources"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             IconButton({ state.loadLyrics(track, forceRefresh = true) }, Modifier.size(34.dp)) {
-                Icon(Icons.Default.Refresh, "Refresh lyrics", Modifier.size(18.dp))
+                Icon(Icons.Default.Refresh, t("Refresh lyrics"), Modifier.size(18.dp))
             }
         }
         Row(
@@ -3926,7 +3937,7 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                 enabled = sourceListState.canScrollBackward,
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(Icons.Default.ChevronLeft, "Previous lyric sources", Modifier.size(18.dp))
+                Icon(Icons.Default.ChevronLeft, t("Previous lyric sources"), Modifier.size(18.dp))
             }
             Box(Modifier.weight(1f).height(53.dp)) {
                 LazyRow(
@@ -3960,7 +3971,7 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                 enabled = sourceListState.canScrollForward,
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(Icons.Default.ChevronRight, "More lyric sources", Modifier.size(18.dp))
+                Icon(Icons.Default.ChevronRight, t("More lyric sources"), Modifier.size(18.dp))
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .18f))
@@ -3980,7 +3991,7 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                 ) {
                     CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 3.dp)
                     Spacer(Modifier.height(12.dp))
-                    Text("Checking ${lyrics.outcomes.size} lyric sources…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(t("Checking {0} lyric sources…", lyrics.outcomes.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
             selectedResult != null && selectedResult.lines.isNotEmpty() -> {
@@ -3997,7 +4008,7 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                     Text(selectedResult.provider.displayName, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(7.dp))
                     Text(
-                        selectedResult.message ?: "Open this provider to view the lyrics.",
+                        selectedResult.message ?: t("Open this provider to view the lyrics."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -4006,7 +4017,7 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                     FilledTonalButton({ state.openExternalUrl(providerPage) }) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Open ${selectedResult.provider.displayName}")
+                        Text(t("Open {0}", selectedResult.provider.displayName))
                     }
                 }
             }
@@ -4021,15 +4032,15 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
 @Composable
 private fun LyricsProviderUnavailable(outcome: LyricsProviderOutcome, refresh: () -> Unit) {
     val (title, message) = when (outcome.status) {
-        LyricsProviderStatus.NOT_FOUND -> "No match on ${outcome.provider.displayName}" to
-            "This source does not currently have lyrics for this version of the track."
-        LyricsProviderStatus.NEEDS_KEY -> "${outcome.provider.displayName} needs access" to
-            "This optional source requires its own API key before Noctorium can search it."
-        LyricsProviderStatus.ERROR -> "${outcome.provider.displayName} is unavailable" to
-            "The source did not respond correctly. Refresh to try it again."
-        LyricsProviderStatus.SEARCHING -> "Checking ${outcome.provider.displayName}" to
-            "Waiting for this source to respond…"
-        else -> "Lyrics unavailable" to (outcome.detail ?: "This source did not return lyrics.")
+        LyricsProviderStatus.NOT_FOUND -> t("No match on {0}", outcome.provider.displayName) to
+            t("This source does not currently have lyrics for this version of the track.")
+        LyricsProviderStatus.NEEDS_KEY -> t("{0} needs access", outcome.provider.displayName) to
+            t("This optional source requires its own API key before Noctorium can search it.")
+        LyricsProviderStatus.ERROR -> t("{0} is unavailable", outcome.provider.displayName) to
+            t("The source did not respond correctly. Refresh to try it again.")
+        LyricsProviderStatus.SEARCHING -> t("Checking {0}", outcome.provider.displayName) to
+            t("Waiting for this source to respond…")
+        else -> t("Lyrics unavailable") to (outcome.detail ?: t("This source did not return lyrics."))
     }
     Column(
         Modifier.fillMaxSize().padding(26.dp),
@@ -4056,7 +4067,7 @@ private fun LyricsProviderUnavailable(outcome: LyricsProviderOutcome, refresh: (
             FilledTonalButton(refresh) {
                 Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Try again")
+                Text(t("Try again"))
             }
         }
     }
@@ -4096,14 +4107,21 @@ internal fun LyricsContent(outcome: LyricsProviderOutcome, positionMs: Long, sta
             Column(Modifier.weight(1f)) {
                 Text(result.provider.displayName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(
-                    if (result.synced) "Synced lyrics" else "Plain lyrics",
+                    if (result.synced) t("Synced lyrics") else t("Plain lyrics"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 10.sp,
                 )
             }
+            val lyrics by state.lyrics.collectAsState()
+            if (lyrics.foreign) {
+                val latin = state.settings.collectAsState().value.preferences.lyricsInLatin
+                lyrics.lettersProblem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp); Spacer(Modifier.width(8.dp)) }
+                FilterChip(latin, { state.setLyricsInLatin(!latin) }, label = { Text(t("Latin letters"), fontSize = 11.sp) })
+                Spacer(Modifier.width(6.dp))
+            }
             result.sourceUrl?.let { url ->
                 TextButton({ state.openExternalUrl(url) }) {
-                    Text("Source", fontSize = 11.sp)
+                    Text(t("Source"), fontSize = 11.sp)
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(14.dp))
                 }
@@ -4207,6 +4225,21 @@ internal fun LyricLineText(line: LyricLine, active: Boolean, synced: Boolean, la
             .then(if (pill) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = .16f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
             .animateContentSize(),
     )
+    // How the line sounds, right under it.
+    line.romanised?.let { latin ->
+        Text(
+            latin,
+            color = colour.copy(alpha = colour.alpha * .75f),
+            fontSize = (if (large) 16.sp else 12.sp) * look.size.scale,
+            lineHeight = (if (large) 21.sp else 16.sp) * look.size.scale,
+            textAlign = when (look.alignment) {
+                LyricsAlignment.AUTO -> if (large) androidx.compose.ui.text.style.TextAlign.Center else null
+                LyricsAlignment.START -> androidx.compose.ui.text.style.TextAlign.Start
+                LyricsAlignment.CENTRE -> androidx.compose.ui.text.style.TextAlign.Center
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        )
+    }
 }
 
 @Composable
@@ -4219,10 +4252,10 @@ private fun LyricsNotFound(outcomes: List<LyricsProviderOutcome>, errorMessage: 
     ) {
         Icon(Icons.Default.Lyrics, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(12.dp))
-        Text("No lyrics found", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(t("No lyrics found"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text(
-            errorMessage ?: "None of the configured sources matched this track.",
+            errorMessage ?: t("None of the configured sources matched this track."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -4230,7 +4263,7 @@ private fun LyricsNotFound(outcomes: List<LyricsProviderOutcome>, errorMessage: 
         if (needsKeys.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Text(
-                "Optional keys unlock: ${needsKeys.joinToString { it.provider.displayName }}",
+                t("Optional keys unlock: {0}", needsKeys.joinToString { it.provider.displayName }),
                 color = MaterialTheme.colorScheme.tertiary,
                 fontSize = 10.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -4249,37 +4282,38 @@ internal fun UpNextPanel(queue: QueueState, state: AppState, compact: Boolean = 
     val where: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             Text(
-                remote?.let { "On ${it.name}" } ?: queue.context?.originType?.name?.lowercase()?.replaceFirstChar(Char::uppercase) ?: "Queue",
+                remote?.let { t("On {0}", it.name) } ?: queue.context?.originType?.name?.lowercase()?.replaceFirstChar(Char::uppercase)?.let { t(it) } ?: t("Queue"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
             )
             Text(
-                "${queue.currentIndex + 1} of ${queue.tracks.size}",
+                t("{0} of {1}", queue.currentIndex + 1, queue.tracks.size),
                 color = ink(.5f),
                 fontSize = 11.sp,
             )
         }
     }
+    val stacked = compact || Languages.locale.language == "ru"
     val pills: @Composable () -> Unit = {
         // Pills rather than icon buttons, so the two destructive-ish actions read clearly.
-        QueueActionPill("Shuffle", Icons.Default.Shuffle, queue.shuffleEnabled, state::toggleShuffle)
+        QueueActionPill(t("Shuffle"), Icons.Default.Shuffle, queue.shuffleEnabled, state::toggleShuffle)
         if (remote == null) {
             // Autoplay's switch where its songs are: lit while it lines songs up after the queue.
             val autoplay = settings.preferences.autoplay
-            QueueActionPill("Autoplay", Icons.Default.AllInclusive, autoplay) { state.setAutoplay(!autoplay) }
-            QueueActionPill("Clear", Icons.Default.Close, false, state::clearQueue)
+            QueueActionPill(t("Autoplay"), Icons.Default.AllInclusive, autoplay) { state.setAutoplay(!autoplay) }
+            QueueActionPill(t("Clear"), Icons.Default.Close, false, state::clearQueue)
             if (queue.tracks.isNotEmpty()) QueueActionsMenu(queue, state) { savedAs = it }
         }
     }
     Column(Modifier.fillMaxSize()) {
-        if (compact) {
+        if (stacked) {
             // In the narrow panel beside the page the pills take a row of their own: beside them, what the
             // queue is and how far into it was squeezed to a letter a line.
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 where(Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
+                FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
             }
         } else {
             Row(
@@ -4293,7 +4327,7 @@ internal fun UpNextPanel(queue: QueueState, state: AppState, compact: Boolean = 
         }
         savedAs?.let { name ->
             Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                LibraryNotice("Saved the queue as \"$name\". It is in your library.") { savedAs = null }
+                LibraryNotice(t("Saved the queue as \"{0}\". It is in your library.", name)) { savedAs = null }
             }
         }
         HorizontalDivider(color = ink(.07f))
@@ -4391,7 +4425,7 @@ private fun QueueRow(track: Track, index: Int, playing: Boolean, state: AppState
                 if (covers) RemoteArtwork(track.artworkUrl, track.provider, Modifier.fillMaxSize())
                 if (playing) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (covers) .45f else 0f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.GraphicEq, "Playing", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.GraphicEq, t("Playing"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -4415,10 +4449,10 @@ private fun QueueRow(track: Track, index: Int, playing: Boolean, state: AppState
             }
             if (hovered) {
                 IconButton({ state.jumpToQueueItem(index) }, Modifier.size(30.dp)) {
-                    Icon(Icons.Default.PlayArrow, "Play now", Modifier.size(18.dp), tint = ink(.85f))
+                    Icon(Icons.Default.PlayArrow, t("Play now"), Modifier.size(18.dp), tint = ink(.85f))
                 }
                 IconButton({ state.removeQueueItem(index) }, Modifier.size(30.dp)) {
-                    Icon(Icons.Default.Close, "Remove from queue", Modifier.size(16.dp), tint = ink(.6f))
+                    Icon(Icons.Default.Close, t("Remove from queue"), Modifier.size(16.dp), tint = ink(.6f))
                 }
             } else {
                 track.durationMs?.let {
@@ -4458,11 +4492,11 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
-                ScreenTitle("Queue", 32.sp)
+                ScreenTitle(t("Queue"), 32.sp)
                 Text(
                     listOfNotNull(
-                        remote?.let { "On ${it.name}" },
-                        if (queue.tracks.isEmpty()) "Nothing queued" else "${pluralTracks(queue.tracks.size)} • ${queue.currentIndex + 1} playing",
+                        remote?.let { t("On {0}", it.name) },
+                        if (queue.tracks.isEmpty()) t("Nothing queued") else t("{0} • {1} playing", pluralTracks(queue.tracks.size), queue.currentIndex + 1),
                     ).joinToString(" • "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
@@ -4471,20 +4505,20 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
             Spacer(Modifier.weight(1f))
             if (queue.tracks.isNotEmpty() && remote == null) {
                 // Beside Clear, for the queue as the song playing alone: see AppState.clearAllButCurrent.
-                TextButton(state::clearAllButCurrent, enabled = canClearAllButCurrent(queue)) { Icon(Icons.Default.PlaylistRemove, null); Spacer(Modifier.width(6.dp)); Text("Clear all but this song") }
-                TextButton(state::clearQueue) { Icon(Icons.Default.ClearAll, null); Spacer(Modifier.width(6.dp)); Text("Clear") }
+                TextButton(state::clearAllButCurrent, enabled = canClearAllButCurrent(queue)) { Icon(Icons.Default.PlaylistRemove, null); Spacer(Modifier.width(6.dp)); Text(t("Clear all but this song")) }
+                TextButton(state::clearQueue) { Icon(Icons.Default.ClearAll, null); Spacer(Modifier.width(6.dp)); Text(t("Clear")) }
                 QueueActionsMenu(queue, state) { savedAs = it }
             }
         }
         savedAs?.let { name ->
             Spacer(Modifier.height(10.dp))
-            LibraryNotice("Saved the queue as \"$name\". It is in your library.") { savedAs = null }
+            LibraryNotice(t("Saved the queue as \"{0}\". It is in your library.", name)) { savedAs = null }
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(
                 onClick = state::toggleShuffle,
-                label = { Text(if (queue.shuffleEnabled) "Shuffle on" else "Shuffle") },
+                label = { Text(if (queue.shuffleEnabled) t("Shuffle on") else t("Shuffle")) },
                 leadingIcon = { Icon(Icons.Default.Shuffle, null, Modifier.size(18.dp)) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
@@ -4497,9 +4531,9 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
                 label = {
                     Text(
                         when (queue.repeatMode) {
-                            RepeatMode.OFF -> "Repeat"
-                            RepeatMode.ALL -> "Repeat all"
-                            RepeatMode.ONE -> "Repeat one"
+                            RepeatMode.OFF -> t("Repeat")
+                            RepeatMode.ALL -> t("Repeat all")
+                            RepeatMode.ONE -> t("Repeat one")
                         },
                     )
                 },
@@ -4518,7 +4552,7 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
                 val autoplay = settings.preferences.autoplay
                 AssistChip(
                     onClick = { state.setAutoplay(!autoplay) },
-                    label = { Text(if (autoplay) "Autoplay on" else "Autoplay off") },
+                    label = { Text(if (autoplay) t("Autoplay on") else t("Autoplay off")) },
                     leadingIcon = { Icon(Icons.Default.AllInclusive, null, Modifier.size(18.dp)) },
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = if (autoplay) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
@@ -4531,7 +4565,7 @@ internal fun QueueScreen(queue: QueueState, state: AppState) {
         }
         Spacer(Modifier.height(18.dp))
         if (queue.tracks.isEmpty()) {
-            EmptyScreen("Your queue is empty", "Play a section or add tracks from the ⋮ menu.")
+            EmptyScreen(t("Your queue is empty"), t("Play a section or add tracks from the ⋮ menu."))
         } else {
             LazyColumn(Modifier.classicScrollbar(list), state = list, verticalArrangement = Arrangement.spacedBy(settings.preferences.density.space(6).dp), contentPadding = chromePadding(bottom = 20.dp)) {
                 itemsIndexed(queue.tracks, key = { index, track -> "${track.queueKey}:$index" }) { index, track ->
@@ -4562,7 +4596,7 @@ private fun QueueTrackRow(track: Track, index: Int, queue: QueueState, state: Ap
         val density = LocalDensityLook.current
         Row(Modifier.fillMaxWidth().padding(density.space(8).dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                if (playing) Icon(Icons.Default.GraphicEq, "Playing", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                if (playing) Icon(Icons.Default.GraphicEq, t("Playing"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 else Text((index + 1).toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
             if (state.settings.collectAsState().value.preferences.queueCovers) {
@@ -4575,13 +4609,13 @@ private fun QueueTrackRow(track: Track, index: Int, queue: QueueState, state: Ap
             }
             ProviderBadge(track.provider, compact = true)
             IconButton({ state.moveQueueItem(index, index - 1) }, enabled = index > 0, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.KeyboardArrowUp, "Move up", Modifier.size(19.dp))
+                Icon(Icons.Default.KeyboardArrowUp, t("Move up"), Modifier.size(19.dp))
             }
             IconButton({ state.moveQueueItem(index, index + 1) }, enabled = index < queue.tracks.lastIndex, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.KeyboardArrowDown, "Move down", Modifier.size(19.dp))
+                Icon(Icons.Default.KeyboardArrowDown, t("Move down"), Modifier.size(19.dp))
             }
             IconButton({ state.removeQueueItem(index) }, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.Close, "Remove", Modifier.size(18.dp))
+                Icon(Icons.Default.Close, t("Remove"), Modifier.size(18.dp))
             }
         }
     }
@@ -4920,17 +4954,17 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
         PlayerBarEditorCard(preferences, state)
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Tune, "Player bar")
+            CardHeading(Icons.Default.Tune, t("Player bar"))
             Spacer(Modifier.height(6.dp))
             Text(
-                "The bar with the controls on it, along the foot of the window or the top.",
+                t("The bar with the controls on it, along the foot of the window or the top."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(15.dp))
-            SettingAnchor("Player bar layout") {
+            SettingAnchor(t("Player bar layout")) {
                 Column {
-                    Text("Player bar layout", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("Player bar layout"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(9.dp))
                     PlayerBarStylePicker(preferences.playerBarStyle, state::setPlayerBarStyle)
                     Spacer(Modifier.height(7.dp))
@@ -4945,15 +4979,15 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
             if (preferences.playerBarStyle == PlayerBarStyle.TASKBAR) {
                 Spacer(Modifier.height(12.dp))
                 ToggleRow(
-                    "Show the clock",
-                    "The time in the taskbar's tray, as Windows showed it in the corner of the screen.",
+                    t("Show the clock"),
+                    t("The time in the taskbar's tray, as Windows showed it in the corner of the screen."),
                     preferences.taskbarClock,
                     change = state::setTaskbarClock,
                 )
             }
             Spacer(Modifier.height(15.dp))
             ChoiceRow(
-                "Player bar position",
+                t("Player bar position"),
                 PlayerBarPosition.entries,
                 preferences.playerBarPosition,
                 { it.displayName },
@@ -4970,17 +5004,17 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.LinearScale, "Seek bar")
+            CardHeading(Icons.Default.LinearScale, t("Seek bar"))
             Spacer(Modifier.height(6.dp))
             Text(
-                "Used in the player bar and on the now playing screen. Both can be dragged and clicked to seek.",
+                t("Used in the player bar and on the now playing screen. Both can be dragged and clicked to seek."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(15.dp))
-            SettingAnchor("Seek bar style") {
+            SettingAnchor(t("Seek bar style")) {
                 Column {
-                    Text("Seek bar style", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("Seek bar style"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(9.dp))
                     ProgressBarStyle.entries.forEach { option ->
                         ProgressStyleOption(
@@ -4992,7 +5026,7 @@ internal fun PlayerBarSettingsPanel(preferences: NoctoriumPreferences, state: Ap
                     }
                 }
             }
-            ChoiceRow("Right-hand figure", TimeDisplay.entries, preferences.timeDisplay, { it.displayName }, state::setTimeDisplay)
+            ChoiceRow(t("Right-hand figure"), TimeDisplay.entries, preferences.timeDisplay, { it.displayName }, state::setTimeDisplay)
         }
 
         VolumeLookCard(preferences, state)
@@ -5022,12 +5056,10 @@ internal fun NowPlayingSettingsPanel(preferences: NoctoriumPreferences, state: A
 internal fun ThemeSettingsPanel(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPageColumn {
         SettingsPanelCard {
-            CardHeading(Icons.Default.Palette, "Theme")
+            CardHeading(Icons.Default.Palette, t("Theme"))
             Spacer(Modifier.height(6.dp))
             Text(
-                "Noctorium's own; the Glow themes, near-black lit by a soft light, Afterglow's in the colour of the " +
-                    "cover playing; the palettes you may already know from your editor and terminal; and Glass, which lets the " +
-                    "desktop show through the window. The desktop and the phone share the choice.",
+                t("Noctorium's own; the Glow themes, near-black lit by a soft light, Afterglow's in the colour of the cover playing; the palettes you may already know from your editor and terminal; and Glass, which lets the desktop show through the window. The desktop and the phone share the choice."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -5097,9 +5129,9 @@ internal fun BrowsingSettingsPanel(preferences: NoctoriumPreferences, state: App
 @Composable
 internal fun HomeLayoutCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.GridView, "Home layout")
+        CardHeading(Icons.Default.GridView, t("Home layout"))
         Spacer(Modifier.height(8.dp))
-        SettingAnchor("Home layout") {
+        SettingAnchor(t("Home layout")) {
             Column {
                 app.noctorium.settings.HomeLayout.entries.forEach { choice ->
                     val selected = preferences.homeLayout == choice
@@ -5123,12 +5155,11 @@ internal fun HomeLayoutCard(preferences: NoctoriumPreferences, state: AppState) 
 @Composable
 internal fun SkipNonMusicCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.PlayCircle, "Skipping")
+        CardHeading(Icons.Default.PlayCircle, t("Skipping"))
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Skip the parts of a YouTube video that are not the music",
-            "Intros, outros, sponsor reads and talking, as marked by SponsorBlock's contributors. " +
-                "YouTube Music tracks are never touched. Asks sponsor.ajay.app by a hash of the video id.",
+            t("Skip the parts of a YouTube video that are not the music"),
+            t("Intros, outros, sponsor reads and talking, as marked by SponsorBlock's contributors. YouTube Music tracks are never touched. Asks sponsor.ajay.app by a hash of the video id."),
             preferences.skipNonMusic,
             change = state::setSkipNonMusic,
         )
@@ -5139,13 +5170,13 @@ internal fun SkipNonMusicCard(preferences: NoctoriumPreferences, state: AppState
 @Composable
 internal fun EngineCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Search, "Engine")
+        CardHeading(Icons.Default.Search, t("Engine"))
         Spacer(Modifier.height(4.dp))
-        SettingAnchor("Engine") {
+        SettingAnchor(t("Engine")) {
             Column {
                 listOf(
-                    false to ("Original engine" to "yt-dlp, as Noctorium has always used. The default."),
-                    true to ("Noctorium engine" to "Noctorium's own: finds YouTube songs and their audio faster. New; what it cannot find, the original still does."),
+                    false to (t("Original engine") to t("yt-dlp, as Noctorium has always used. The default.")),
+                    true to (t("Noctorium engine") to t("Noctorium's own: finds YouTube songs and their audio faster. New; what it cannot find, the original still does.")),
                 ).forEach { (noctorium, text) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { state.setNoctoriumEngine(noctorium) }.padding(vertical = 2.dp),
@@ -5168,13 +5199,13 @@ internal fun EngineCard(preferences: NoctoriumPreferences, state: AppState) {
 internal fun PlayerCard(preferences: NoctoriumPreferences, state: AppState) {
     val fallback by state.playerFallback.collectAsState()
     SettingsPanelCard {
-        CardHeading(Icons.Default.PlayCircle, "Player")
+        CardHeading(Icons.Default.PlayCircle, t("Player"))
         Spacer(Modifier.height(4.dp))
-        SettingAnchor("Player") {
+        SettingAnchor(t("Player")) {
             Column {
                 listOf(
-                    false to ("Standard player" to "mpv, as Noctorium has always used. The default."),
-                    true to ("Noctorium player" to "Noctorium's own, new and growing. Not yet: equaliser, volume booster, speed, crossfade, visualiser. A song it cannot play yet plays on the standard one."),
+                    false to (t("Standard player") to t("mpv, as Noctorium has always used. The default.")),
+                    true to (t("Noctorium player") to t("Noctorium's own, new and growing. Not yet: equaliser, volume booster, speed, crossfade, visualiser. A song it cannot play yet plays on the standard one.")),
                 ).forEach { (ours, text) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { state.setNoctoriumPlayer(ours) }.padding(vertical = 2.dp),
@@ -5187,7 +5218,7 @@ internal fun PlayerCard(preferences: NoctoriumPreferences, state: AppState) {
                         }
                     }
                 }
-                Text("Changes from the next song.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(t("Changes from the next song."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 if (preferences.noctoriumPlayer) fallback?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
             }
         }
@@ -5203,26 +5234,26 @@ internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {
         used = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { state.songCacheBytes() }
     }
     SettingsPanelCard {
-        CardHeading(Icons.Default.SaveAlt, "Song cache")
+        CardHeading(Icons.Default.SaveAlt, t("Song cache"))
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Keep songs as they play",
-            "Once a song has loaded whole it is kept on this computer, so playing it again starts at once and works with no internet. With either engine. Never radio.",
+            t("Keep songs as they play"),
+            t("Once a song has loaded whole it is kept on this computer, so playing it again starts at once and works with no internet. With either engine. Never radio."),
             preferences.songCache,
             change = state::setSongCache,
         )
         ToggleRow(
-            "Load the next song ahead",
-            "While a song plays, the next one in the queue is saved whole, so skipping to it starts at once. Not on a metered connection, and only with the song cache on.",
+            t("Load the next song ahead"),
+            t("While a song plays, the next one in the queue is saved whole, so skipping to it starts at once. Not on a metered connection, and only with the song cache on."),
             preferences.loadNextAhead && preferences.songCache,
             enabled = preferences.songCache,
             change = state::setLoadNextAhead,
         )
-        ChoiceRow("At most", app.noctorium.playback.SongCache.SIZES_MB, preferences.songCacheMb, { app.noctorium.playback.SongCache.describe(it * app.noctorium.playback.SongCache.MB) }, state::setSongCacheSize)
+        ChoiceRow(t("At most"), app.noctorium.playback.SongCache.SIZES_MB, preferences.songCacheMb, { app.noctorium.playback.SongCache.describe(it * app.noctorium.playback.SongCache.MB) }, state::setSongCacheSize)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                used?.let { "Kept now: ${app.noctorium.playback.SongCache.describe(it)}. The songs played longest ago make room first." } ?: "Measuring…",
+                used?.let { t("Kept now: {0}. The songs played longest ago make room first.", app.noctorium.playback.SongCache.describe(it)) } ?: t("Measuring…"),
                 Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
@@ -5233,7 +5264,7 @@ internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { state.clearSongCache() }
                     cleared++
                 }
-            }, enabled = (used ?: 0L) > 0L) { Text("Empty the cache") }
+            }, enabled = (used ?: 0L) > 0L) { Text(t("Empty the cache")) }
         }
     }
 }
@@ -5242,10 +5273,10 @@ internal fun SongCacheCard(preferences: NoctoriumPreferences, state: AppState) {
 @Composable
 internal fun StartPageCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Start, "Opening")
+        CardHeading(Icons.Default.Start, t("Opening"))
         Spacer(Modifier.height(12.dp))
-        ChoiceRow("Open Noctorium on", StartPage.entries, preferences.startPage, { it.displayName }, state::setStartPage)
-        ChoiceRow("Settings button", SettingsButton.entries, preferences.settingsButton, { it.displayName }, state::setSettingsButton)
+        ChoiceRow(t("Open Noctorium on"), StartPage.entries, preferences.startPage, { it.displayName }, state::setStartPage)
+        ChoiceRow(t("Settings button"), SettingsButton.entries, preferences.settingsButton, { it.displayName }, state::setSettingsButton)
     }
 }
 
@@ -5256,11 +5287,11 @@ internal fun StartPageCard(preferences: NoctoriumPreferences, state: AppState) {
 @Composable
 internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Palette, "Colour")
+        CardHeading(Icons.Default.Palette, t("Colour"))
         Spacer(Modifier.height(12.dp))
-        SettingAnchor("Accent") {
+        SettingAnchor(t("Accent")) {
             Column {
-                Text("Accent", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Accent"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(9.dp))
                 // Swatches rather than names: the colour is the label.
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -5276,9 +5307,9 @@ internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppSta
                 Spacer(Modifier.height(6.dp))
                 Text(
                     when (preferences.accent) {
-                        AccentPreset.ARTWORK -> "The interface follows the cover of whatever is playing."
-                        AccentPreset.THEME -> "The accent the theme was designed with."
-                        AccentPreset.CUSTOM -> "Your own colour, wherever the theme would have put its accent."
+                        AccentPreset.ARTWORK -> t("The interface follows the cover of whatever is playing.")
+                        AccentPreset.THEME -> t("The accent the theme was designed with.")
+                        AccentPreset.CUSTOM -> t("Your own colour, wherever the theme would have put its accent.")
                         else -> preferences.accent.displayName
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -5293,14 +5324,14 @@ internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppSta
         }
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "Animations",
-            "Screens ease in, pages slide, and a new track's name rises into place. Off makes every change instant.",
+            t("Animations"),
+            t("Screens ease in, pages slide, and a new track's name rises into place. Off makes every change instant."),
             preferences.animations,
             change = state::setAnimations,
         )
         Spacer(Modifier.height(16.dp))
         ChoiceRow(
-            "Surfaces",
+            t("Surfaces"),
             SurfaceStyle.entries,
             preferences.surfaceStyle,
             { it.displayName },
@@ -5310,13 +5341,13 @@ internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppSta
         Text(preferences.surfaceStyle.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "Material 3 Expressive",
-            "Big rounded shapes and surfaces tinted by the accent, the way Material 3 draws them. The corners below give way to it.",
+            t("Material 3 Expressive"),
+            t("Big rounded shapes and surfaces tinted by the accent, the way Material 3 draws them. The corners below give way to it."),
             preferences.materialExpressive,
             change = state::setMaterialExpressive,
         )
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Corners", CornerStyle.entries, preferences.cornerStyle, { it.displayName }, state::setCornerStyle)
+        ChoiceRow(t("Corners"), CornerStyle.entries, preferences.cornerStyle, { it.displayName }, state::setCornerStyle)
     }
 }
 
@@ -5324,12 +5355,16 @@ internal fun ColourSettingsCard(preferences: NoctoriumPreferences, state: AppSta
 @Composable
 internal fun TextSettingsCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.TextFields, "Text")
+        CardHeading(Icons.Default.TextFields, t("Text"))
         Spacer(Modifier.height(12.dp))
-        ChoiceRow("Text size", TextSize.entries, preferences.textSize, { it.displayName }, state::setTextSize)
+        ChoiceRow(t("Language"), Language.entries, preferences.language, { if (it == Language.SYSTEM) t("System") else it.displayName }, state::setLanguage)
+        Spacer(Modifier.height(6.dp))
+        Text(t("What Noctorium is written in. System follows this computer."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        Spacer(Modifier.height(16.dp))
+        ChoiceRow(t("Text size"), TextSize.entries, preferences.textSize, { it.displayName }, state::setTextSize)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Everything at once, on top of whatever text size the machine is already set to.",
+            t("Everything at once, on top of whatever text size the machine is already set to."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -5345,7 +5380,7 @@ internal fun PlayerButtonsSetting(preferences: NoctoriumPreferences, state: AppS
     val toolbar = preferences.playerBarStyle == PlayerBarStyle.TOOLBAR
     Column {
         ToggleChips(
-            "Buttons on the player bar",
+            t("Buttons on the player bar"),
             PlayerButton.entries,
             on = { preferences.desktop.showsPlayerButton(it, partOfLayout = toolbar && it in TOOLBAR_BUTTONS) },
             name = { it.displayName },
@@ -5355,9 +5390,7 @@ internal fun PlayerButtonsSetting(preferences: NoctoriumPreferences, state: AppS
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Lit ones are on the bar, in every layout. Play, pause and the two skips always stay, and so do " +
-                "download and add to playlist while the window has room for them. Connect only appears once there is a device to play on, and a hidden sleep timer or Connect still shows while it is in use. " +
-                "Stop waits to be asked for, except on the Toolbar, whose own row it is part of.",
+            t("Lit ones are on the bar, in every layout. Play, pause and the two skips always stay, and so do download and add to playlist while the window has room for them. Connect only appears once there is a device to play on, and a hidden sleep timer or Connect still shows while it is in use. Stop waits to be asked for, except on the Toolbar, whose own row it is part of."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -5368,12 +5401,12 @@ internal fun PlayerButtonsSetting(preferences: NoctoriumPreferences, state: AppS
 @Composable
 internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.GridView, "Browsing")
+        CardHeading(Icons.Default.GridView, t("Browsing"))
         Spacer(Modifier.height(12.dp))
-        ChoiceRow("Card size", CardSize.entries, preferences.cardSize, { it.displayName }, state::setCardSize)
+        ChoiceRow(t("Card size"), CardSize.entries, preferences.cardSize, { it.displayName }, state::setCardSize)
         Spacer(Modifier.height(16.dp))
         ChoiceRow(
-            "Service badges",
+            t("Service badges"),
             BadgePolicy.entries,
             preferences.badgePolicy,
             { it.displayName },
@@ -5383,7 +5416,7 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         Text(preferences.badgePolicy.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Spacer(Modifier.height(16.dp))
         ChoiceRow(
-            "Play and menu buttons",
+            t("Play and menu buttons"),
             HoverControls.entries,
             preferences.hoverControls,
             { it.displayName },
@@ -5394,7 +5427,7 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         Spacer(Modifier.height(16.dp))
         val hiddenHome = preferences.hiddenHomeParts
         ToggleChips(
-            "On Home",
+            t("On Home"),
             HomePart.entries,
             on = { it !in hiddenHome },
             name = { it.displayName },
@@ -5403,9 +5436,9 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         Text(
             // The parts put away are named, so nobody is left wondering where a row went.
             if (hiddenHome.isEmpty()) {
-                "Everything is on Home. Click a part to put it away."
+                t("Everything is on Home. Click a part to put it away.")
             } else {
-                "Put away: " + HomePart.entries.filter { it in hiddenHome }.joinToString { it.displayName } + "."
+                t("Put away: {0}.", HomePart.entries.filter { it in hiddenHome }.joinToString { it.displayName })
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
@@ -5414,30 +5447,27 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         // What a Hybrid search asks, beside what Home shows, since both are which services fill a page.
         val asked = preferences.hybridSearch
         ToggleChips(
-            "Hybrid search asks",
+            t("Hybrid search asks"),
             HYBRID_SEARCH_SERVICES,
             on = { it in asked },
             name = ::hybridServiceName,
         ) { service, on -> state.setHybridSearchService(service, on) }
         Spacer(Modifier.height(6.dp))
         Text(
-            "At least one always stays. Spotify answers only while its songs play on Spotify, " +
-                "and Tidal once it is set up. Apple Music, Deezer and Tidal are off at first: their " +
-                "songs are matched on YouTube Music to play, so they mostly repeat its results more slowly.",
+            t("At least one always stays. Spotify answers only while its songs play on Spotify, and Tidal once it is set up. Apple Music, Deezer and Tidal are off at first: their songs are matched on YouTube Music to play, so they mostly repeat its results more slowly."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Play links pasted into Search",
-            "A YouTube, YouTube Music, SoundCloud, Spotify or other music link pasted into the search box plays at once, " +
-                "with no need for the Link page. Off: a link is searched for like anything else.",
+            t("Play links pasted into Search"),
+            t("A YouTube, YouTube Music, SoundCloud, Spotify or other music link pasted into the search box plays at once, with no need for the Link page. Off: a link is searched for like anything else."),
             preferences.playLinksFromSearch,
         ) { state.setPlayLinksFromSearch(it) }
         Spacer(Modifier.height(16.dp))
         val hiddenPages = preferences.desktop.hiddenDestinations
         ToggleChips(
-            "In the sidebar",
+            t("In the sidebar"),
             HIDEABLE_DESTINATIONS,
             on = { sidebarShows(it, hiddenPages) },
             name = { it.sidebarLabel() },
@@ -5447,14 +5477,13 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
         }
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Playlists in the sidebar",
-            "Your library's playlists under the sidebar's pages, scrolling on their own; a click opens one.",
+            t("Playlists in the sidebar"),
+            t("Your library's playlists under the sidebar's pages, scrolling on their own; a click opens one."),
             preferences.desktop.sidebarPlaylists,
         ) { on -> state.updateDesktop { copy(sidebarPlaylists = on) } }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Home and Settings are always there. A page left out is still a key away, since 1 to 8 go to each " +
-                "in the sidebar's order, and the player bar still opens now playing and the queue.",
+            t("Home and Settings are always there. A page left out is still a key away, since 1 to 8 go to each in the sidebar's order, and the player bar still opens now playing and the queue."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -5462,7 +5491,7 @@ internal fun BrowsingSettingsCard(preferences: NoctoriumPreferences, state: AppS
 }
 
 /** What Plain is on a Glow theme, where it is also what the colour wash becomes. */
-private const val GLOW_BACKDROP = "The theme's own background and its light, which on a Glow theme takes the colour wash's place."
+private val GLOW_BACKDROP: String get() = t("The theme's own background and its light, which on a Glow theme takes the colour wash's place.")
 
 /** The now playing screen: its layout, the cover, what is behind it and what sits beside it. */
 @Composable
@@ -5470,18 +5499,17 @@ internal fun NowPlayingSettingsCard(preferences: NoctoriumPreferences, state: Ap
     val look = preferences.desktop.nowPlaying
     val backdrop = preferences.nowPlayingBackdrop
     SettingsPanelCard {
-        CardHeading(Icons.Default.Album, "Now playing")
+        CardHeading(Icons.Default.Album, t("Now playing"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "The screen the player bar opens. The sliders button on that screen changes all of this in place, " +
-                "and the sidebar button beside it tucks the panel away.",
+            t("The screen the player bar opens. The sliders button on that screen changes all of this in place, and the sidebar button beside it tucks the panel away."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(15.dp))
-        SettingAnchor("Layout") {
+        SettingAnchor(t("Layout")) {
             Column {
-                Text("Layout", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Layout"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(9.dp))
                 NowPlayingLayoutPicker(look.layout) { layout -> state.updateNowPlaying { copy(layout = layout) } }
                 Spacer(Modifier.height(7.dp))
@@ -5489,13 +5517,13 @@ internal fun NowPlayingSettingsCard(preferences: NoctoriumPreferences, state: Ap
             }
         }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Cover", CoverStyle.entries, look.cover, { it.displayName }) { cover -> state.updateNowPlaying { copy(cover = cover) } }
+        ChoiceRow(t("Cover"), CoverStyle.entries, look.cover, { it.displayName }) { cover -> state.updateNowPlaying { copy(cover = cover) } }
         Spacer(Modifier.height(6.dp))
         Text(look.cover.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Cover size", CoverSize.entries, look.coverSize, { it.displayName }) { size -> state.updateNowPlaying { copy(coverSize = size) } }
+        ChoiceRow(t("Cover size"), CoverSize.entries, look.coverSize, { it.displayName }) { size -> state.updateNowPlaying { copy(coverSize = size) } }
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Backdrop", NowPlayingBackdrop.entries, backdrop, { it.displayName }, state::setNowPlayingBackdrop)
+        ChoiceRow(t("Backdrop"), NowPlayingBackdrop.entries, backdrop, { it.displayName }, state::setNowPlayingBackdrop)
         Spacer(Modifier.height(6.dp))
         // On a Glow theme the wash gives way to the theme's own light, so Plain is drawn whichever of the two was
         // chosen. Said here, or choosing the wash would seem to do nothing.
@@ -5505,31 +5533,30 @@ internal fun NowPlayingSettingsCard(preferences: NoctoriumPreferences, state: Ap
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(16.dp))
-        ChoiceRow("Panel width", NowPlayingPanelWidth.entries, look.panelWidth, { it.displayName }) { width ->
+        ChoiceRow(t("Panel width"), NowPlayingPanelWidth.entries, look.panelWidth, { it.displayName }) { width ->
             state.updateNowPlaying { copy(panelWidth = width) }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "For the layouts with the panel at the side, the turntable's included, and Split's right half is never " +
-                "narrower. Sing along gives the lyrics everything the column leaves.",
+            t("For the layouts with the panel at the side, the turntable's included, and Split's right half is never narrower. Sing along gives the lyrics everything the column leaves."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(16.dp))
         // Related is not offered: it has nothing to show yet, and opening on it would be opening on nothing.
-        ChoiceRow("Open the panel on", listOf(NowPlayingTab.UP_NEXT, NowPlayingTab.LYRICS), look.openOn, { it.displayName }) { tab ->
+        ChoiceRow(t("Open the panel on"), listOf(NowPlayingTab.UP_NEXT, NowPlayingTab.LYRICS), look.openOn, { it.displayName }) { tab ->
             state.updateNowPlaying { copy(openOn = tab) }
         }
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "The line being sung, under the cover",
-            "Off shows the album's name there instead.",
+            t("The line being sung, under the cover"),
+            t("Off shows the album's name there instead."),
             look.lyricLine,
         ) { on -> state.updateNowPlaying { copy(lyricLine = on) } }
         Spacer(Modifier.height(12.dp))
         ToggleRow(
-            "Follow button under the artist",
-            "For following the artist on the service the track came from.",
+            t("Follow button under the artist"),
+            t("For following the artist on the service the track came from."),
             look.followButton,
         ) { on -> state.updateNowPlaying { copy(followButton = on) } }
     }
@@ -5705,19 +5732,19 @@ private fun CustomThemeEditor(current: ThemeColours, apply: (ThemeColours) -> Un
     val readable = complete && contrastRatio(parsed[3]!!, parsed[0]!!) >= 4.5
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Your colours", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Your colours"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HexField("Background", background) { background = it }
-            HexField("Panel", panel) { panel = it }
-            HexField("Card", card) { card = it }
-            HexField("Text", text) { text = it }
-            HexField("Muted text", subtext) { subtext = it }
-            HexField("Accent", accent) { accent = it }
+            HexField(t("Background"), background) { background = it }
+            HexField(t("Panel"), panel) { panel = it }
+            HexField(t("Card"), card) { card = it }
+            HexField(t("Text"), text) { text = it }
+            HexField(t("Muted text"), subtext) { subtext = it }
+            HexField(t("Accent"), accent) { accent = it }
         }
-        ToggleRow("Light theme", "Dark writing on a pale page. Tells the window and the title bar which way round the theme is.", light) { light = it }
+        ToggleRow(t("Light theme"), t("Dark writing on a pale page. Tells the window and the title bar which way round the theme is."), light) { light = it }
         if (complete && !readable) {
             Text(
-                "The text and the background are too close to read comfortably (contrast ${"%.1f".format(contrastRatio(parsed[3]!!, parsed[0]!!))}, where 4.5 is the floor).",
+                t("The text and the background are too close to read comfortably (contrast {0}, where 4.5 is the floor).", "%.1f".format(contrastRatio(parsed[3]!!, parsed[0]!!))),
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 11.sp,
             )
@@ -5725,7 +5752,7 @@ private fun CustomThemeEditor(current: ThemeColours, apply: (ThemeColours) -> Un
         Button(
             onClick = { apply(ThemeColours(parsed[0]!!, parsed[1]!!, parsed[2]!!, parsed[3]!!, parsed[4]!!, parsed[5]!!, light)) },
             enabled = complete,
-        ) { Text("Apply") }
+        ) { Text(t("Apply")) }
     }
 }
 
@@ -5774,7 +5801,7 @@ private fun AccentSwatch(option: AccentPreset, themeAccent: Color, customAccent:
                 if (option == AccentPreset.CUSTOM) {
                     Icon(
                         Icons.Default.Colorize,
-                        "Your own colour",
+                        t("Your own colour"),
                         Modifier.size(14.dp),
                         // Written on the colour as anything on an accent is, so a pale one of your own has a
                         // dark dropper on it and a white one is not a white circle.
@@ -5864,7 +5891,7 @@ private val SEEK_BAR_PREVIEW_SONG = Track(
  */
 @Composable
 private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
-    var status by remember { mutableStateOf("Starting the embedded browser…") }
+    var status by remember { mutableStateOf(t("Starting the embedded browser…")) }
     var component by remember { mutableStateOf<java.awt.Component?>(null) }
     var currentUrl by remember { mutableStateOf("") }
     var finishing by remember { mutableStateOf(false) }
@@ -5874,13 +5901,13 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
 
     LaunchedEffect(session) {
         if (session == null) {
-            status = "Noctorium has nowhere to store the browser on this system."
+            status = t("Noctorium has nowhere to store the browser on this system.")
             return@LaunchedEffect
         }
         runCatching {
             session.start(
                 url = SOUNDCLOUD_SIGN_IN,
-                onProgress = { progress -> status = "Preparing Chromium — $progress" },
+                onProgress = { progress -> status = t("Preparing Chromium — {0}", progress) },
                 onPageLoaded = { url -> currentUrl = url },
             )
         }.onSuccess { ui ->
@@ -5891,9 +5918,9 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
             if (session.clearCookies(SOUNDCLOUD_SESSION_URLS)) {
                 session.navigate(SOUNDCLOUD_SIGN_IN)
             }
-            status = "Sign in to SoundCloud below. Noctorium picks the session up on its own."
+            status = t("Sign in to SoundCloud below. Noctorium picks the session up on its own.")
         }.onFailure { error ->
-            status = "Could not start the embedded browser: ${error.message?.take(180)}"
+            status = t("Could not start the embedded browser: {0}", error.message?.take(180))
         }
     }
 
@@ -5914,14 +5941,14 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
             if (token != null && token == rejected) continue
 
             finishing = true
-            status = "Checking the session with SoundCloud…"
+            status = t("Checking the session with SoundCloud…")
             val destination = state.dataDirectory()?.resolve("soundcloud.cookies") ?: return@LaunchedEffect
             // Beside the real file, not over it: see the YouTube window for why.
             val candidate = runCatching {
                 writeCookieFile(cookies, destination.resolveSibling("soundcloud.cookies.checking"))
             }.getOrNull()
             if (candidate == null) {
-                status = "Signed in, but the session could not be written to disk."
+                status = t("Signed in, but the session could not be written to disk.")
                 finishing = false
                 continue
             }
@@ -5931,19 +5958,19 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
                 runCatching { java.nio.file.Files.deleteIfExists(candidate) }
                 rejected = token
                 finishing = false
-                status = "That session has expired. Clearing it so SoundCloud asks you to sign in again…"
+                status = t("That session has expired. Clearing it so SoundCloud asks you to sign in again…")
                 live.clearCookies(SOUNDCLOUD_SESSION_URLS)
                 live.navigate(SOUNDCLOUD_SIGN_IN)
                 continue
             }
             val saved = runCatching { adoptCookieFile(candidate, destination) }.getOrNull()
             if (saved == null) {
-                status = "Signed in, but the session could not be saved."
+                status = t("Signed in, but the session could not be saved.")
                 finishing = false
                 continue
             }
 
-            status = "Signed in — finding your profile…"
+            status = t("Signed in — finding your profile…")
             // SoundCloud answers its own /you/ routes by moving to the real profile, so a short detour
             // through the signed-in browser names the account with no request of Noctorium's own.
             live.navigate(SOUNDCLOUD_OWN_LIKES)
@@ -5963,7 +5990,7 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
     DialogWindow(
         onCloseRequest = close,
         state = rememberDialogState(width = 980.dp, height = 760.dp),
-        title = "Sign in to SoundCloud",
+        title = t("Sign in to SoundCloud"),
     ) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -5980,21 +6007,20 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
                 OutlinedButton({
                     session?.clearCookies(SOUNDCLOUD_SESSION_URLS)
                     session?.navigate(SOUNDCLOUD_SIGN_IN)
-                    status = "Starting over. Sign in to SoundCloud below."
-                }) { Text("Start over") }
+                    status = t("Starting over. Sign in to SoundCloud below.")
+                }) { Text(t("Start over")) }
                 Spacer(Modifier.width(8.dp))
-                Button(close) { Text("Done") }
+                Button(close) { Text(t("Done")) }
             }
             HorizontalDivider()
             component?.let { ui ->
                 SwingPanel(background = Color.Black, factory = { ui }, modifier = Modifier.fillMaxSize())
             } ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 520.dp)) {
-                    Text("Getting the browser ready", fontWeight = FontWeight.Bold)
+                    Text(t("Getting the browser ready"), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Chromium ships with Noctorium, so nothing is being downloaded — it is unpacked once on this " +
-                            "computer and every sign-in after this opens straight away.",
+                        t("Chromium ships with Noctorium, so nothing is being downloaded — it is unpacked once on this computer and every sign-in after this opens straight away."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -6012,7 +6038,7 @@ private fun SoundCloudSignInWindow(state: AppState, close: () -> Unit) {
  */
 @Composable
 private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
-    var status by remember { mutableStateOf("Starting the embedded browser…") }
+    var status by remember { mutableStateOf(t("Starting the embedded browser…")) }
     var component by remember { mutableStateOf<java.awt.Component?>(null) }
     var currentUrl by remember { mutableStateOf("") }
     var finishing by remember { mutableStateOf(false) }
@@ -6022,13 +6048,13 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
 
     LaunchedEffect(session) {
         if (session == null) {
-            status = "Noctorium has nowhere to store the browser on this system."
+            status = t("Noctorium has nowhere to store the browser on this system.")
             return@LaunchedEffect
         }
         runCatching {
             session.start(
                 url = YOUTUBE_SIGN_IN,
-                onProgress = { progress -> status = "Preparing Chromium — $progress" },
+                onProgress = { progress -> status = t("Preparing Chromium — {0}", progress) },
                 onPageLoaded = { url -> currentUrl = url },
             )
         }.onSuccess { ui ->
@@ -6040,9 +6066,9 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
             if (session.clearCookies(YOUTUBE_SESSION_URLS)) {
                 session.navigate(YOUTUBE_SIGN_IN)
             }
-            status = "Sign in with Google below. Noctorium picks the session up on its own."
+            status = t("Sign in with Google below. Noctorium picks the session up on its own.")
         }.onFailure { error ->
-            status = "Could not start the embedded browser: ${error.message?.take(180)}"
+            status = t("Could not start the embedded browser: {0}", error.message?.take(180))
         }
     }
 
@@ -6070,7 +6096,7 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
             if (signature != null && signature == rejected) continue
 
             finishing = true
-            status = "Checking the session with YouTube…"
+            status = t("Checking the session with YouTube…")
             val destination = state.dataDirectory()?.resolve("youtube.cookies") ?: return@LaunchedEffect
             // Written beside the real file and only moved over it once the provider has accepted it. The
             // check needs a file to point at, and writing that file over the working session first would
@@ -6082,7 +6108,7 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
                 writeCookieFile(mergeCookies(cookies, google), destination.resolveSibling("youtube.cookies.checking"))
             }.getOrNull()
             if (candidate == null) {
-                status = "Signed in, but the session could not be written to disk."
+                status = t("Signed in, but the session could not be written to disk.")
                 finishing = false
                 continue
             }
@@ -6090,10 +6116,10 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
             // A cookie being present is not a session. One real request tells the two apart, and without
             // it a dead session is saved, reported as success, and refused by everything afterwards.
             if (state.sessionIsAccepted(ProviderType.YOUTUBE_MUSIC, candidate)) {
-                status = "Signed in — saving the session…"
+                status = t("Signed in — saving the session…")
                 val saved = runCatching { adoptCookieFile(candidate, destination) }.getOrNull()
                 if (saved == null) {
-                    status = "Signed in, but the session could not be saved."
+                    status = t("Signed in, but the session could not be saved.")
                     finishing = false
                     continue
                 }
@@ -6112,7 +6138,7 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
             // the login form while it is there. Clearing it is what turns this window back into a login.
             rejected = signature
             finishing = false
-            status = "That session has expired. Clearing it so Google asks you to sign in again…"
+            status = t("That session has expired. Clearing it so Google asks you to sign in again…")
             live.clearCookies(YOUTUBE_SESSION_URLS)
             live.navigate(YOUTUBE_SIGN_IN)
             visitedMusic = false
@@ -6123,7 +6149,7 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
     DialogWindow(
         onCloseRequest = close,
         state = rememberDialogState(width = 1000.dp, height = 780.dp),
-        title = "Sign in to YouTube Music",
+        title = t("Sign in to YouTube Music"),
     ) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -6148,21 +6174,21 @@ private fun YouTubeSignInWindow(state: AppState, close: () -> Unit) {
                 OutlinedButton({
                     session?.clearCookies(YOUTUBE_SESSION_URLS)
                     session?.navigate(YOUTUBE_SIGN_IN)
-                    status = "Starting over. Sign in with Google below."
-                }) { Text("Start over") }
+                    status = t("Starting over. Sign in with Google below.")
+                }) { Text(t("Start over")) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton({ session?.navigate(YOUTUBE_MUSIC_HOME) }) { Text("Go to YouTube Music") }
+                OutlinedButton({ session?.navigate(YOUTUBE_MUSIC_HOME) }) { Text(t("Go to YouTube Music")) }
                 Spacer(Modifier.width(8.dp))
                 // Named for what it does rather than Cancel, which after a successful sign-in reads as
                 // though it would undo one.
-                Button(close) { Text("Done") }
+                Button(close) { Text(t("Done")) }
             }
             HorizontalDivider()
             component?.let { ui ->
                 SwingPanel(background = Color.Black, factory = { ui }, modifier = Modifier.fillMaxSize())
             } ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "Chromium ships with Noctorium and is unpacked once on this computer.",
+                    t("Chromium ships with Noctorium and is unpacked once on this computer."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -6195,13 +6221,12 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (likes.youTubeReady) "Signed in to YouTube Music" else "Sign in to YouTube Music",
+                        if (likes.youTubeReady) t("Signed in to YouTube Music") else t("Sign in to YouTube Music"),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Signs in on Google's own page inside Noctorium. Your playlists and likes then work through " +
-                            "the same interface the YouTube Music site uses, with no Google Cloud project involved.",
+                        t("Signs in on Google's own page inside Noctorium. Your playlists and likes then work through the same interface the YouTube Music site uses, with no Google Cloud project involved."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -6215,18 +6240,18 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
                 Button({ signInOpen = true }) {
                     Icon(Icons.Default.Login, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text(if (source.isConfigured) "Sign in again" else "Sign in to YouTube Music")
+                    Text(if (source.isConfigured) t("Sign in again") else t("Sign in to YouTube Music"))
                 }
                 // The way SimpMusic signs its desktop in: on the phone, where the account usually already is.
                 OutlinedButton({ phoneOpen = true }) {
                     Icon(Icons.Default.PhoneAndroid, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Sign in with your phone")
+                    Text(t("Sign in with your phone"))
                 }
-                OutlinedButton({ pasteOpen = true }) { Text("Paste cookies") }
+                OutlinedButton({ pasteOpen = true }) { Text(t("Paste cookies")) }
                 if (source.isConfigured) {
-                    OutlinedButton(state::checkYouTubeSignIn) { Text("Check now") }
-                    OutlinedButton({ state.disconnectAccount(ProviderType.YOUTUBE_MUSIC) }) { Text("Disconnect") }
+                    OutlinedButton(state::checkYouTubeSignIn) { Text(t("Check now")) }
+                    OutlinedButton({ state.disconnectAccount(ProviderType.YOUTUBE_MUSIC) }) { Text(t("Disconnect")) }
                 }
             }
             likes.message?.let { message ->
@@ -6235,7 +6260,7 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
                     Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
                         SelectionContainer(Modifier.weight(1f)) { Text(message, fontSize = 11.sp) }
                         IconButton(state::clearLikeMessage, Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, "Dismiss", Modifier.size(14.dp))
+                            Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(14.dp))
                         }
                     }
                 }
@@ -6244,11 +6269,10 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
 
         if (likes.youTubeReady) {
             SettingsPanelCard {
-                CardHeading(Icons.Default.SwitchAccount, "Account and channel")
+                CardHeading(Icons.Default.SwitchAccount, t("Account and channel"))
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Every Google account signed in to this session, and every channel each one owns. Whichever is " +
-                        "chosen is the one Noctorium acts as: its likes, its playlists, its history.",
+                    t("Every Google account signed in to this session, and every channel each one owns. Whichever is chosen is the one Noctorium acts as: its likes, its playlists, its history."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -6257,7 +6281,7 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CheckCircle, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(7.dp))
-                        Text(settings.preferences.youtubeChannelName.ifBlank { "Default channel" }, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(settings.preferences.youtubeChannelName.ifBlank { t("Default channel") }, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 } else {
                     YouTubeChannelChooser(likes.youTubeChannels, settings, state)
@@ -6266,7 +6290,7 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
                 OutlinedButton(state::loadYouTubeChannels) {
                     Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text(if (likes.youTubeChannels.isEmpty()) "Find my channels" else "Refresh")
+                    Text(if (likes.youTubeChannels.isEmpty()) t("Find my channels") else t("Refresh"))
                 }
             }
             SettingsPanelCard { YouTubeHistorySetting(settings, state) }
@@ -6275,16 +6299,16 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
         SettingsPanelCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Security, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp)); Text("What signing in covers", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp)); Text(t("What signing in covers"), fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Your playlists and liked songs, read and written the way the YouTube Music site does.")
-            AccountFact("Liking a YouTube track in Noctorium marks it liked on your account.")
-            AccountFact("Following an artist from the now playing screen follows them on YouTube Music.")
-            AccountFact("What you play here can go into your YouTube Music history, as it would playing it there.")
-            AccountFact("Your library and playlists come from this session; playback itself resolves without it.")
-            AccountFact("Your password goes to Google's page, never to Noctorium, and only the session is kept.")
-            AccountFact("Noctorium checks every few hours that the session still works, renews it if it has gone stale, and says so if it cannot.")
+            AccountFact(t("Your playlists and liked songs, read and written the way the YouTube Music site does."))
+            AccountFact(t("Liking a YouTube track in Noctorium marks it liked on your account."))
+            AccountFact(t("Following an artist from the now playing screen follows them on YouTube Music."))
+            AccountFact(t("What you play here can go into your YouTube Music history, as it would playing it there."))
+            AccountFact(t("Your library and playlists come from this session; playback itself resolves without it."))
+            AccountFact(t("Your password goes to Google's page, never to Noctorium, and only the session is kept."))
+            AccountFact(t("Noctorium checks every few hours that the session still works, renews it if it has gone stale, and says so if it cannot."))
         }
     }
 }
@@ -6325,12 +6349,12 @@ internal fun AccountConnectionPanel(
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        if (source.isConfigured) "Signed in through ${source.describe()}" else "Public mode",
+                        if (source.isConfigured) t("Signed in through {0}", source.describe()) else t("Public mode"),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Noctorium reuses an account you are already signed into. Only the location of the cookies is saved — never the cookies themselves.",
+                        t("Noctorium reuses an account you are already signed into. Only the location of the cookies is saved — never the cookies themselves."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -6347,13 +6371,13 @@ internal fun AccountConnectionPanel(
                         Icon(Icons.Default.Link, null)
                     }
                     Spacer(Modifier.width(7.dp))
-                    Text(if (checking) "Checking…" else if (source.isConfigured) "Save and check" else "Connect and check")
+                    Text(if (checking) t("Checking…") else if (source.isConfigured) t("Save and check") else t("Connect and check"))
                 }
                 if (source.isConfigured) {
                     OutlinedButton({ state.verifyAccount(provider) }, enabled = !checking) {
-                        Icon(Icons.Default.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Check again")
+                        Icon(Icons.Default.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Check again"))
                     }
-                    OutlinedButton({ state.disconnectAccount(provider) }, enabled = !checking) { Text("Disconnect") }
+                    OutlinedButton({ state.disconnectAccount(provider) }, enabled = !checking) { Text(t("Disconnect")) }
                 }
             }
         }
@@ -6367,13 +6391,11 @@ internal fun AccountConnectionPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Cloud, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(9.dp))
-                    Text("Sign in to SoundCloud", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(t("Sign in to SoundCloud"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Signs in on SoundCloud's own page inside Noctorium. SoundCloud issues no API credentials to new " +
-                        "apps, so this is how a first-party login is done — one sign-in covers playback, your " +
-                        "playlists and liking, with no browser cookie fiddling.",
+                    t("Signs in on SoundCloud's own page inside Noctorium. SoundCloud issues no API credentials to new apps, so this is how a first-party login is done — one sign-in covers playback, your playlists and liking, with no browser cookie fiddling."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -6381,12 +6403,11 @@ internal fun AccountConnectionPanel(
                 Button({ signInOpen = true }) {
                     Icon(Icons.Default.Login, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text(if (source.usesCookieFile) "Sign in again" else "Sign in to SoundCloud")
+                    Text(if (source.usesCookieFile) t("Sign in again") else t("Sign in to SoundCloud"))
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Chromium is bundled with Noctorium, so the first sign-in unpacks it rather than downloading it. " +
-                        "Your password goes to SoundCloud's page, never to Noctorium.",
+                    t("Chromium is bundled with Noctorium, so the first sign-in unpacks it rather than downloading it. Your password goes to SoundCloud's page, never to Noctorium."),
                     color = MaterialTheme.colorScheme.tertiary,
                     fontSize = 11.sp,
                 )
@@ -6401,16 +6422,14 @@ internal fun AccountConnectionPanel(
                         tint = if (likes.soundCloudReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.width(9.dp))
-                    Text("Liking tracks on SoundCloud", fontWeight = FontWeight.SemiBold)
+                    Text(t("Liking tracks on SoundCloud"), fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
                     if (likes.soundCloudReady) {
-                        "Connected. Hearts in Noctorium are written to your SoundCloud likes."
+                        t("Connected. Hearts in Noctorium are written to your SoundCloud likes.")
                     } else {
-                        "Reading needs only cookies, but liking writes to your account, so Noctorium needs the session " +
-                            "token from the browser you connected. It is stored encrypted for your Windows account " +
-                            "and nothing else from the cookie jar is kept."
+                        t("Reading needs only cookies, but liking writes to your account, so Noctorium needs the session token from the browser you connected. It is stored encrypted for your Windows account and nothing else from the cookie jar is kept.")
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
@@ -6420,10 +6439,10 @@ internal fun AccountConnectionPanel(
                     Button(state::connectSoundCloudLiking) {
                         Icon(Icons.Default.Lock, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text(if (likes.soundCloudReady) "Refresh token" else "Connect liking")
+                        Text(if (likes.soundCloudReady) t("Refresh token") else t("Connect liking"))
                     }
                     if (likes.soundCloudReady) {
-                        OutlinedButton(state::disconnectSoundCloudLiking) { Text("Disconnect") }
+                        OutlinedButton(state::disconnectSoundCloudLiking) { Text(t("Disconnect")) }
                     }
                 }
                 likes.message?.let { message ->
@@ -6432,7 +6451,7 @@ internal fun AccountConnectionPanel(
                         Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
                             SelectionContainer(Modifier.weight(1f)) { Text(message, fontSize = 11.sp) }
                             IconButton(state::clearLikeMessage, Modifier.size(24.dp)) {
-                                Icon(Icons.Default.Close, "Dismiss", Modifier.size(14.dp))
+                                Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(14.dp))
                             }
                         }
                     }
@@ -6440,10 +6459,10 @@ internal fun AccountConnectionPanel(
             }
 
             SettingsPanelCard {
-                Text("Your SoundCloud profile name", fontWeight = FontWeight.SemiBold)
+                Text(t("Your SoundCloud profile name"), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "SoundCloud finds your own playlists by profile name, and cookies do not reveal it. Copy the last part of your profile link — soundcloud.com/<name>.",
+                    t("SoundCloud finds your own playlists by profile name, and cookies do not reveal it. Copy the last part of your profile link — soundcloud.com/<name>."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -6451,7 +6470,7 @@ internal fun AccountConnectionPanel(
                 OutlinedTextField(
                     soundCloudUsername,
                     { soundCloudUsername = it.take(80) },
-                    label = { Text("Profile name") },
+                    label = { Text(t("Profile name")) },
                     placeholder = { Text("your-name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
@@ -6461,39 +6480,39 @@ internal fun AccountConnectionPanel(
                     Button(
                         { state.setSoundCloudUsername(soundCloudUsername) },
                         enabled = soundCloudUsername.isNotBlank(),
-                    ) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text("Save profile name") }
+                    ) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text(t("Save profile name")) }
                     OutlinedButton({ state.detectSoundCloudProfile() }) {
                         Icon(Icons.Default.Search, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Detect from my session")
+                        Text(t("Detect from my session"))
                     }
                 }
             }
         }
 
         SettingsPanelCard {
-            Text("Where cookies come from", fontWeight = FontWeight.SemiBold)
+            Text(t("Where cookies come from"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                FilterChip(!useCookieFile, { useCookieFile = false }, { Text("Browser session") })
-                FilterChip(useCookieFile, { useCookieFile = true }, { Text("cookies.txt file") })
+                FilterChip(!useCookieFile, { useCookieFile = false }, { Text(t("Browser session")) })
+                FilterChip(useCookieFile, { useCookieFile = true }, { Text(t("cookies.txt file")) })
             }
             Spacer(Modifier.height(16.dp))
             if (useCookieFile) {
                 OutlinedTextField(
                     cookieFile,
                     { cookieFile = it.trim() },
-                    label = { Text("Path to cookies.txt") },
+                    label = { Text(t("Path to cookies.txt")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton({ pickCookieFile()?.let { cookieFile = it } }) {
-                    Icon(Icons.Default.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text("Browse…")
+                    Icon(Icons.Default.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Browse…"))
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Export the file with a cookies.txt browser extension while you are signed in. This is the option that works when a Chrome-based browser refuses to hand over its cookies.",
+                    t("Export the file with a cookies.txt browser extension while you are signed in. This is the option that works when a Chrome-based browser refuses to hand over its cookies."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -6502,7 +6521,7 @@ internal fun AccountConnectionPanel(
                     OutlinedButton({ browserMenuOpen = true }, Modifier.widthIn(min = 280.dp)) {
                         Icon(Icons.Default.Language, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(selectedBrowser.displayName + if (selectedBrowser == BrowserSession.FIREFOX) " · recommended" else "")
+                        Text(selectedBrowser.displayName + if (selectedBrowser == BrowserSession.FIREFOX) t(" · recommended") else "")
                         Spacer(Modifier.weight(1f))
                         Icon(Icons.Default.ArrowDropDown, null)
                     }
@@ -6510,7 +6529,7 @@ internal fun AccountConnectionPanel(
                         BrowserSession.entries.forEach { browser ->
                             DropdownMenuItem(
                                 text = {
-                                    Text(browser.displayName + if (browser == BrowserSession.FIREFOX) " · recommended" else "")
+                                    Text(browser.displayName + if (browser == BrowserSession.FIREFOX) t(" · recommended") else "")
                                 },
                                 leadingIcon = { if (browser == selectedBrowser) Icon(Icons.Default.Check, null) },
                                 onClick = { selectedBrowser = browser; browserMenuOpen = false },
@@ -6523,8 +6542,8 @@ internal fun AccountConnectionPanel(
                     OutlinedTextField(
                         profile,
                         { profile = it.take(120) },
-                        label = { Text("Browser profile (optional)") },
-                        placeholder = { Text(if (selectedBrowser.chromium) "Profile 2" else "default-release") },
+                        label = { Text(t("Browser profile (optional)")) },
+                        placeholder = { Text(if (selectedBrowser.chromium) t("Profile 2") else "default-release") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().tracksTyping(),
                     )
@@ -6533,19 +6552,19 @@ internal fun AccountConnectionPanel(
                         OutlinedTextField(
                             container,
                             { container = it.take(120) },
-                            label = { Text("Firefox container (optional)") },
+                            label = { Text(t("Firefox container (optional)")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().tracksTyping(),
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Leave the profile empty to use the browser's default. Name it when the signed-in account lives in a second profile.",
+                        t("Leave the profile empty to use the browser's default. Name it when the signed-in account lives in a second profile."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
                 } else {
-                    TextButton({ showAdvanced = true }) { Text("Choose a specific profile or container") }
+                    TextButton({ showAdvanced = true }) { Text(t("Choose a specific profile or container")) }
                 }
             }
         }
@@ -6553,23 +6572,21 @@ internal fun AccountConnectionPanel(
         SettingsPanelCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Security, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp)); Text("What to expect", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp)); Text(t("What to expect"), fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Firefox is the reliable choice — yt-dlp reads its cookie database directly.")
+            AccountFact(t("Firefox is the reliable choice — yt-dlp reads its cookie database directly."))
             AccountFact(
-                "Chrome, Edge, Brave, Opera and Vivaldi lock their cookie database while running, and on Windows " +
-                    "Chrome 127 and later encrypt it in a way yt-dlp cannot read. Close the browser and try, then " +
-                    "fall back to a cookies.txt file.",
+                t("Chrome, Edge, Brave, Opera and Vivaldi lock their cookie database while running, and on Windows Chrome 127 and later encrypt it in a way yt-dlp cannot read. Close the browser and try, then fall back to a cookies.txt file."),
             )
             AccountFact(
                 if (provider == ProviderType.SOUNDCLOUD) {
-                    "SoundCloud has no cheap private page to load, so Noctorium confirms the cookies are read and accepted rather than naming your account."
+                    t("SoundCloud has no cheap private page to load, so Noctorium confirms the cookies are read and accepted rather than naming your account.")
                 } else {
-                    "Connecting loads your subscriptions feed, which only a signed-in account can see — that is how Noctorium knows the session is real."
+                    t("Connecting loads your subscriptions feed, which only a signed-in account can see — that is how Noctorium knows the session is real.")
                 },
             )
-            AccountFact("Noctorium never asks for your password, and disconnecting removes the session immediately.")
+            AccountFact(t("Noctorium never asks for your password, and disconnecting removes the session immediately."))
         }
     }
 }
@@ -6589,7 +6606,7 @@ private fun AccountStatusRow(connection: AccountConnectionState) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    connection.detail ?: "Not connected — searches and playback use public access only.",
+                    connection.detail ?: t("Not connected — searches and playback use public access only."),
                     fontSize = 12.sp,
                 )
                 connection.hint?.let {
@@ -6611,14 +6628,14 @@ internal fun AccountFact(text: String) {
 }
 
 internal fun accountSummary(source: CookieSource, connection: AccountConnectionState): String = when {
-    !source.isConfigured -> "Public mode — connect a browser session"
-    connection.status == AccountConnectionStatus.CHECKING -> "Checking ${source.describe()}…"
-    connection.status == AccountConnectionStatus.ERROR -> "${source.describe()} — needs attention"
-    connection.status == AccountConnectionStatus.WARNING -> "${source.describe()} — not confirmed"
-    else -> "Using ${source.describe()}"
+    !source.isConfigured -> t("Public mode — connect a browser session")
+    connection.status == AccountConnectionStatus.CHECKING -> t("Checking {0}…", source.describe())
+    connection.status == AccountConnectionStatus.ERROR -> t("{0} — needs attention", source.describe())
+    connection.status == AccountConnectionStatus.WARNING -> t("{0} — not confirmed", source.describe())
+    else -> t("Using {0}", source.describe())
 }
 
-private fun pickCookieFile(): String? = chooseFile("Choose your exported cookies.txt", "*.txt")?.absolutePath
+private fun pickCookieFile(): String? = chooseFile(t("Choose your exported cookies.txt"), "*.txt")?.absolutePath
 
 /**
  * A file chosen in the system's own Open dialog, with [title] over it, or null when it was closed without one.
@@ -6655,8 +6672,8 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
                         Spacer(Modifier.width(10.dp)); Column {
                             Text(
                                 buildString {
-                                    append("${scrobbling.scrobblesThisSession} scrobbled this session")
-                                    if (scrobbling.pendingScrobbles > 0) append(" • ${scrobbling.pendingScrobbles} queued")
+                                    append(t("{0} scrobbled this session", scrobbling.scrobblesThisSession))
+                                    if (scrobbling.pendingScrobbles > 0) append(t(" • {0} queued", scrobbling.pendingScrobbles))
                                 },
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -6670,25 +6687,25 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
             SettingsPanelCard {
                 ScrobbleServiceHeader("Last.fm", scrobbling.lastFm)
                 Spacer(Modifier.height(8.dp))
-                Text("Noctorium opens Last.fm in your browser for approval and finishes sign-in by itself once you allow it. Your Last.fm password is never entered into Noctorium.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(t("Noctorium opens Last.fm in your browser for approval and finishes sign-in by itself once you allow it. Your Last.fm password is never entered into Noctorium."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(15.dp))
                 when (scrobbling.lastFm.status) {
-                    ScrobbleConnectionStatus.CONNECTED -> OutlinedButton(state::disconnectLastFm) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text("Disconnect") }
+                    ScrobbleConnectionStatus.CONNECTED -> OutlinedButton(state::disconnectLastFm) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text(t("Disconnect")) }
                     ScrobbleConnectionStatus.AWAITING_APPROVAL ->
                         ScrobblerWaiting(AudioscrobblerSite.LAST_FM, scrobbling.lastFm, state::finishLastFmLogin, state)
-                    ScrobbleConnectionStatus.CONNECTING -> Button({}, enabled = false) { CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("Connecting…") }
+                    ScrobbleConnectionStatus.CONNECTING -> Button({}, enabled = false) { CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text(t("Connecting…")) }
                     else -> {
                         Button(state::beginLastFmLogin, enabled = scrobbling.lastFmConfigured) {
-                            Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text("Connect Last.fm")
+                            Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text(t("Connect Last.fm"))
                         }
                         Spacer(Modifier.height(8.dp))
                         if (!useCustomLastFmApplication) {
-                            TextButton({ useCustomLastFmApplication = true }) { Text("Use my own Last.fm application keys") }
+                            TextButton({ useCustomLastFmApplication = true }) { Text(t("Use my own Last.fm application keys")) }
                         } else {
                             OutlinedTextField(
                                 lastFmApiKey,
                                 { lastFmApiKey = it.trim().take(32) },
-                                label = { Text("Last.fm API key") },
+                                label = { Text(t("Last.fm API key")) },
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth().tracksTyping(),
@@ -6697,7 +6714,7 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
                             OutlinedTextField(
                                 lastFmSharedSecret,
                                 { lastFmSharedSecret = it.trim().take(32) },
-                                label = { Text("Last.fm shared secret") },
+                                label = { Text(t("Last.fm shared secret")) },
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth().tracksTyping(),
@@ -6714,12 +6731,12 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
                                         state.configureLastFmApplication(apiKey, secret)
                                     },
                                     enabled = lastFmApiKey.length == 32 && lastFmSharedSecret.length == 32,
-                                ) { Icon(Icons.Default.Lock, null); Spacer(Modifier.width(7.dp)); Text("Save securely") }
-                                TextButton({ state.openExternalUrl("https://www.last.fm/api/account/create") }) { Text("Create credentials") }
-                                TextButton({ lastFmApiKey = ""; lastFmSharedSecret = ""; useCustomLastFmApplication = false }) { Text("Cancel") }
+                                ) { Icon(Icons.Default.Lock, null); Spacer(Modifier.width(7.dp)); Text(t("Save securely")) }
+                                TextButton({ state.openExternalUrl("https://www.last.fm/api/account/create") }) { Text(t("Create credentials")) }
+                                TextButton({ lastFmApiKey = ""; lastFmSharedSecret = ""; useCustomLastFmApplication = false }) { Text(t("Cancel")) }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("Optional — Noctorium already ships with application credentials. These only replace which application Last.fm sees; account approval still happens in your browser.", color = MaterialTheme.colorScheme.tertiary, fontSize = 11.sp)
+                            Text(t("Optional — Noctorium already ships with application credentials. These only replace which application Last.fm sees; account approval still happens in your browser."), color = MaterialTheme.colorScheme.tertiary, fontSize = 11.sp)
                         }
                     }
                 }
@@ -6730,19 +6747,18 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
                 ScrobbleServiceHeader("Libre.fm", scrobbling.libreFm)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Libre.fm, the free scrobbling service. Noctorium opens it in your browser for approval, as it does Last.fm, " +
-                        "and finishes sign-in by itself once you allow it. Your Libre.fm password is never entered into Noctorium.",
+                    t("Libre.fm, the free scrobbling service. Noctorium opens it in your browser for approval, as it does Last.fm, and finishes sign-in by itself once you allow it. Your Libre.fm password is never entered into Noctorium."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(15.dp))
                 when (scrobbling.libreFm.status) {
-                    ScrobbleConnectionStatus.CONNECTED -> OutlinedButton(state::disconnectLibreFm) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text("Disconnect") }
+                    ScrobbleConnectionStatus.CONNECTED -> OutlinedButton(state::disconnectLibreFm) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text(t("Disconnect")) }
                     ScrobbleConnectionStatus.AWAITING_APPROVAL ->
                         ScrobblerWaiting(AudioscrobblerSite.LIBRE_FM, scrobbling.libreFm, state::finishLibreFmLogin, state)
-                    ScrobbleConnectionStatus.CONNECTING -> Button({}, enabled = false) { CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("Connecting…") }
+                    ScrobbleConnectionStatus.CONNECTING -> Button({}, enabled = false) { CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text(t("Connecting…")) }
                     else -> Button(state::beginLibreFmLogin) {
-                        Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text("Connect Libre.fm")
+                        Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text(t("Connect Libre.fm"))
                     }
                 }
             }
@@ -6751,15 +6767,15 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
             SettingsPanelCard {
                 ScrobbleServiceHeader("ListenBrainz", scrobbling.listenBrainz)
                 Spacer(Modifier.height(8.dp))
-                Text("Paste the user token from your ListenBrainz settings. It is encrypted for your account on this computer before being saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(t("Paste the user token from your ListenBrainz settings. It is encrypted for your account on this computer before being saved."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(14.dp))
                 if (scrobbling.listenBrainz.status == ScrobbleConnectionStatus.CONNECTED) {
-                    OutlinedButton(state::disconnectListenBrainz) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text("Disconnect") }
+                    OutlinedButton(state::disconnectListenBrainz) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(7.dp)); Text(t("Disconnect")) }
                 } else {
                     OutlinedTextField(
                         listenBrainzToken,
                         { listenBrainzToken = it.take(200) },
-                        label = { Text("ListenBrainz user token") },
+                        label = { Text(t("ListenBrainz user token")) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().tracksTyping(),
@@ -6769,8 +6785,8 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
                         Button(
                             onClick = { val token = listenBrainzToken; listenBrainzToken = ""; state.connectListenBrainz(token) },
                             enabled = listenBrainzToken.isNotBlank() && scrobbling.listenBrainz.status != ScrobbleConnectionStatus.CONNECTING,
-                        ) { Icon(Icons.Default.Link, null); Spacer(Modifier.width(7.dp)); Text("Validate and connect") }
-                        TextButton({ state.openExternalUrl("https://listenbrainz.org/settings/") }) { Text("Get token") }
+                        ) { Icon(Icons.Default.Link, null); Spacer(Modifier.width(7.dp)); Text(t("Validate and connect")) }
+                        TextButton({ state.openExternalUrl("https://listenbrainz.org/settings/") }) { Text(t("Get token")) }
                     }
                 }
             }
@@ -6778,7 +6794,7 @@ internal fun ScrobblingSettingsPanel(settings: SettingsState, state: AppState) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Info, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp)); Text("Tracks count after half their duration or 4 minutes, whichever comes first. Tracks 30 seconds or shorter are ignored.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Spacer(Modifier.width(8.dp)); Text(t("Tracks count after half their duration or 4 minutes, whichever comes first. Tracks 30 seconds or shorter are ignored."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         }
     }
@@ -6796,7 +6812,7 @@ private fun ScrobblerWaiting(site: AudioscrobblerSite, service: ScrobbleServiceS
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Waiting for you to allow Noctorium on ${site.displayName}…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(t("Waiting for you to allow Noctorium on {0}…", site.displayName), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         service.approvalUrl?.let { page ->
             Spacer(Modifier.height(8.dp))
@@ -6806,10 +6822,10 @@ private fun ScrobblerWaiting(site: AudioscrobblerSite, service: ScrobbleServiceS
         }
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(finish) { Icon(Icons.Default.Check, null); Spacer(Modifier.width(7.dp)); Text("I approved Noctorium") }
+            Button(finish) { Icon(Icons.Default.Check, null); Spacer(Modifier.width(7.dp)); Text(t("I approved Noctorium")) }
             service.approvalUrl?.let { page ->
-                OutlinedButton({ state.copyScrobblerSignInLink(site) }) { Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(7.dp)); Text("Copy link") }
-                OutlinedButton({ state.openExternalUrl(page) }) { Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text("Open again") }
+                OutlinedButton({ state.copyScrobblerSignInLink(site) }) { Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(7.dp)); Text(t("Copy link")) }
+                OutlinedButton({ state.openExternalUrl(page) }) { Icon(Icons.Default.OpenInBrowser, null); Spacer(Modifier.width(7.dp)); Text(t("Open again")) }
             }
         }
     }
@@ -6838,13 +6854,15 @@ private fun ScrobbleServiceHeader(name: String, service: ScrobbleServiceState) {
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text(
-                service.username ?: service.message ?: service.status.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase),
+                service.username ?: service.message ?: t(service.status.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)),
                 color = color,
                 fontSize = 11.sp,
             )
         }
     }
 }
+
+internal val LYRICS_IN_LATIN: String get() = t("Lyrics in Latin letters too")
 
 @Composable
 internal fun LyricsSettingsPanel(preferences: NoctoriumPreferences, state: AppState) {
@@ -6861,18 +6879,27 @@ internal fun LyricsSettingsPanel(preferences: NoctoriumPreferences, state: AppSt
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = chromePadding()) {
         item {
             SettingsPanelCard {
+                ToggleRow(
+                    LYRICS_IN_LATIN,
+                    t("Under each line in another script, how it sounds. The lines are sent to Noctorium's server, which keeps nothing. Readings of Japanese can be wrong now and then."),
+                    preferences.lyricsInLatin, change = state::setLyricsInLatin,
+                )
+            }
+        }
+        item {
+            SettingsPanelCard {
                 // The same choice as picking a source above the lyrics themselves, which is where it is
                 // usually made; this is where it can be seen and put back.
                 ChoiceRow(
-                    "Open lyrics on",
+                    t("Open lyrics on"),
                     listOf<LyricsProviderId?>(null) + LyricsProviderId.entries,
                     preferences.lyricsProvider,
-                    { it?.displayName ?: "The best answer" },
+                    { it?.displayName ?: t("The best answer") },
                     { choice -> if (choice == null) state.clearPreferredLyricsProvider() else state.selectLyricsProvider(choice) },
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Every source is still asked. A song your choice has nothing for opens on the best of the others.",
+                    t("Every source is still asked. A song your choice has nothing for opens on the best of the others."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -6884,21 +6911,20 @@ internal fun LyricsSettingsPanel(preferences: NoctoriumPreferences, state: AppSt
                 // The close match is looked for either way; this is only the note that says so.
                 ToggleRow(
                     CLOSE_MATCH_WARNING,
-                    "When a song has no lyrics under its own name -- uploaded by somebody else, or \"slowed + reverb\" -- " +
-                        "the closest song that has some is shown, with a small note that they may not be right. Off hides the note.",
+                    t("When a song has no lyrics under its own name -- uploaded by somebody else, or \"slowed + reverb\" -- the closest song that has some is shown, with a small note that they may not be right. Off hides the note."),
                     preferences.lyricsCloseMatchWarning,
                     change = state::setLyricsCloseMatchWarning,
                 )
             }
             Spacer(Modifier.height(8.dp))
         }
-        item { Text("Core providers work without an account. Optional commercial sources show whether their API key is available.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp); Spacer(Modifier.height(8.dp)) }
+        item { Text(t("Core providers work without an account. Optional commercial sources show whether their API key is available."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp); Spacer(Modifier.height(8.dp)) }
         items(providers, key = { it.first }) { (name, ready) ->
             Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f), shape = RoundedCornerShape(11.dp)) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (ready) Icons.Default.CheckCircle else Icons.Default.Key, null, tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
                     Spacer(Modifier.width(11.dp)); Text(name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                    Text(if (ready) "Ready" else "API key needed", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    Text(if (ready) t("Ready") else t("API key needed"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
             }
         }
@@ -6909,11 +6935,11 @@ internal fun LyricsSettingsPanel(preferences: NoctoriumPreferences, state: AppSt
 @Composable
 internal fun startupSubtitle(preferences: NoctoriumPreferences): String {
     val mode = remember { LaunchAtLogin.system.mode() }
-    val closing = if (preferences.desktop.closeToTray && DesktopTray.supported) "Closes to the tray" else "Closing quits"
+    val closing = if (preferences.desktop.closeToTray && DesktopTray.supported) t("Closes to the tray") else t("Closing quits")
     val starting = when (mode) {
         StartupMode.OFF -> null
-        StartupMode.WINDOW -> "Starts with ${computerName()}"
-        StartupMode.TRAY -> "Starts in the tray"
+        StartupMode.WINDOW -> t("Starts with {0}", computerName())
+        StartupMode.TRAY -> t("Starts in the tray")
     }
     return listOfNotNull(starting, closing).joinToString(" · ")
 }
@@ -6923,8 +6949,8 @@ internal fun computerName(): String {
     val os = System.getProperty("os.name").orEmpty()
     return when {
         os.startsWith("Windows", ignoreCase = true) -> "Windows"
-        os.startsWith("Mac", ignoreCase = true) -> "your Mac"
-        else -> "the computer"
+        os.startsWith("Mac", ignoreCase = true) -> t("your Mac")
+        else -> t("the computer")
     }
 }
 
@@ -6947,25 +6973,23 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsPanelCard {
-            CardHeading(Icons.Default.Close, "Closing the window")
+            CardHeading(Icons.Default.Close, t("Closing the window"))
             Spacer(Modifier.height(12.dp))
             ChoiceRow(
-                "When you close Noctorium",
+                t("When you close Noctorium"),
                 listOf(false, true),
                 preferences.desktop.closeToTray && trayAvailable,
-                { toTray -> if (toTray) "Keep playing in the tray" else "Quit" },
+                { toTray -> if (toTray) t("Keep playing in the tray") else t("Quit") },
                 { toTray -> if (trayAvailable) state.updateDesktop { copy(closeToTray = toTray) } },
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 when {
                     !trayAvailable ->
-                        "This desktop has no system tray to wait in, so closing always quits. The music would " +
-                            "otherwise go on with nothing on screen to stop it."
+                        t("This desktop has no system tray to wait in, so closing always quits. The music would otherwise go on with nothing on screen to stop it.")
                     preferences.desktop.closeToTray ->
-                        "The music carries on and Noctorium waits in the tray. Click its icon to open the window " +
-                            "again, or right-click it for the controls and Quit."
-                    else -> "Closing the window stops the music and quits Noctorium."
+                        t("The music carries on and Noctorium waits in the tray. Click its icon to open the window again, or right-click it for the controls and Quit.")
+                    else -> t("Closing the window stops the music and quits Noctorium.")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
@@ -6973,16 +6997,14 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.NotificationsActive, "Announcing tracks")
+            CardHeading(Icons.Default.NotificationsActive, t("Announcing tracks"))
             Spacer(Modifier.height(12.dp))
             ToggleRow(
-                "Say what is playing when a song starts",
+                t("Say what is playing when a song starts"),
                 if (trayAvailable) {
-                    "A small note from the tray with the title and the artist. Not while you are looking at " +
-                        "Noctorium, and not for the same song twice in a row. The note comes from Noctorium's " +
-                        "icon, so the icon stays in the tray while this is on."
+                    t("A small note from the tray with the title and the artist. Not while you are looking at Noctorium, and not for the same song twice in a row. The note comes from Noctorium's icon, so the icon stays in the tray while this is on.")
                 } else {
-                    "This desktop has no system tray for the note to come from."
+                    t("This desktop has no system tray for the note to come from.")
                 },
                 preferences.desktop.announceTracks && trayAvailable,
                 enabled = trayAvailable,
@@ -6990,11 +7012,11 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.PowerSettingsNew, "Start with ${computerName()}")
+            CardHeading(Icons.Default.PowerSettingsNew, t("Start with {0}", computerName()))
             Spacer(Modifier.height(12.dp))
             if (startup.available) {
                 ChoiceRow(
-                    "When you sign in",
+                    t("When you sign in"),
                     StartupMode.entries,
                     mode,
                     { it.displayName },
@@ -7008,7 +7030,7 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
                 if (mode == StartupMode.TRAY && !trayAvailable) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "With no tray on this desktop it opens minimised instead, so it can still be found.",
+                        t("With no tray on this desktop it opens minimised instead, so it can still be found."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -7016,16 +7038,14 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
                 if (refused) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "That could not be changed. Your computer's own startup settings may be managed by " +
-                            "somebody else.",
+                        t("That could not be changed. Your computer's own startup settings may be managed by somebody else."),
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 11.sp,
                     )
                 }
             } else {
                 Text(
-                    "Only an installed Noctorium can start with ${computerName()}. This one is running from its " +
-                        "source, and would not be there to start next time.",
+                    t("Only an installed Noctorium can start with {0}. This one is running from its source, and would not be there to start next time.", computerName()),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -7044,14 +7064,14 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
 
     Column(Modifier.fillMaxSize().scrollingPage().padding(bottom = chromeBottom()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsPanelCard {
-            SettingAnchor("Show listening activity") {
+            SettingAnchor(t("Show listening activity")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.SportsEsports, null, Modifier.size(38.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Show listening activity", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(t("Show listening activity"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Publishes the current track to your Discord profile over the local client. Nothing leaves this computer except what you see below.",
+                            t("Publishes the current track to your Discord profile over the local client. Nothing leaves this computer except what you see below."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
@@ -7077,16 +7097,16 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Badge, "Discord application")
+            CardHeading(Icons.Default.Badge, t("Discord application"))
             Spacer(Modifier.height(7.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(7.dp))
                 Text(
                     if (discord.usesOwnApplication) {
-                        "Using your application · ${discord.applicationId}"
+                        t("Using your application · {0}", discord.applicationId)
                     } else {
-                        "Using the application Noctorium ships with · ${discord.resolvedApplicationId()}"
+                        t("Using the application Noctorium ships with · {0}", discord.resolvedApplicationId())
                     },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -7094,9 +7114,7 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Discord shows this application's name above the card. Noctorium already has one, so nothing is needed " +
-                    "here — set an id only to appear as a different application, or to upload your own named " +
-                    "images under its Rich Presence assets.",
+                t("Discord shows this application's name above the card. Noctorium already has one, so nothing is needed here — set an id only to appear as a different application, or to upload your own named images under its Rich Presence assets."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -7104,8 +7122,8 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
             OutlinedTextField(
                 applicationId,
                 { applicationId = it.filter(Char::isDigit).take(25) },
-                label = { Text("Application ID (optional)") },
-                placeholder = { Text("Leave empty to use Noctorium's own") },
+                label = { Text(t("Application ID (optional)")) },
+                placeholder = { Text(t("Leave empty to use Noctorium's own")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().tracksTyping(),
             )
@@ -7114,47 +7132,46 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
                 Button(
                     { state.updateDiscord { it.copy(applicationId = applicationId) } },
                     enabled = applicationId != discord.applicationId,
-                ) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text("Save id") }
-                OutlinedButton(state::testDiscordConnection) { Text("Test connection") }
+                ) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text(t("Save id")) }
+                OutlinedButton(state::testDiscordConnection) { Text(t("Test connection")) }
                 if (discord.usesOwnApplication) {
                     TextButton({ applicationId = ""; state.updateDiscord { it.copy(applicationId = "") } }) {
-                        Text("Use Noctorium's")
+                        Text(t("Use Noctorium's"))
                     }
                 }
                 TextButton({ state.openExternalUrl("https://discord.com/developers/applications") }) {
-                    Text("Developer portal")
+                    Text(t("Developer portal"))
                 }
             }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.TextFields, "What the card says")
+            CardHeading(Icons.Default.TextFields, t("What the card says"))
             Spacer(Modifier.height(7.dp))
             Text(
-                "Each line is a template. Use {title}, {artist}, {album}, {provider}, {duration} and {position}; " +
-                    "anything with no value disappears cleanly.",
+                t("Each line is a template. Use {title}, {artist}, {album}, {provider}, {duration} and {position}; anything with no value disappears cleanly."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(13.dp))
-            TemplateField("First line", discord.detailsTemplate) { value ->
+            TemplateField(t("First line"), discord.detailsTemplate) { value ->
                 state.updateDiscord { it.copy(detailsTemplate = value) }
             }
             Spacer(Modifier.height(9.dp))
-            TemplateField("Second line", discord.stateTemplate) { value ->
+            TemplateField(t("Second line"), discord.stateTemplate) { value ->
                 state.updateDiscord { it.copy(stateTemplate = value) }
             }
             Spacer(Modifier.height(9.dp))
-            TemplateField("Cover tooltip", discord.largeTextTemplate) { value ->
+            TemplateField(t("Cover tooltip"), discord.largeTextTemplate) { value ->
                 state.updateDiscord { it.copy(largeTextTemplate = value) }
             }
             Spacer(Modifier.height(9.dp))
-            TemplateField("Small icon tooltip", discord.smallTextTemplate) { value ->
+            TemplateField(t("Small icon tooltip"), discord.smallTextTemplate) { value ->
                 state.updateDiscord { it.copy(smallTextTemplate = value) }
             }
             Spacer(Modifier.height(16.dp))
             ChoiceRow(
-                "Verb",
+                t("Verb"),
                 PresenceActivityKind.entries,
                 discord.activityKind,
                 { it.displayName },
@@ -7163,10 +7180,10 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Image, "Images and clock")
+            CardHeading(Icons.Default.Image, t("Images and clock"))
             Spacer(Modifier.height(12.dp))
             ChoiceRow(
-                "Large image",
+                t("Large image"),
                 PresenceArtwork.entries,
                 discord.artwork,
                 { it.displayName },
@@ -7174,23 +7191,23 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
             )
             if (discord.artwork == PresenceArtwork.ASSET) {
                 Spacer(Modifier.height(10.dp))
-                TemplateField("Asset name", discord.artworkAssetKey) { value ->
+                TemplateField(t("Asset name"), discord.artworkAssetKey) { value ->
                     state.updateDiscord { it.copy(artworkAssetKey = value) }
                 }
             }
             Spacer(Modifier.height(10.dp))
-            TemplateField("Small icon asset (optional)", discord.smallImageAssetKey) { value ->
+            TemplateField(t("Small icon asset (optional)"), discord.smallImageAssetKey) { value ->
                 state.updateDiscord { it.copy(smallImageAssetKey = value) }
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Leave the small icon empty to use the service name — youtube_music, youtube or soundcloud — as the asset name.",
+                t("Leave the small icon empty to use the service name — youtube_music, youtube or soundcloud — as the asset name."),
                 color = MaterialTheme.colorScheme.tertiary,
                 fontSize = 11.sp,
             )
             Spacer(Modifier.height(16.dp))
             ChoiceRow(
-                "Clock",
+                t("Clock"),
                 PresenceTimestamps.entries,
                 discord.timestamps,
                 { it.displayName },
@@ -7201,28 +7218,28 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.SmartButton, "Buttons")
+            CardHeading(Icons.Default.SmartButton, t("Buttons"))
             Spacer(Modifier.height(7.dp))
             Text(
-                "Discord allows two. A button needs both a label and a link, and {url} is the track's page.",
+                t("Discord allows two. A button needs both a label and a link, and {url} is the track's page."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(13.dp))
-            PresenceButtonFields("First button", discord.firstButton) { button ->
+            PresenceButtonFields(t("First button"), discord.firstButton) { button ->
                 state.updateDiscord { it.copy(firstButton = button) }
             }
             Spacer(Modifier.height(14.dp))
-            PresenceButtonFields("Second button", discord.secondButton) { button ->
+            PresenceButtonFields(t("Second button"), discord.secondButton) { button ->
                 state.updateDiscord { it.copy(secondButton = button) }
             }
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Security, "While paused, and privacy")
+            CardHeading(Icons.Default.Security, t("While paused, and privacy"))
             Spacer(Modifier.height(12.dp))
             ChoiceRow(
-                "When playback pauses",
+                t("When playback pauses"),
                 PausedBehaviour.entries,
                 discord.paused,
                 { it.displayName },
@@ -7232,19 +7249,19 @@ internal fun DiscordSettingsPanel(preferences: NoctoriumPreferences, state: AppS
             Text(discord.paused.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             if (discord.paused == PausedBehaviour.SHOW_PAUSED) {
                 Spacer(Modifier.height(10.dp))
-                TemplateField("Paused suffix", discord.pausedSuffix) { value ->
+                TemplateField(t("Paused suffix"), discord.pausedSuffix) { value ->
                     state.updateDiscord { it.copy(pausedSuffix = value) }
                 }
             }
             Spacer(Modifier.height(16.dp))
             ToggleRow(
-                "Hide what I am listening to",
-                "Replaces every line with one fixed message and drops the cover and buttons.",
+                t("Hide what I am listening to"),
+                t("Replaces every line with one fixed message and drops the cover and buttons."),
                 discord.hideTrackDetails,
             ) { hidden -> state.updateDiscord { it.copy(hideTrackDetails = hidden) } }
             if (discord.hideTrackDetails) {
                 Spacer(Modifier.height(10.dp))
-                TemplateField("Shown instead", discord.privateDetails) { value ->
+                TemplateField(t("Shown instead"), discord.privateDetails) { value ->
                     state.updateDiscord { it.copy(privateDetails = value) }
                 }
             }
@@ -7272,7 +7289,7 @@ private fun DiscordCardPreview(preview: DiscordPreview?, settings: DiscordPresen
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        preview?.details?.takeIf { it.isNotBlank() } ?: "Nothing playing yet",
+                        preview?.details?.takeIf { it.isNotBlank() } ?: t("Nothing playing yet"),
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -7284,7 +7301,7 @@ private fun DiscordCardPreview(preview: DiscordPreview?, settings: DiscordPresen
                     }
                     if (settings.timestamps != PresenceTimestamps.NONE) {
                         Text(
-                            if (settings.timestamps == PresenceTimestamps.ELAPSED) "0:42 elapsed" else "2:31 left",
+                            if (settings.timestamps == PresenceTimestamps.ELAPSED) t("0:42 elapsed") else t("2:31 left"),
                             color = ink(.55f),
                             fontSize = 11.sp,
                         )
@@ -7332,10 +7349,10 @@ private fun PresenceButtonFields(label: String, button: PresenceButton, change: 
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Box(Modifier.weight(1f)) {
-                TemplateField("Label", button.label) { change(button.copy(label = it)) }
+                TemplateField(t("Label"), button.label) { change(button.copy(label = it)) }
             }
             Box(Modifier.weight(1.4f)) {
-                TemplateField("Link", button.url) { change(button.copy(url = it)) }
+                TemplateField(t("Link"), button.url) { change(button.copy(url = it)) }
             }
         }
     }
@@ -7346,10 +7363,28 @@ internal fun DiagnosticsPanel(settings: SettingsState, state: AppState) {
     Column {
         Button(state::runDiagnostics, enabled = !settings.diagnosticsRunning) {
             if (settings.diagnosticsRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Default.MonitorHeart, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp)); Text(if (settings.diagnosticsRunning) "Checking…" else "Run diagnostics")
+            Spacer(Modifier.width(8.dp)); Text(if (settings.diagnosticsRunning) t("Checking…") else t("Run diagnostics"))
         }
         Spacer(Modifier.height(16.dp))
+        var crashes by remember { mutableStateOf(app.noctorium.diagnostics.CrashLog.all()) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = chromePadding()) {
+            if (crashes.isNotEmpty()) item {
+                SettingsPanelCard {
+                    Text(t("Crash reports"), fontWeight = FontWeight.SemiBold)
+                    Text(t("Errors Noctorium ran into, kept on this computer alone. Report opens a page on GitHub with one filled in, for you to read and send."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    crashes.forEach { report ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(report.title)
+                                Text(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT).format(report.at.atZone(java.time.ZoneId.systemDefault())), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                            TextButton({ state.copyCrash(report) }) { Text(t("Copy")) }
+                            TextButton({ state.reportCrash(report) }) { Text(t("Report")) }
+                        }
+                    }
+                    TextButton({ app.noctorium.diagnostics.CrashLog.clear(); crashes = emptyList() }) { Text(t("Delete all")) }
+                }
+            }
             items(settings.diagnostics, key = { it.name }) { result ->
                 val color = when (result.level) { DiagnosticLevel.PASS -> MaterialTheme.colorScheme.primary; DiagnosticLevel.WARNING -> MaterialTheme.colorScheme.tertiary; DiagnosticLevel.FAIL -> MaterialTheme.colorScheme.error }
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f), shape = RoundedCornerShape(11.dp)) {
@@ -7418,8 +7453,8 @@ internal fun ProviderType.acceptsTrack(track: Track): Boolean = when {
 
 /** Hours as something readable: a fresh account should not be told it has listened for "0.0" hours. */
 internal fun formatHours(hours: Double): String = when {
-    hours <= 0.0 -> "no time yet"
-    hours < 1.0 -> "${(hours * 60).roundToInt()} min"
+    hours <= 0.0 -> t("no time yet")
+    hours < 1.0 -> t("{0} min", (hours * 60).roundToInt())
     hours < 10.0 -> "${String.format(java.util.Locale.US, "%.1f", hours)} h"
     else -> "${hours.roundToInt()} h"
 }
@@ -7446,19 +7481,19 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                 Text(user.email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ListeningStat("${account.stats.streams}", "Streamed", Modifier.weight(1f))
-                    ListeningStat("${account.stats.uniqueTracks}", "Different", Modifier.weight(1f))
-                    ListeningStat(formatHours(account.stats.hours), "Listened", Modifier.weight(1f))
-                    ListeningStat("${account.stats.artists}", "Artists", Modifier.weight(1f))
+                    ListeningStat("${account.stats.streams}", t("Streamed"), Modifier.weight(1f))
+                    ListeningStat("${account.stats.uniqueTracks}", t("Different"), Modifier.weight(1f))
+                    ListeningStat(formatHours(account.stats.hours), t("Listened"), Modifier.weight(1f))
+                    ListeningStat("${account.stats.artists}", t("Artists"), Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    OutlinedButton(state::refreshListeningStats) { Text("Refresh") }
-                    OutlinedButton(state::signOutOfNoctorium) { Text("Sign out") }
+                    OutlinedButton(state::refreshListeningStats) { Text(t("Refresh")) }
+                    OutlinedButton(state::signOutOfNoctorium) { Text(t("Sign out")) }
                 }
                 Spacer(Modifier.height(12.dp))
-                AccountFact("A song counts once you have heard 30 seconds of it, or half of it.")
-                AccountFact("The same figures are on the website, under your account.")
+                AccountFact(t("A song counts once you have heard 30 seconds of it, or half of it."))
+                AccountFact(t("The same figures are on the website, under your account."))
             }
             Spacer(Modifier.height(14.dp))
             NoctoriumProfileCards(state, user, account)
@@ -7469,12 +7504,12 @@ internal fun NoctoriumAccountPanel(state: AppState) {
         } else {
             SettingsPanelCard {
                 Text(
-                    if (creating) "Create a Noctorium account" else "Sign in to Noctorium",
+                    if (creating) t("Create a Noctorium account") else t("Sign in to Noctorium"),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "Counts how many songs you stream, how many different ones, and for how long.",
+                    t("Counts how many songs you stream, how many different ones, and for how long."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -7483,8 +7518,8 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                     OutlinedTextField(
                         displayName,
                         { displayName = it },
-                        label = { Text("Display name") },
-                        placeholder = { Text("Optional") },
+                        label = { Text(t("Display name")) },
+                        placeholder = { Text(t("Optional")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().tracksTyping(),
                     )
@@ -7493,7 +7528,7 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                 OutlinedTextField(
                     email,
                     { email = it },
-                    label = { Text("Email") },
+                    label = { Text(t("Email")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
@@ -7501,12 +7536,12 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                 OutlinedTextField(
                     password,
                     { password = it },
-                    label = { Text("Password") },
+                    label = { Text(t("Password")) },
                     singleLine = true,
                     // The password is never shown, and never leaves this field except in the one request.
                     visualTransformation = PasswordVisualTransformation(),
                     supportingText = if (creating) {
-                        { Text("At least 10 characters.") }
+                        { Text(t("At least 10 characters.")) }
                     } else {
                         null
                     },
@@ -7525,30 +7560,30 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                         if (account.busy) {
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         } else {
-                            Text(if (creating) "Create account" else "Sign in")
+                            Text(if (creating) t("Create account") else t("Sign in"))
                         }
                     }
                     TextButton({ creating = !creating; password = "" }) {
-                        Text(if (creating) "I already have one" else "Create an account")
+                        Text(if (creating) t("I already have one") else t("Create an account"))
                     }
                 }
                 Spacer(Modifier.height(14.dp))
                 val waiting = account.deviceSignIn
                 if (waiting == null) {
                     OutlinedButton(state::startDeviceSignIn, enabled = !account.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("Sign in with Discord or Telegram")
+                        Text(t("Sign in with Discord or Telegram"))
                     }
                 } else {
-                    Text("Allow this app in your browser. Check it shows this code:", fontSize = 12.sp)
+                    Text(t("Allow this app in your browser. Check it shows this code:"), fontSize = 12.sp)
                     Text(waiting.code, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     Text(
-                        "Waiting for you to allow it… or open ${waiting.url.substringBefore('?')} on another device.",
+                        t("Waiting for you to allow it… or open {0} on another device.", waiting.url.substringBefore('?')),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        TextButton(state::openDeviceSignInPage) { Text("Open in browser") }
-                        TextButton(state::cancelDeviceSignIn) { Text("Cancel") }
+                        TextButton(state::openDeviceSignInPage) { Text(t("Open in browser")) }
+                        TextButton(state::cancelDeviceSignIn) { Text(t("Cancel")) }
                     }
                 }
             }
@@ -7560,7 +7595,7 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(message, Modifier.weight(1f), fontSize = 12.sp)
                     IconButton(state::clearNoctoriumMessage, Modifier.size(26.dp)) {
-                        Icon(Icons.Default.Close, "Dismiss", Modifier.size(15.dp))
+                        Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(15.dp))
                     }
                 }
             }
@@ -7591,14 +7626,14 @@ private fun NoctoriumVerification(state: AppState, asked: app.noctorium.account.
         else -> listOf(chosen)
     }
     fun label(way: String) = when (way) {
-        "totp" -> "The code your authenticator app shows"
-        "telegram" -> "The code Telegram sent you"
-        else -> "A backup code"
+        "totp" -> t("The code your authenticator app shows")
+        "telegram" -> t("The code Telegram sent you")
+        else -> t("A backup code")
     }
 
-    Text("Two-step verification", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    Text(t("Two-step verification"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
     Text(
-        if (asked.strict) "Strict mode is on: this sign-in needs both codes." else "Enter a code to finish signing in.",
+        if (asked.strict) t("Strict mode is on: this sign-in needs both codes.") else t("Enter a code to finish signing in."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 12.sp,
     )
@@ -7609,7 +7644,7 @@ private fun NoctoriumVerification(state: AppState, asked: app.noctorium.account.
                 FilterChip(
                     selected = chosen == way,
                     onClick = { chosen = way },
-                    label = { Text(if (way == "totp") "Authenticator app" else "Telegram") },
+                    label = { Text(if (way == "totp") t("Authenticator app") else "Telegram") },
                 )
             }
         }
@@ -7624,7 +7659,7 @@ private fun NoctoriumVerification(state: AppState, asked: app.noctorium.account.
             modifier = Modifier.fillMaxWidth().tracksTyping(),
         )
         if (way == "telegram") {
-            TextButton(state::sendNoctoriumTelegramCode) { Text("Send me a code on Telegram") }
+            TextButton(state::sendNoctoriumTelegramCode) { Text(t("Send me a code on Telegram")) }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -7636,9 +7671,9 @@ private fun NoctoriumVerification(state: AppState, asked: app.noctorium.account.
             },
             enabled = !busy && wanted.all { !codes[it].isNullOrBlank() },
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Continue")
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(t("Continue"))
         }
-        TextButton({ backup = !backup; codes.clear() }) { Text(if (backup) "Use my app or Telegram" else "Use a backup code") }
-        TextButton(state::cancelNoctoriumVerification) { Text("Cancel") }
+        TextButton({ backup = !backup; codes.clear() }) { Text(if (backup) t("Use my app or Telegram") else t("Use a backup code")) }
+        TextButton(state::cancelNoctoriumVerification) { Text(t("Cancel")) }
     }
 }

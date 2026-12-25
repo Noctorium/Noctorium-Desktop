@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,16 +65,16 @@ private val DEEZER_PURPLE = Color(0xFFA238FF)
  */
 internal fun deezerProfileLine(deezer: DeezerConnectionState): String? = when {
     deezer.profileId.isBlank() -> null
-    deezer.name.isNotBlank() -> "Found on Deezer: ${deezer.name}, profile ${deezer.profileId}"
-    else -> "Deezer profile ${deezer.profileId}"
+    deezer.name.isNotBlank() -> t("Found on Deezer: {0}, profile {1}", deezer.name, deezer.profileId)
+    else -> t("Deezer profile {0}", deezer.profileId)
 }
 
 /** The line under Deezer on the Settings list. */
 internal fun deezerSummary(deezer: DeezerConnectionState): String = when {
-    deezer.checking -> "Looking for the profile on Deezer…"
-    deezer.found && deezer.name.isNotBlank() -> "Showing ${deezer.name}'s library"
-    deezer.profileId.isNotBlank() -> "Showing profile ${deezer.profileId}"
-    else -> "No sign-in needed — add your profile to see your library"
+    deezer.checking -> t("Looking for the profile on Deezer…")
+    deezer.found && deezer.name.isNotBlank() -> t("Showing {0}'s library", deezer.name)
+    deezer.profileId.isNotBlank() -> t("Showing profile {0}", deezer.profileId)
+    else -> t("No sign-in needed — add your profile to see your library")
 }
 
 // --- The Settings page ---
@@ -109,29 +110,26 @@ internal fun DeezerSettingsPanel(settings: SettingsState, state: AppState) {
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Search, albums, artists and charts from Deezer, with nothing to sign in to",
+                        t("Search, albums, artists and charts from Deezer, with nothing to sign in to"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                 }
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Deezer can be searched on its own, and its albums, artists, playlists and links open here, with no account.")
-            AccountFact("With your profile, its public playlists, loved tracks and albums are in your library, and Home gets Deezer's charts and editors' picks.")
+            AccountFact(t("Deezer can be searched on its own, and its albums, artists, playlists and links open here, with no account."))
+            AccountFact(t("With your profile, its public playlists, loved tracks and albums are in your library, and Home gets Deezer's charts and editors' picks."))
             AccountFact(
-                "Deezer's audio only plays in Deezer's own apps, so each song is matched to the same recording on " +
-                    "YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another.",
+                t("Deezer's audio only plays in Deezer's own apps, so each song is matched to the same recording on YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another."),
             )
-            AccountFact("Nothing is ever written to Deezer, and Deezer songs can't be liked from here.")
+            AccountFact(t("Nothing is ever written to Deezer, and Deezer songs can't be liked from here."))
         }
 
         SettingsPanelCard {
-            SettingAnchor("Your Deezer profile") { Text("Your Deezer profile", fontWeight = FontWeight.SemiBold) }
+            SettingAnchor(t("Your Deezer profile")) { Text(t("Your Deezer profile"), fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.height(6.dp))
             Text(
-                "No sign-in is needed. Paste the link to your profile, deezer.com/profile/<number> or the link its " +
-                    "Share button copies, or just the number. Its playlists and loved tracks are read only where " +
-                    "they are public on Deezer. Leave it blank for none.",
+                t("No sign-in is needed. Paste the link to your profile, deezer.com/profile/<number> or the link its Share button copies, or just the number. Its playlists and loved tracks are read only where they are public on Deezer. Leave it blank for none."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -139,8 +137,8 @@ internal fun DeezerSettingsPanel(settings: SettingsState, state: AppState) {
             OutlinedTextField(
                 profile,
                 { profile = it.take(300) },
-                label = { Text("Deezer profile") },
-                placeholder = { Text("https://www.deezer.com/profile/1234567, or the number") },
+                label = { Text(t("Deezer profile")) },
+                placeholder = { Text(t("https://www.deezer.com/profile/1234567, or the number")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().tracksTyping(),
             )
@@ -154,10 +152,10 @@ internal fun DeezerSettingsPanel(settings: SettingsState, state: AppState) {
                         Icon(Icons.Default.Save, null, Modifier.size(17.dp))
                     }
                     Spacer(Modifier.width(7.dp))
-                    Text(if (deezer.checking) "Checking…" else "Save")
+                    Text(if (deezer.checking) t("Checking…") else t("Save"))
                 }
                 if (saved.isNotBlank()) {
-                    OutlinedButton({ profile = ""; state.setDeezerProfile("") }, enabled = !deezer.checking) { Text("Remove") }
+                    OutlinedButton({ profile = ""; state.setDeezerProfile("") }, enabled = !deezer.checking) { Text(t("Remove")) }
                 }
             }
             // Not while another profile is being looked for: the old one is still in force, but saying so under
@@ -182,7 +180,7 @@ internal fun DeezerSettingsPanel(settings: SettingsState, state: AppState) {
             if (saved.isNotBlank() && HomePart.DEEZER in settings.preferences.hiddenHomeParts) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Deezer's rows are put away under Look › Home and browsing, so Home shows them once they are back.",
+                    t("Deezer's rows are put away under Look › Home and browsing, so Home shows them once they are back."),
                     color = MaterialTheme.colorScheme.tertiary,
                     fontSize = 11.sp,
                 )

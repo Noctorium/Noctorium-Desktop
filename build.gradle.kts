@@ -247,6 +247,17 @@ compose.desktop {
     application {
         mainClass = "app.noctorium.MainKt"
 
+        /*
+         * How Java runs Noctorium. Measured on Windows, five starts each, 0.78.0 against the same code with these: a
+         * drawn window after 1.76 s instead of 3.45, 404 MB instead of 513, 3.6 s of processor time instead of 11.
+         *
+         * Java takes a 64th of the computer's memory at once and up to a quarter of it unless told otherwise, and
+         * compiles busy code twice over for servers that run for months: a player needs neither.
+         */
+        jvmArgs += listOf("-Xms32m", "-Xmx2g", "-XX:+UseSerialGC", "-XX:MinHeapFreeRatio=20", "-XX:MaxHeapFreeRatio=40", "-XX:TieredStopAtLevel=1")
+        // Its classes, read in ready-made: see classArchive. One that is missing or does not fit is passed over in silence.
+        if (hostOs.startsWith("windows")) jvmArgs += "-XX:SharedArchiveFile=\$APPDIR/resources/noctorium.jsa"
+
         // Embedded Chromium reaches into the Mac half of AWT to put its browser in a window, which the module
         // system closes off unless it is opened by name. jcefmaven asks for exactly these three; they mean
         // nothing on Windows or Linux, where the packages do not exist, so they are only added on a Mac.
@@ -598,6 +609,50 @@ listOf(
     tasks.matching { it.name == name }.configureEach { dependsOn(fetchPlaybackTools, buildRemote) }
 }
 
+/**
+ * resources/noctorium.jsa: Noctorium's classes as Java keeps them once loaded, which takes a second and more off a start.
+ *
+ * Java uses such an archive only where the jars have the path, the size and the date they had when it was made. So it is
+ * made in the folder Noctorium installs into, with every jar given one fixed date; and since the Windows installer
+ * shifts dates by the time zone, the .msi has Noctorium put them back (--settle-files, below). Installed anywhere else, or
+ * by the setup .exe, the archive is passed over and Noctorium starts without it.
+ *
+ * On its own, before packaging: `gradlew classArchive`, then `gradlew packageMsi`. It needs a computer with no Noctorium
+ * installed and the right to write there, as GitHub's runners have; -PinstalledAt=<folder> tries it elsewhere.
+ *
+ * src/main/cds/classes.lst is what a start loads, written by a Noctorium started with JAVA_TOOL_OPTIONS set to
+ * "-Xshare:off -XX:DumpLoadedClassList=<file>". A class in it that is gone is skipped, and a new one is loaded as ever, so
+ * it only needs making again now and then.
+ */
+val classArchive by tasks.registering {
+    description = "Makes the archive of loaded classes the Windows package starts from."
+    dependsOn("createDistributable")
+    val built = layout.buildDirectory.dir("compose/binaries/main/app/Noctorium")
+    val installed = File((findProperty("installedAt") as String?) ?: "C:/Program Files/Noctorium")
+    val list = layout.projectDirectory.file("src/main/cds/classes.lst")
+    val archive = layout.buildDirectory.file("appResources/windows-x64/noctorium.jsa")
+    val windows = hostOs.startsWith("windows")
+    onlyIf { windows }
+    doLast {
+        check(!installed.exists()) { "$installed is there already, and is left alone." }
+        try {
+            built.get().asFile.copyRecursively(installed)
+            File(installed, "app").listFiles { file -> file.extension == "jar" }.orEmpty().forEach { check(it.setLastModified(1_577_836_800_000)) }
+            val made = File(installed, "app/resources/noctorium.jsa").apply { delete() }
+            val dump = ProcessBuilder(File(installed, "Noctorium.exe").absolutePath).redirectErrorStream(true)
+                .also { it.environment()["JAVA_TOOL_OPTIONS"] = "-Xshare:dump -Xlog:cds=error,cds+heap=error -XX:SharedClassListFile=\"${list.asFile.absolutePath}\"" }
+                .start()
+            val output = dump.inputStream.bufferedReader().use { it.readText() }
+            dump.waitFor()
+            check(made.length() > 20_000_000) { "No class archive was made: ${output.takeLast(2_000)}" }
+            made.copyTo(archive.get().asFile, overwrite = true)
+            println("Class archive: ${made.length() / 1_048_576} MB")
+        } finally {
+            installed.deleteRecursively()
+        }
+    }
+}
+
 /*
  * The .msi skips what Noctorium's own installs already skip, whoever starts it and whenever.
  *
@@ -608,7 +663,8 @@ listOf(
  * point, named "Removed Noctorium" -- a Volume Shadow Copy snapshot, in the middle of the 22.6 seconds the
  * upgrade took from start to finish. Written into the package's own Property table, the setting goes
  * wherever the package goes: into the removal of this version when the next one replaces it, and into an
- * install somebody starts by opening the .msi. The setup .exe has its own copy of the .msi inside it, made
+ * install somebody starts by opening the .msi. It also has the installed Noctorium give its jars the date classArchive
+ * gave them, which one that cannot does no harm by. The setup .exe has its own copy of the .msi inside it, made
  * before this runs, and is the same as ever.
  */
 tasks.matching { it.name == "packageMsi" }.configureEach {
@@ -639,6 +695,11 @@ tasks.matching { it.name == "packageMsi" }.configureEach {
             |${'$'}db = Call ${'$'}installer 'OpenDatabase' @(${'$'}msi, 1)
             |Run ${'$'}db "DELETE FROM Property WHERE Property = 'MSIFASTINSTALL'"
             |Run ${'$'}db "INSERT INTO Property (Property, Value) VALUES ('MSIFASTINSTALL', '7')"
+            |# 34: a program in a folder of the package's; 64: whatever it answers; 1024 and 2048: during the install, with its rights.
+            |Run ${'$'}db "DELETE FROM CustomAction WHERE Action = 'SettleFiles'"
+            |Run ${'$'}db "INSERT INTO CustomAction (Action, Type, Source, Target) VALUES ('SettleFiles', 3170, 'INSTALLDIR', '`"[INSTALLDIR]Noctorium.exe`" --settle-files')"
+            |Run ${'$'}db "DELETE FROM InstallExecuteSequence WHERE Action = 'SettleFiles'"
+            |Run ${'$'}db "INSERT INTO InstallExecuteSequence (Action, Condition, Sequence) VALUES ('SettleFiles', 'NOT (REMOVE = `"ALL`")', 6590)"
             |Call ${'$'}db 'Commit' ${'$'}null | Out-Null
             |Release ${'$'}db
             |[GC]::Collect(); [GC]::WaitForPendingFinalizers()

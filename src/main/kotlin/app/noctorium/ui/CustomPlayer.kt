@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -223,7 +224,7 @@ internal fun CustomPlayerBarView(bar: CustomPlayerBar, queue: QueueState, playba
         shape = RoundedCornerShape(bar.corner.dp),
         shadowElevation = if (bar.floating && !inGlass) 6.dp else 0.dp,
         modifier = outer.then(bar.width?.let { Modifier.widthIn(max = it.dp) } ?: Modifier).fillMaxWidth()
-            .clickable(enabled = current != null, onClickLabel = "Open now playing") { state.navigate(Destination.NOW_PLAYING) },
+            .clickable(enabled = current != null, onClickLabel = t("Open now playing")) { state.navigate(Destination.NOW_PLAYING) },
     ) {
         Box {
             coverColour?.let { colour ->
@@ -315,7 +316,7 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
     when (item.element) {
         BarElement.TITLE -> Box(if (weighted) Modifier.weight(1f).then(tag) else Modifier.widthIn(max = 260.dp).then(tag)) {
             InPartColour(ink) {
-                val title = track?.title ?: "Nothing playing"
+                val title = track?.title ?: t("Nothing playing")
                 val marquee = if (item.title == TitleLines.SCROLLING) Modifier.basicMarquee() else Modifier
                 val cut = if (item.title == TitleLines.SCROLLING) TextOverflow.Clip else TextOverflow.Ellipsis
                 val artist = track?.artistLine.orEmpty().takeIf { item.title != TitleLines.TITLE && it.isNotEmpty() }
@@ -365,8 +366,8 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                         }
                     }
                     BarElement.LIKE -> track?.let { LikeButton(it, state, size = (36 * scale).dp) }
-                    BarElement.SHUFFLE -> IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, "Shuffle", Modifier.size(icon), tint = if (queue.shuffleEnabled) lit else quiet) }
-                    BarElement.PREVIOUS -> IconButton(state::previous) { Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(icon)) }
+                    BarElement.SHUFFLE -> IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, t("Shuffle"), Modifier.size(icon), tint = if (queue.shuffleEnabled) lit else quiet) }
+                    BarElement.PREVIOUS -> IconButton(state::previous) { Icon(Icons.Default.SkipPrevious, t("Previous track"), Modifier.size(icon)) }
                     BarElement.PLAY -> when (item.play) {
                         PlayStyle.ICON -> IconButton(state::togglePlayback, Modifier.size((44 * scale).dp), enabled = track != null) {
                             if (playback.status == PlaybackStatus.RESOLVING) CircularProgressIndicator(Modifier.size(icon), strokeWidth = 2.dp)
@@ -375,10 +376,10 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                         // Two buttons, as the Toolbar has them: play lit while playing, pause lit while paused.
                         PlayStyle.APART -> Row {
                             IconButton({ if (!playback.isPlaying) state.togglePlayback() }, enabled = track != null) {
-                                Icon(Icons.Default.PlayArrow, "Play", Modifier.size(icon), tint = if (playback.isPlaying) lit else LocalContentColor.current)
+                                Icon(Icons.Default.PlayArrow, t("Play"), Modifier.size(icon), tint = if (playback.isPlaying) lit else LocalContentColor.current)
                             }
                             IconButton({ state.togglePlayback() }, enabled = playback.status == PlaybackStatus.PLAYING || playback.status == PlaybackStatus.PAUSED) {
-                                Icon(Icons.Default.Pause, "Pause", Modifier.size(icon), tint = if (playback.status == PlaybackStatus.PAUSED) lit else LocalContentColor.current)
+                                Icon(Icons.Default.Pause, t("Pause"), Modifier.size(icon), tint = if (playback.status == PlaybackStatus.PAUSED) lit else LocalContentColor.current)
                             }
                         }
                         else -> FilledIconButton(state::togglePlayback, Modifier.size((44 * scale).dp), enabled = track != null) {
@@ -386,11 +387,11 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                             else PlayPauseIcon(playback.isPlaying, Modifier.size((26 * scale).dp))
                         }
                     }
-                    BarElement.NEXT -> IconButton(state::next, enabled = queue.hasNext) { Icon(Icons.Default.SkipNext, "Next track", Modifier.size(icon)) }
+                    BarElement.NEXT -> IconButton(state::next, enabled = queue.hasNext) { Icon(Icons.Default.SkipNext, t("Next track"), Modifier.size(icon)) }
                     BarElement.REPEAT -> IconButton(state::cycleRepeat) {
                         Icon(
                             if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            when (queue.repeatMode) { RepeatMode.OFF -> "Repeat off"; RepeatMode.ALL -> "Repeat all"; RepeatMode.ONE -> "Repeat one" },
+                            when (queue.repeatMode) { RepeatMode.OFF -> t("Repeat off"); RepeatMode.ALL -> t("Repeat all"); RepeatMode.ONE -> t("Repeat one") },
                             Modifier.size(icon),
                             tint = if (queue.repeatMode != RepeatMode.OFF) lit else quiet,
                         )
@@ -398,10 +399,10 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                     BarElement.TIME -> Text(barTime(item.time, playback), fontSize = (12 * scale).sp, color = quiet, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
                     BarElement.VOLUME -> VolumeControl(playback, state, size = (36 * scale).dp)
                     BarElement.LYRICS -> IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }) {
-                        Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.LYRICS, LocalContentColor.current))
+                        Icon(Icons.Default.Lyrics, t("Lyrics"), Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.LYRICS, LocalContentColor.current))
                     }
                     BarElement.QUEUE -> IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }) {
-                        Icon(Icons.AutoMirrored.Filled.QueueMusic, "Open queue", Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.QUEUE, LocalContentColor.current))
+                        Icon(Icons.AutoMirrored.Filled.QueueMusic, t("Open queue"), Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.QUEUE, LocalContentColor.current))
                     }
                     BarElement.DEVICES -> DevicesButton(state, iconSize = icon, quiet = quiet)
                     BarElement.VISUALISER -> {
@@ -411,10 +412,10 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                     BarElement.SPEED -> SpeedButton(playback, state, size = (36 * scale).dp)
                     BarElement.SLEEP -> SleepTimerButton(state, size = (34 * scale).dp)
                     BarElement.DIVIDER -> Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height((rowHeight * .45f).dp).background(LocalContentColor.current.copy(alpha = .25f)))
-                    BarElement.STOP -> IconButton(state::stop, enabled = track != null) { Icon(Icons.Default.Stop, "Stop", Modifier.size(icon)) }
+                    BarElement.STOP -> IconButton(state::stop, enabled = track != null) { Icon(Icons.Default.Stop, t("Stop"), Modifier.size(icon)) }
                     BarElement.ADD -> {
                         var adding by remember { mutableStateOf(false) }
-                        IconButton({ adding = true }, enabled = track != null) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist", Modifier.size(icon)) }
+                        IconButton({ adding = true }, enabled = track != null) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, t("Add to playlist"), Modifier.size(icon)) }
                         if (adding && track != null) {
                             val library by state.library.collectAsState()
                             AddToPlaylistDialog(track, library.localPlaylists, state) { adding = false }
@@ -422,15 +423,15 @@ private fun RowScope.BarPart(index: Int, item: BarItem, bar: CustomPlayerBar, qu
                     }
                     BarElement.MENU -> Box {
                         var open by remember { mutableStateOf(false) }
-                        IconButton({ open = true }, enabled = track != null) { Icon(Icons.Default.MoreVert, "Song menu", Modifier.size(icon), tint = quiet) }
+                        IconButton({ open = true }, enabled = track != null) { Icon(Icons.Default.MoreVert, t("Song menu"), Modifier.size(icon), tint = quiet) }
                         if (track != null) SongMenu(track, state, open) { open = false }
                     }
                     BarElement.CLOCK -> Text(rememberClockText(), fontSize = (12 * scale).sp, color = quiet, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
                     BarElement.BACK_10 -> IconButton({ state.seekTo((playback.positionMs - JUMP_MS).coerceAtLeast(0)) }, enabled = track != null) {
-                        Icon(Icons.Default.Replay10, "Back 10 seconds", Modifier.size(icon))
+                        Icon(Icons.Default.Replay10, t("Back 10 seconds"), Modifier.size(icon))
                     }
                     BarElement.FORWARD_10 -> IconButton({ state.seekTo((playback.positionMs + JUMP_MS).coerceAtMost(playback.durationMs.coerceAtLeast(0))) }, enabled = track != null && playback.durationMs > 0) {
-                        Icon(Icons.Default.Forward10, "Forward 10 seconds", Modifier.size(icon))
+                        Icon(Icons.Default.Forward10, t("Forward 10 seconds"), Modifier.size(icon))
                     }
                     BarElement.HOME -> {
                         val destination = state.ui.collectAsState().value.destination
@@ -465,7 +466,7 @@ private fun LyricLines(track: Track, state: AppState, across: Alignment.Horizont
     val result = lyrics.outcomes.firstOrNull { it.provider == lyrics.selectedProvider }?.result
     if (result == null || result.lines.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(if (lyrics.outcomes.isEmpty()) "Finding the lyrics…" else "No lyrics for this song", color = ink(.5f), fontSize = 13.sp)
+            Text(if (lyrics.outcomes.isEmpty()) t("Finding the lyrics…") else t("No lyrics for this song"), color = ink(.5f), fontSize = 13.sp)
         }
         return
     }
@@ -634,10 +635,10 @@ private fun NowPlayingBlockView(
                     val queue = state.shownQueue.collectAsState().value
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val side = item.sideButtons ?: false
-                        if (side) IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, "Shuffle", tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else ink(.62f)) }
+                        if (side) IconButton(state::toggleShuffle) { Icon(Icons.Default.Shuffle, t("Shuffle"), tint = if (queue.shuffleEnabled) MaterialTheme.colorScheme.primary else ink(.62f)) }
                         TransportControls(playback, state, hasNext)
                         if (side) IconButton(state::cycleRepeat) {
-                            Icon(if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "Repeat", tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else ink(.62f))
+                            Icon(if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, t("Repeat"), tint = if (queue.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else ink(.62f))
                         }
                     }
                 }
@@ -654,7 +655,7 @@ private fun NowPlayingBlockView(
             NowPlayingBlock.UP_NEXT -> Box(wide.then(tag), contentAlignment = align.box()) {
                 val queue = state.shownQueue.collectAsState().value
                 val next = queue.tracks.getOrNull(queue.currentIndex + 1) ?: queue.suggestions.firstOrNull()
-                Text(next?.let { "Up next: ${it.title} · ${it.artistLine}" } ?: "Nothing up next", color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
+                Text(next?.let { t("Up next: {0} · {1}", it.title, it.artistLine) } ?: t("Nothing up next"), color = tint ?: ink(.62f), fontSize = (13 * size).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
             }
             NowPlayingBlock.VISUALISER -> {
                 val style = state.settings.collectAsState().value.preferences.visualiser.orBars()
@@ -680,7 +681,7 @@ private fun NowPlayingBlockView(
                         }
                     }
                 }
-                if (queue.tracks.size <= from) Text("Nothing up next", color = ink(.62f), fontSize = 12.sp)
+                if (queue.tracks.size <= from) Text(t("Nothing up next"), color = ink(.62f), fontSize = 12.sp)
             }
             NowPlayingBlock.VOLUME -> Box(wide.then(tag), contentAlignment = align.box()) { VolumeControl(playback, state) }
             NowPlayingBlock.LIKE -> Row(tag, verticalAlignment = Alignment.CenterVertically) {
@@ -689,7 +690,7 @@ private fun NowPlayingBlockView(
                         LikeButton(track, state)
                         Box {
                             var open by remember { mutableStateOf(false) }
-                            IconButton({ open = true }) { Icon(Icons.Default.MoreVert, "Song menu", tint = tint ?: ink(.62f)) }
+                            IconButton({ open = true }) { Icon(Icons.Default.MoreVert, t("Song menu"), tint = tint ?: ink(.62f)) }
                             SongMenu(track, state, open) { open = false }
                         }
                     }

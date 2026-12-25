@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,7 @@ import javax.imageio.ImageIO
 @Composable
 internal fun AccountScreen(state: AppState) {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(top = 28.dp)) {
-        ScreenTitle("Account", 32.sp)
+        ScreenTitle(t("Account"), 32.sp)
         Spacer(Modifier.height(18.dp))
         Box(Modifier.widthIn(max = 720.dp)) { NoctoriumAccountPanel(state) }
     }
@@ -47,14 +48,14 @@ internal fun AccountScreen(state: AppState) {
 @Composable
 internal fun AccountPicture(state: AppState, size: Dp, open: () -> Unit) {
     val user = state.account.collectAsState().value.user
-    val circle = Modifier.size(size).clip(CircleShape).clickable(onClickLabel = "Account", onClick = open)
+    val circle = Modifier.size(size).clip(CircleShape).clickable(onClickLabel = t("Account"), onClick = open)
     when {
         user?.avatarUrl != null -> RemoteArtwork(user.avatarUrl, ProviderType.YOUTUBE_MUSIC, circle)
         user != null -> Box(circle.background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
             Text(user.displayName.take(1).uppercase(), fontWeight = FontWeight.Bold, fontSize = (size.value * .42f).sp)
         }
         else -> Box(circle, contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.AccountCircle, "Account", Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.AccountCircle, t("Account"), Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -82,52 +83,52 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
     fun sent() { proofPassword = ""; code = ""; newPassword = ""; confirm = "" }
 
     SettingsPanelCard {
-        CardHeading(Icons.Default.Badge, "Profile")
+        CardHeading(Icons.Default.Badge, t("Profile"))
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AccountPicture(state, 64.dp) { choosePicture()?.let(state::uploadNoctoriumAvatar) }
             Spacer(Modifier.width(14.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton({ choosePicture()?.let(state::uploadNoctoriumAvatar) }, enabled = !busy) { Text("Choose a picture…") }
-                if (user.linked.discord) OutlinedButton({ state.changeNoctoriumProfile("avatar-discord") }, enabled = !busy) { Text("Use Discord's") }
-                if (user.linked.telegram) OutlinedButton({ state.changeNoctoriumProfile("avatar-telegram") }, enabled = !busy) { Text("Use Telegram's") }
-                if (user.avatarUrl != null) TextButton({ state.changeNoctoriumProfile("avatar-remove") }, enabled = !busy) { Text("Remove") }
+                OutlinedButton({ choosePicture()?.let(state::uploadNoctoriumAvatar) }, enabled = !busy) { Text(t("Choose a picture…")) }
+                if (user.linked.discord) OutlinedButton({ state.changeNoctoriumProfile("avatar-discord") }, enabled = !busy) { Text(t("Use Discord's")) }
+                if (user.linked.telegram) OutlinedButton({ state.changeNoctoriumProfile("avatar-telegram") }, enabled = !busy) { Text(t("Use Telegram's")) }
+                if (user.avatarUrl != null) TextButton({ state.changeNoctoriumProfile("avatar-remove") }, enabled = !busy) { Text(t("Remove")) }
             }
         }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
+            OutlinedTextField(name, { name = it }, label = { Text(t("Name")) }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
             Spacer(Modifier.width(9.dp))
-            Button({ state.changeNoctoriumProfile("name", mapOf("name" to name)) }, enabled = !busy && name.isNotBlank() && name != user.displayName) { Text("Save") }
+            Button({ state.changeNoctoriumProfile("name", mapOf("name" to name)) }, enabled = !busy && name.isNotBlank() && name != user.displayName) { Text(t("Save")) }
         }
     }
     Spacer(Modifier.height(14.dp))
     PeopleCard(state, user, busy)
     Spacer(Modifier.height(14.dp))
     SettingsPanelCard {
-        CardHeading(Icons.Default.Lock, "Email and password")
+        CardHeading(Icons.Default.Lock, t("Email and password"))
         Text(
-            "Changing either signs your other devices out. This one stays signed in.",
+            t("Changing either signs your other devices out. This one stays signed in."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(12.dp))
         ProofFields(state, user, proofPassword, { proofPassword = it }, code, { code = it })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
+            OutlinedTextField(email, { email = it }, label = { Text(t("Email")) }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
             Spacer(Modifier.width(9.dp))
             Button(
                 { state.changeNoctoriumProfile("email", proof() + ("email" to email)); sent() },
                 enabled = !busy && email.isNotBlank() && email != user.email,
-            ) { Text("Change email") }
+            ) { Text(t("Change email")) }
         }
         if (user.hasPassword) {
             Spacer(Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    newPassword, { newPassword = it }, label = { Text("New password") }, singleLine = true,
+                    newPassword, { newPassword = it }, label = { Text(t("New password")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    supportingText = { Text("At least 10 characters.") },
+                    supportingText = { Text(t("At least 10 characters.")) },
                     modifier = Modifier.weight(1f).tracksTyping(),
                 )
                 Spacer(Modifier.width(9.dp))
@@ -137,15 +138,15 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
                         sent()
                     },
                     enabled = !busy && newPassword.isNotBlank() && proofPassword.isNotBlank(),
-                ) { Text("Change password") }
+                ) { Text(t("Change password")) }
             }
         }
     }
     Spacer(Modifier.height(14.dp))
     SettingsPanelCard {
-        CardHeading(Icons.Default.DeleteOutline, "Delete the account")
+        CardHeading(Icons.Default.DeleteOutline, t("Delete the account"))
         Text(
-            "Deletes the account and everything it counted, for good. Type \"delete my account\" to confirm; the password and code above prove it is you.",
+            t("Deletes the account and everything it counted, for good. Type \"delete my account\" to confirm; the password and code above prove it is you."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -157,7 +158,7 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
                 { state.changeNoctoriumProfile("delete", proof() + ("confirm" to confirm)); sent() },
                 enabled = !busy && confirm.trim().equals("delete my account", ignoreCase = true),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) { Text("Delete") }
+            ) { Text(t("Delete")) }
         }
     }
     if (busy) {
@@ -169,7 +170,7 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
         SettingsPanelCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(message, Modifier.weight(1f), fontSize = 12.sp)
-                TextButton(state::clearNoctoriumProfileError) { Text("OK") }
+                TextButton(state::clearNoctoriumProfileError) { Text(t("OK")) }
             }
         }
     }
@@ -180,7 +181,7 @@ internal fun NoctoriumProfileCards(state: AppState, user: NoctoriumUser, account
 private fun ProofFields(state: AppState, user: NoctoriumUser, password: String, setPassword: (String) -> Unit, code: String, setCode: (String) -> Unit) {
     if (user.hasPassword) {
         OutlinedTextField(
-            password, setPassword, label = { Text("Current password") }, singleLine = true,
+            password, setPassword, label = { Text(t("Current password")) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth().tracksTyping(),
         )
@@ -190,12 +191,12 @@ private fun ProofFields(state: AppState, user: NoctoriumUser, password: String, 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 code, setCode, singleLine = true,
-                label = { Text(if (user.twoStep.totp) "Code from your authenticator app" else "Code from Telegram") },
+                label = { Text(if (user.twoStep.totp) t("Code from your authenticator app") else t("Code from Telegram")) },
                 modifier = Modifier.weight(1f).tracksTyping(),
             )
             if (user.twoStep.telegram) {
                 Spacer(Modifier.width(9.dp))
-                TextButton(state::sendNoctoriumProfileTelegramCode) { Text("Send on Telegram") }
+                TextButton(state::sendNoctoriumProfileTelegramCode) { Text(t("Send on Telegram")) }
             }
         }
         Spacer(Modifier.height(9.dp))
@@ -204,7 +205,7 @@ private fun ProofFields(state: AppState, user: NoctoriumUser, password: String, 
 
 /** Asks for a picture with the system's file dialog; null when none was chosen or it is not one ImageIO reads. */
 private fun choosePicture(): ByteArray? {
-    val dialog = FileDialog(null as Frame?, "Choose a profile picture", FileDialog.LOAD)
+    val dialog = FileDialog(null as Frame?, t("Choose a profile picture"), FileDialog.LOAD)
     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "gif", "bmp") }
     dialog.isVisible = true
     val file = dialog.file ?: return null

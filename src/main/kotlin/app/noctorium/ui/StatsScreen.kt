@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,14 +49,14 @@ internal object AccountView {
     var stats by mutableStateOf(false)
 }
 
-private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-private val PLAYED_AT = java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm")
+private val WEEKDAYS get() = listOf(t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun"))
+private val PLAYED_AT get() = app.noctorium.language.dateFormat("d MMM, HH:mm")
 
-private fun plays(count: Int) = if (count == 1) "1 play" else "$count plays"
-private fun days(count: Int) = if (count == 1) "1 day" else "$count days"
+private fun plays(count: Int) = if (count == 1) t("1 play") else t("{0} plays", count)
+private fun days(count: Int) = if (count == 1) t("1 day") else t("{0} days", count)
 private fun listened(ms: Long): String {
     val minutes = ms / 60_000
-    return if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
+    return if (minutes < 60) t("{0} min", minutes) else t("{0} h {1} min", minutes / 60, minutes % 60)
 }
 
 /**
@@ -76,15 +77,15 @@ internal fun StatsScreen(state: AppState, load: (suspend (StatsRange) -> Account
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp).padding(top = 28.dp, bottom = 36.dp)) {
-        ScreenTitle("Stats", 32.sp)
+        ScreenTitle(t("Stats"), 32.sp)
         Spacer(Modifier.height(14.dp))
         if (!signedIn) {
             Text(
-                "Your stats come from your Noctorium account: every song played on any device signed in to it, with your streaks and charts.",
+                t("Your stats come from your Noctorium account: every song played on any device signed in to it, with your streaks and charts."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(14.dp))
-            Button({ AccountView.stats = false; state.navigate(Destination.ACCOUNT) }) { Text("Sign in") }
+            Button({ AccountView.stats = false; state.navigate(Destination.ACCOUNT) }) { Text(t("Sign in")) }
             return@Column
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,8 +96,8 @@ internal fun StatsScreen(state: AppState, load: (suspend (StatsRange) -> Account
         Spacer(Modifier.height(14.dp))
         val full = stats
         when {
-            full == null && !asked -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            full == null -> Text("Your stats could not be reached. Try again in a moment.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            full == null && !asked -> Text(t("Loading…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            full == null -> Text(t("Your stats could not be reached. Try again in a moment."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Column(Modifier.widthIn(max = 1100.dp)) { Figures(full) }
         }
     }
@@ -105,43 +106,43 @@ internal fun StatsScreen(state: AppState, load: (suspend (StatsRange) -> Account
 @Composable
 private fun Figures(full: AccountStats) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Tile("Listens", full.streams.toString(), Modifier.weight(1f))
-        Tile("Listened", listened(full.msPlayed), Modifier.weight(1f))
-        Tile("Songs", full.uniqueTracks.toString(), Modifier.weight(1f))
-        Tile("Artists", full.artists.toString(), Modifier.weight(1f))
-        Tile("Current streak", days(full.streak.current), Modifier.weight(1f))
-        Tile("Longest streak", days(full.streak.longest), Modifier.weight(1f))
+        Tile(t("Listens"), full.streams.toString(), Modifier.weight(1f))
+        Tile(t("Listened"), listened(full.msPlayed), Modifier.weight(1f))
+        Tile(t("Songs"), full.uniqueTracks.toString(), Modifier.weight(1f))
+        Tile(t("Artists"), full.artists.toString(), Modifier.weight(1f))
+        Tile(t("Current streak"), days(full.streak.current), Modifier.weight(1f))
+        Tile(t("Longest streak"), days(full.streak.longest), Modifier.weight(1f))
     }
     if (full.streams == 0) {
         Spacer(Modifier.height(16.dp))
-        Text("Nothing played in this span yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("Nothing played in this span yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    Heading(if (full.timeline.bucket == "month") "Month by month" else "Day by day")
+    Heading(if (full.timeline.bucket == "month") t("Month by month") else t("Day by day"))
     Bars(full.timeline.points.map { it.minutes }, emptyList(), 140.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.weight(1f)) {
-            Heading("Hour of the day")
+            Heading(t("Hour of the day"))
             Bars(full.hourly.map { it.minutes }, full.hourly.map { if (it.hour % 6 == 0) "${it.hour}" else "" })
         }
         Column(Modifier.weight(1f)) {
-            Heading("Day of the week")
+            Heading(t("Day of the week"))
             Bars(full.weekdays.map { it.minutes }, full.weekdays.map { WEEKDAYS.getOrElse(it.day - 1) { "" } })
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.weight(1f)) {
-            Heading("Top songs")
+            Heading(t("Top songs"))
             full.topTracks.forEachIndexed { i, song -> Ranked(i, song.title, song.artist, plays(song.streams)) }
         }
         Column(Modifier.weight(1f)) {
-            Heading("Top artists")
+            Heading(t("Top artists"))
             full.topArtists.forEachIndexed { i, artist ->
-                Ranked(i, artist.artist, "${artist.tracks} ${if (artist.tracks == 1) "song" else "songs"} · ${artist.minutes} min", plays(artist.streams))
+                Ranked(i, artist.artist, t("{0} · {1} min", app.noctorium.domain.counted(artist.tracks, "song"), artist.minutes), plays(artist.streams))
             }
         }
     }
-    Heading("By service")
+    Heading(t("By service"))
     full.byProvider.groupBy { AccountStats.providerName(it.provider) }.entries
         .map { (name, shares) -> Triple(name, shares.first().provider, shares.sumOf { it.streams }) }
         .sortedByDescending { it.third }
@@ -149,7 +150,7 @@ private fun Figures(full: AccountStats) {
             val colour = runCatching { ProviderType.valueOf(code) }.getOrNull()?.badgeColour() ?: MaterialTheme.colorScheme.primary
             Share(name, "${count * 100 / full.streams}%", count.toFloat() / full.streams, colour)
         }
-    if (full.recent.isNotEmpty()) Heading("Recently played")
+    if (full.recent.isNotEmpty()) Heading(t("Recently played"))
     full.recent.forEach { play ->
         val at = runCatching { java.time.Instant.parse(play.playedAt).atZone(java.time.ZoneId.systemDefault()).format(PLAYED_AT) }.getOrDefault("")
         Ranked(null, play.title, "${play.artist} · ${AccountStats.providerName(play.provider)}", at)

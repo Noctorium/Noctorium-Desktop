@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,9 +44,9 @@ internal fun TikTokCard(state: AppState, query: String) {
         Spacer(Modifier.height(10.dp))
         when (val now = finding) {
             app.noctorium.social.TikTokFinding.Idle -> {
-                Text("Its song is found and put in “${app.noctorium.core.FROM_TIKTOK}”. Enter, or:")
+                Text(t("Its song is found and put in “{0}”. Enter, or:", app.noctorium.core.FROM_TIKTOK))
                 Spacer(Modifier.height(12.dp))
-                Button({ state.openTikTok(query) }) { Text("Find its song") }
+                Button({ state.openTikTok(query) }) { Text(t("Find its song")) }
             }
             is app.noctorium.social.TikTokFinding.Working -> {
                 Text(now.doing)
@@ -54,29 +55,29 @@ internal fun TikTokCard(state: AppState, query: String) {
             }
             is app.noctorium.social.TikTokFinding.Naming -> {
                 var name by remember(now) { mutableStateOf(now.sound.caption.substringBefore('#').trim().take(60)) }
-                Text("Nobody knows this sound, so it was kept as it is. What should it be called?")
+                Text(t("Nobody knows this sound, so it was kept as it is. What should it be called?"))
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.material3.OutlinedTextField(name, { name = it.take(120) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    TextButton({ state.clearTikTok() }) { Text("Throw away") }
+                    TextButton({ state.clearTikTok() }) { Text(t("Throw away")) }
                     Spacer(Modifier.width(8.dp))
-                    Button({ state.keepTikTokSound(name) }) { Text("Keep it") }
+                    Button({ state.keepTikTokSound(name) }) { Text(t("Keep it")) }
                 }
             }
             is app.noctorium.social.TikTokFinding.Done -> {
                 Text(now.message)
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    OutlinedButton({ state.addToQueue(now.track) }) { Text("Add to queue") }
+                    OutlinedButton({ state.addToQueue(now.track) }) { Text(t("Add to queue")) }
                     Spacer(Modifier.width(8.dp))
-                    Button({ state.playFromSearch(now.track) }) { Text("Play") }
+                    Button({ state.playFromSearch(now.track) }) { Text(t("Play")) }
                 }
             }
             is app.noctorium.social.TikTokFinding.Failed -> {
                 Text(now.message)
                 Spacer(Modifier.height(12.dp))
-                Button({ state.openTikTok(query) }) { Text("Try again") }
+                Button({ state.openTikTok(query) }) { Text(t("Try again")) }
             }
         }
     }

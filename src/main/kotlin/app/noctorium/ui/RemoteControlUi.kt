@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,16 +71,16 @@ internal fun remoteControlShown(remote: RemoteControlPreferences, status: Remote
 
 internal fun remoteControlSummary(remote: RemoteControlPreferences, status: RemoteControlStatus): String =
     when (val shown = remoteControlShown(remote, status)) {
-        RemoteControlStatus.Off -> "Off"
-        is RemoteControlStatus.Starting -> "Starting on port ${shown.port}…"
-        is RemoteControlStatus.Running -> "On · ${shown.address.removePrefix("http://")}"
-        is RemoteControlStatus.Failed -> "On, but could not start on port ${shown.port}"
+        RemoteControlStatus.Off -> t("Off")
+        is RemoteControlStatus.Starting -> t("Starting on port {0}…", shown.port)
+        is RemoteControlStatus.Running -> t("On · {0}", shown.address.removePrefix("http://"))
+        is RemoteControlStatus.Failed -> t("On, but could not start on port {0}", shown.port)
     }
 
 internal fun remoteControlStatusLine(status: RemoteControlStatus): String = when (status) {
-    RemoteControlStatus.Off -> "Off. Nothing on this computer is listening for a remote."
-    is RemoteControlStatus.Starting -> "Starting on port ${status.port}…"
-    is RemoteControlStatus.Running -> "Running at ${status.address}"
+    RemoteControlStatus.Off -> t("Off. Nothing on this computer is listening for a remote.")
+    is RemoteControlStatus.Starting -> t("Starting on port {0}…", status.port)
+    is RemoteControlStatus.Running -> t("Running at {0}", status.address)
     is RemoteControlStatus.Failed -> status.reason
 }
 
@@ -87,20 +88,20 @@ internal fun remoteControlStatusLine(status: RemoteControlStatus): String = when
 internal fun remoteControlPortProblem(typed: String): String? {
     val digits = typed.trim()
     val ports = RemoteControlPreferences.PORTS
-    val choose = "Choose one from ${ports.first} to ${ports.last}."
+    val choose = t("Choose one from {0} to {1}.", ports.first, ports.last)
     val port = digits.toIntOrNull()
     return when {
-        digits.isEmpty() -> "Type a port. $choose"
-        port == null && digits.all(Char::isDigit) -> "Ports go no higher than ${ports.last}. $choose"
-        port == null -> "A port is a whole number. $choose"
-        port < ports.first -> "A port below ${ports.first} needs an administrator to listen on. $choose"
-        port > ports.last -> "Ports go no higher than ${ports.last}. $choose"
+        digits.isEmpty() -> t("Type a port. {0}", choose)
+        port == null && digits.all(Char::isDigit) -> t("Ports go no higher than {0}. {1}", ports.last, choose)
+        port == null -> t("A port is a whole number. {0}", choose)
+        port < ports.first -> t("A port below {0} needs an administrator to listen on. {1}", ports.first, choose)
+        port > ports.last -> t("Ports go no higher than {0}. {1}", ports.last, choose)
         else -> null
     }
 }
 
-internal const val REMOTE_CONTROL_SWITCH = "Control Noctorium from a browser"
-internal const val REMOTE_CONTROL_PORT = "Remote control port"
+internal val REMOTE_CONTROL_SWITCH: String get() = t("Control Noctorium from a browser")
+internal val REMOTE_CONTROL_PORT: String get() = t("Remote control port")
 
 private val bridge = DesktopBridge()
 
@@ -132,8 +133,7 @@ internal fun RemoteControlSettingsPanel(remote: RemoteControlPreferences, status
                     Column(Modifier.weight(1f)) {
                         Text(REMOTE_CONTROL_SWITCH, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "A page at $address that plays, pauses and skips, changes the queue, searches and shows the " +
-                                "lyrics, and an API for scripts, a Stream Deck or a hotkey tool to do the same.",
+                            t("A page at {0} that plays, pauses and skips, changes the queue, searches and shows the lyrics, and an API for scripts, a Stream Deck or a hotkey tool to do the same.", address),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
@@ -151,16 +151,15 @@ internal fun RemoteControlSettingsPanel(remote: RemoteControlPreferences, status
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Tune, "What it can do")
+            CardHeading(Icons.Default.Tune, t("What it can do"))
             Spacer(Modifier.height(8.dp))
             listOf(
-                "Play, pause, stop, next and previous; seek, volume, mute, speed, shuffle and repeat.",
-                "The queue: play any song in it, move songs up and down, remove them, clear it, and autoplay's songs.",
-                "Search music or radio, and play a result now, next or at the end of the queue; or paste a link.",
-                "The lyrics of the song playing, following along line by line when they are synced.",
-                "Your playlists and what you played lately, the like button, the sleep timer and stop after this song.",
-                "Its own look, from the ⚙ on the page: Noctorium's theme or its own colours, the accent or the cover's, " +
-                    "only the player, which buttons and tabs show, the lyrics' size, and a name of its own.",
+                t("Play, pause, stop, next and previous; seek, volume, mute, speed, shuffle and repeat."),
+                t("The queue: play any song in it, move songs up and down, remove them, clear it, and autoplay's songs."),
+                t("Search music or radio, and play a result now, next or at the end of the queue; or paste a link."),
+                t("The lyrics of the song playing, following along line by line when they are synced."),
+                t("Your playlists and what you played lately, the like button, the sleep timer and stop after this song."),
+                t("Its own look, from the ⚙ on the page: Noctorium's theme or its own colours, the accent or the cover's, only the player, which buttons and tabs show, the lyrics' size, and a name of its own."),
             ).forEach { line ->
                 Row(Modifier.padding(vertical = 3.dp)) {
                     Text("•", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
@@ -170,18 +169,17 @@ internal fun RemoteControlSettingsPanel(remote: RemoteControlPreferences, status
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Only this computer can reach it: it listens on 127.0.0.1 and nowhere else, and it refuses any other web " +
-                    "page open in your browser that tries to press its buttons.",
+                t("Only this computer can reach it: it listens on 127.0.0.1 and nowhere else, and it refuses any other web page open in your browser that tries to press its buttons."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Terminal, "For scripts")
+            CardHeading(Icons.Default.Terminal, t("For scripts"))
             Spacer(Modifier.height(8.dp))
             Text(
-                "GET reads and POST does, with JSON. $address/api lists everything; the page's API tab shows it too.",
+                t("GET reads and POST does, with JSON. {0}/api lists everything; the page's API tab shows it too.", address),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -236,9 +234,9 @@ private fun RemoteServerStatus(status: RemoteControlStatus, state: AppState) {
                     Button(state::retryRemoteControl) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Try again")
+                        Text(t("Try again"))
                     }
-                    TextButton({ openSettingsPage(state, SettingsPage.REMOTE_CONTROL, REMOTE_CONTROL_PORT) }) { Text("Choose another port") }
+                    TextButton({ openSettingsPage(state, SettingsPage.REMOTE_CONTROL, REMOTE_CONTROL_PORT) }) { Text(t("Choose another port")) }
                 }
             }
         }
@@ -258,7 +256,7 @@ private fun AddressButtons(address: String) {
         Button({ runCatching { bridge.openUrl(address) } }) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
-            Text("Open the remote")
+            Text(t("Open the remote"))
         }
         OutlinedButton({
             runCatching { bridge.copyToClipboard(address) }
@@ -266,7 +264,7 @@ private fun AddressButtons(address: String) {
         }) {
             Icon(Icons.Default.ContentCopy, null, Modifier.size(16.dp))
             Spacer(Modifier.width(7.dp))
-            Text(if (copied) "Copied" else "Copy address")
+            Text(if (copied) t("Copied") else t("Copy address"))
         }
     }
 }
@@ -291,7 +289,7 @@ private fun RemotePortField(remote: RemoteControlPreferences, state: AppState) {
                 OutlinedTextField(
                     typed,
                     { typed = it.filter(Char::isDigit).take(5); problem = null },
-                    label = { Text("Port") },
+                    label = { Text(t("Port")) },
                     singleLine = true,
                     isError = problem != null,
                     modifier = Modifier
@@ -310,14 +308,13 @@ private fun RemotePortField(remote: RemoteControlPreferences, state: AppState) {
                 if (saved != RemoteControlPreferences.DEFAULT_PORT) {
                     Spacer(Modifier.width(10.dp))
                     TextButton({ state.setRemoteControlPort(RemoteControlPreferences.DEFAULT_PORT) }) {
-                        Text("Use ${RemoteControlPreferences.DEFAULT_PORT}")
+                        Text(t("Use {0}", RemoteControlPreferences.DEFAULT_PORT))
                     }
                 }
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                problem ?: ("Saved when you press Enter or leave the box. Change it only if another program on this " +
-                    "computer already has ${RemoteControlPreferences.DEFAULT_PORT}."),
+                problem ?: (t("Saved when you press Enter or leave the box. Change it only if another program on this computer already has {0}.", RemoteControlPreferences.DEFAULT_PORT)),
                 color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -325,7 +322,7 @@ private fun RemotePortField(remote: RemoteControlPreferences, state: AppState) {
     }
 }
 
-internal const val REMOTE_VERSION = "Which remote"
+internal val REMOTE_VERSION: String get() = t("Which remote")
 internal const val REMOTE_V2_OPEN = "Noctorium Remote"
 
 /**
@@ -341,8 +338,8 @@ private fun RemoteVersionCard(v2: app.noctorium.frontend.RemoteV2, settings: app
         CardHeading(Icons.Default.SettingsRemote, REMOTE_VERSION)
         Spacer(Modifier.height(8.dp))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.FilterChip(settings.version == "v1", { v2.update { it.copy(version = "v1") } }, label = { Text("v1: page and API") })
-            androidx.compose.material3.FilterChip(settings.version == "v2", { v2.update { it.copy(version = "v2") } }, label = { Text("v2: Noctorium Remote") })
+            androidx.compose.material3.FilterChip(settings.version == "v1", { v2.update { it.copy(version = "v1") } }, label = { Text(t("v1: page and API")) })
+            androidx.compose.material3.FilterChip(settings.version == "v2", { v2.update { it.copy(version = "v2") } }, label = { Text(t("v2: Noctorium Remote")) })
         }
         if (settings.version == "v2") {
             Spacer(Modifier.height(12.dp))
@@ -351,33 +348,33 @@ private fun RemoteVersionCard(v2: app.noctorium.frontend.RemoteV2, settings: app
                     Column(Modifier.weight(1f)) {
                         Text(REMOTE_V2_OPEN, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            if (open) "Open now." else "Noctorium's controls in a window of their own: the player, the queue you can drag, search, your library, synced lyrics, a visualiser and a mini player that stays on top. Built in, nothing to download. Open in browser shows the same Remote in your browser, on this computer only.",
+                            if (open) t("Open now.") else t("Noctorium's controls in a window of their own: the player, the queue you can drag, search, your library, synced lyrics, a visualiser and a mini player that stays on top. Built in, nothing to download. Open in browser shows the same Remote in your browser, on this computer only."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        androidx.compose.material3.Button({ problem = v2.open() }, enabled = !open) { Text(if (open) "Open" else "Open Remote") }
+                        androidx.compose.material3.Button({ problem = v2.open() }, enabled = !open) { Text(if (open) t("Open") else t("Open Remote")) }
                         androidx.compose.material3.TextButton({
-                            problem = v2.browserAddress().mapCatching { bridge.openOwnPage(it) }.exceptionOrNull()?.let { it.message ?: "No browser opened." }
-                        }) { Text("Open in browser") }
+                            problem = v2.browserAddress().mapCatching { bridge.openOwnPage(it) }.exceptionOrNull()?.let { it.message ?: t("No browser opened.") }
+                        }) { Text(t("Open in browser")) }
                     }
                 }
             }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(8.dp))
-            ToggleRow("Open with Noctorium", "Noctorium Remote opens each time Noctorium starts.", settings.openWithNoctorium) { on -> v2.update { it.copy(openWithNoctorium = on) } }
-            ToggleRow("Keep on top", "Above other windows, even when it is not the mini player. Applies the next time it opens.", settings.keepOnTop) { on -> v2.update { it.copy(keepOnTop = on) } }
+            ToggleRow(t("Open with Noctorium"), t("Noctorium Remote opens each time Noctorium starts."), settings.openWithNoctorium) { on -> v2.update { it.copy(openWithNoctorium = on) } }
+            ToggleRow(t("Keep on top"), t("Above other windows, even when it is not the mini player. Applies the next time it opens."), settings.keepOnTop) { on -> v2.update { it.copy(keepOnTop = on) } }
             Spacer(Modifier.height(6.dp))
             Text(
-                "In the window: Space plays and pauses, the arrows seek and change the volume, L likes, / searches, M is the mini player and 1 to 5 change page. Settings › Shortcuts can give \"Open Noctorium Remote\" a key that works anywhere.",
+                t("In the window: Space plays and pauses, the arrows seek and change the volume, L likes, / searches, M is the mini player and 1 to 5 change page. Settings › Shortcuts can give \"Open Noctorium Remote\" a key that works anywhere."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             if (v1 is RemoteControlStatus.Running) {
                 Spacer(Modifier.height(6.dp))
-                Text("Remote control v1 is still on at ${v1.address}. Choose v1 to switch it off.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(t("Remote control v1 is still on at {0}. Choose v1 to switch it off.", v1.address), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
     }

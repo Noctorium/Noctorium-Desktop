@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,7 +43,7 @@ internal fun Modifier.opensArtistOf(track: Track?, state: AppState): Modifier {
                 drawLine(Color.Gray.copy(alpha = .8f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
             }
         }
-        .clickable(interactionSource = pointer, indication = null, role = Role.Button, onClickLabel = "Open the artist") {
+        .clickable(interactionSource = pointer, indication = null, role = Role.Button, onClickLabel = t("Open the artist")) {
             state.openArtistOf(track)
         }
 }

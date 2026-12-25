@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -158,7 +159,7 @@ private fun CaptionClose(onClose: () -> Unit) {
             .size(if (xp) 21.dp else 16.dp, if (xp) 21.dp else 14.dp)
             .hoverable(source)
             .clickable(source, indication = null, role = Role.Button, onClick = onClose)
-            .semantics { contentDescription = "Close" },
+            .semantics { contentDescription = t("Close") },
     ) {
         val p = pixel
         if (xp) {

@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +109,7 @@ fun InfoBar(icon: ImageVector, message: String, iconTint: Color = Color.Unspecif
                 action()
             }
             if (dismiss != null) {
-                ToolButton(dismiss, Modifier.size(22.dp)) { Icon(Icons.Default.Close, "Dismiss", Modifier.size(14.dp)) }
+                ToolButton(dismiss, Modifier.size(22.dp)) { Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(14.dp)) }
             }
         }
     }
@@ -152,13 +153,13 @@ fun MediaButtons(
     val square = androidx.compose.foundation.layout.PaddingValues(0.dp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         PushButton(previous, Modifier.size(34.dp), padding = square, minWidth = 0.dp, minHeight = 0.dp, contentHeight = Dp.Unspecified) {
-            Icon(previousIcon, "Previous track", Modifier.size(20.dp))
+            Icon(previousIcon, t("Previous track"), Modifier.size(20.dp))
         }
         PushButton(toggle, Modifier.size(42.dp), padding = square, minWidth = 0.dp, minHeight = 0.dp, contentHeight = Dp.Unspecified) {
             if (resolving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current) else playIcon(Modifier.size(26.dp))
         }
         PushButton(next, Modifier.size(34.dp), enabled = hasNext, padding = square, minWidth = 0.dp, minHeight = 0.dp, contentHeight = Dp.Unspecified) {
-            Icon(nextIcon, "Next track", Modifier.size(20.dp))
+            Icon(nextIcon, t("Next track"), Modifier.size(20.dp))
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -41,12 +42,10 @@ internal fun VolumeBoosterCard(preferences: NoctoriumPreferences, state: AppStat
     var dragging by remember(level) { mutableFloatStateOf(level.toFloat()) }
     val shown = VolumeBoost.snap(dragging)
     SettingsPanelCard {
-        CardHeading(Icons.AutoMirrored.Filled.VolumeUp, "Volume booster")
+        CardHeading(Icons.AutoMirrored.Filled.VolumeUp, t("Volume booster"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Louder than full volume, for a song mastered quietly or a laptop's small speakers. It uses up the volume's " +
-                "room first, then rounds the loudest moments off so the rest can come up: a quiet song gets up to ten " +
-                "times louder, one already mastered loud gets denser rather than broken. 100% is off.",
+            t("Louder than full volume, for a song mastered quietly or a laptop's small speakers. It uses up the volume's room first, then rounds the loudest moments off so the rest can come up: a quiet song gets up to ten times louder, one already mastered loud gets denser rather than broken. 100% is off."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -63,7 +62,7 @@ internal fun VolumeBoosterCard(preferences: NoctoriumPreferences, state: AppStat
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                if (VolumeBoost.isOn(shown)) "${VolumeBoost.percentLabel(shown)} · ${VolumeBoost.timesLabel(shown)}" else "Off",
+                if (VolumeBoost.isOn(shown)) "${VolumeBoost.percentLabel(shown)} · ${VolumeBoost.timesLabel(shown)}" else t("Off"),
                 color = if (VolumeBoost.isOn(shown)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -71,7 +70,7 @@ internal fun VolumeBoosterCard(preferences: NoctoriumPreferences, state: AppStat
                 modifier = Modifier.width(96.dp),
             )
             if (VolumeBoost.isOn(level)) {
-                TextButton({ state.setVolumeBoostPercent(VolumeBoost.OFF_PERCENT) }) { Text("Off", fontSize = 12.sp) }
+                TextButton({ state.setVolumeBoostPercent(VolumeBoost.OFF_PERCENT) }) { Text(t("Off"), fontSize = 12.sp) }
             }
         }
         when {

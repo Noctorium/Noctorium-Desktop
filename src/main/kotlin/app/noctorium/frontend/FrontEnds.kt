@@ -1,5 +1,6 @@
 package app.noctorium.frontend
 
+import app.noctorium.language.t
 import app.noctorium.core.AppState
 import app.noctorium.net.Http
 import app.noctorium.settings.AppDirectories
@@ -44,8 +45,8 @@ import java.util.zip.ZipInputStream
 /** Another look for Noctorium, downloaded from Settings › Front end and drawn over this app's own engine. */
 enum class FrontEnd(
     val id: String,
-    val title: String,
-    val description: String,
+    title: String,
+    description: String,
     private val systems: Set<String>? = null,
     /** Shown beside this app's window, which stays, rather than in its place. */
     val besideWindow: Boolean = false,
@@ -67,6 +68,11 @@ enum class FrontEnd(
         repository = "Noctorium/Noctorium-Overlay",
     ),
     ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
+    private val descriptionInEnglish = description
+    val description: String get() = t(descriptionInEnglish)
 
     fun availableOn(system: String): Boolean = systems == null || system in systems
 }
@@ -104,7 +110,7 @@ enum class AfterFrontEnd { TRAY, QUIT }
 
 fun startWith(chosen: FrontEnd?, installed: Boolean): StartWith = when {
     chosen == null -> StartWith.Window
-    !installed -> StartWith.WindowWithNotice("${chosen.title} is set to open with Noctorium, but it is not downloaded. Download it again in Settings › Front end.")
+    !installed -> StartWith.WindowWithNotice(t("{0} is set to open with Noctorium, but it is not downloaded. Download it again in Settings › Front end.", chosen.title))
     else -> StartWith.Open(chosen)
 }
 
@@ -219,8 +225,8 @@ class FrontEnds(
     private suspend fun newest(repository: String): Result<Release> {
         fun no(message: String) = Result.failure<Release>(IllegalStateException(message))
         val reply = http.send("$apiBase/repos/$repository/releases?per_page=30", headers = mapOf("Accept" to "application/vnd.github+json"), timeoutSeconds = 15)
-        if (reply.status == Http.UNREACHABLE) return no("Could not reach GitHub.")
-        if (!reply.ok) return no("GitHub answered ${reply.status}.")
+        if (reply.status == Http.UNREACHABLE) return no(t("Could not reach GitHub."))
+        if (!reply.ok) return no(t("GitHub answered {0}.", reply.status))
         val releases = runCatching {
             Json.parseToJsonElement(reply.body).jsonArray.map { it.jsonObject }
                 .filterNot { it["draft"]!!.jsonPrimitive.boolean || it["prerelease"]!!.jsonPrimitive.boolean }
@@ -230,9 +236,9 @@ class FrontEnds(
                     }
                     Version.parse(release["tag_name"]!!.jsonPrimitive.content)?.let { Release(it, files) }
                 }
-        }.getOrNull() ?: return no("GitHub sent something unexpected.")
+        }.getOrNull() ?: return no(t("GitHub sent something unexpected."))
         return releases.filter { release -> release.files.any { it.name == "wire-$WIRE_VERSION" } }.maxByOrNull { it.version }
-            ?.let { Result.success(it) } ?: no("There is none for this version of Noctorium yet.")
+            ?.let { Result.success(it) } ?: no(t("There is none for this version of Noctorium yet."))
     }
 
     /**
@@ -246,9 +252,9 @@ class FrontEnds(
 
     /** Fetches [frontEnd] from [release], checks it against the release's checksums, and puts it in place once it is not open. */
     private suspend fun fetch(frontEnd: FrontEnd, release: Release): String? = downloading.withLock {
-        val target = home(frontEnd) ?: return fail(frontEnd, "There is nowhere to keep it on this computer.")
+        val target = home(frontEnd) ?: return fail(frontEnd, t("There is nowhere to keep it on this computer."))
         val file = release.files.firstOrNull { it.name == zipName(frontEnd) }
-            ?: return fail(frontEnd, "${frontEnd.title} ${release.version} is not there for this computer.")
+            ?: return fail(frontEnd, t("{0} {1} is not there for this computer.", frontEnd.title, release.version))
         progress(frontEnd, 0f)
         val sha = release.files.firstOrNull { it.name.equals(UpdateChecker.CHECKSUM_FILE, ignoreCase = true) }
             ?.let { http.send(it.url, timeoutSeconds = 15) }?.takeIf { it.ok }?.body
@@ -268,7 +274,7 @@ class FrontEnds(
                         delete(waiting(frontEnd)!!)
                         Files.move(unpacking, waiting(frontEnd)!!)
                     }
-                }.onFailure { return fail(frontEnd, "Could not unpack it: ${it.message}") }
+                }.onFailure { return fail(frontEnd, t("Could not unpack it: {0}", it.message)) }
             }
         } finally {
             progress(frontEnd, null)
@@ -378,7 +384,7 @@ class FrontEnds(
      * open ([open]) and comes back when it closes. Null once it is open; otherwise what went wrong.
      */
     fun open(frontEnd: FrontEnd): String? {
-        if (mutableOpen.value != null) return "${mutableOpen.value!!.title} is open already."
+        if (mutableOpen.value != null) return t("{0} is open already.", mutableOpen.value!!.title)
         val process = launch(frontEnd).getOrElse { return it.message }
         mutableOpen.value = frontEnd
         set(frontEnd, FrontEndStatus.Open)
@@ -392,13 +398,13 @@ class FrontEnds(
     /** Starts [frontEnd]'s program with the web player's address, and [extra] beside it in its environment. */
     internal fun launch(frontEnd: FrontEnd, extra: Map<String, String> = emptyMap()): Result<Process> = synchronized(places) {
         fun no(message: String) = Result.failure<Process>(IllegalStateException(message))
-        val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return no("Download ${frontEnd.title} first.")
+        val home = home(frontEnd)?.takeIf { installed(frontEnd) } ?: return no(t("Download {0} first.", frontEnd.title))
         val run = runCatching { Json.parseToJsonElement(Files.readString(home.resolve(MANIFEST))).jsonObject["run"]!!.jsonPrimitive.content }
-            .getOrNull() ?: return no("${frontEnd.title} says nothing about how to start it. Download it again.")
+            .getOrNull() ?: return no(t("{0} says nothing about how to start it. Download it again.", frontEnd.title))
         val program = home.resolve(run).normalize().takeIf { it.startsWith(home) && Files.exists(it) }
-            ?: return no("${frontEnd.title} is missing its program. Download it again.")
+            ?: return no(t("{0} is missing its program. Download it again.", frontEnd.title))
         if (server.localAddress == null) server.start(preferredPort = PORT, network = false)?.let { return no(it) }
-        val address = server.localAddress ?: return no("The web player did not start.")
+        val address = server.localAddress ?: return no(t("The web player did not start."))
         val environment = extra + (ADDRESS to address)
         val command = if (program.toString().endsWith(".app")) {
             // A Mac app is opened by the system, which passes the environment on with --env and waits for it to quit.
@@ -417,7 +423,7 @@ class FrontEnds(
     /** Deletes [frontEnd]'s folder; null once gone, or why not. */
     fun remove(frontEnd: FrontEnd): String? {
         // An open one's program and libraries are locked: deleting around them leaves a folder that crashes at start.
-        if (mutableOpen.value == frontEnd) return "Close ${frontEnd.title} first."
+        if (mutableOpen.value == frontEnd) return t("Close {0} first.", frontEnd.title)
         synchronized(places) {
             waiting(frontEnd)?.let(::delete)
             home(frontEnd)?.let(::delete)

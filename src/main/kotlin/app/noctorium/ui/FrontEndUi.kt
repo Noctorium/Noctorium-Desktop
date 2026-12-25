@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,10 +62,10 @@ internal fun FrontEndSettingsPanel() {
     }
     SettingsPageColumn {
         SettingsPanelCard {
-            CardHeading(Icons.Default.Web, "Front end")
+            CardHeading(Icons.Default.Web, t("Front end"))
             Spacer(Modifier.height(8.dp))
             Text(
-                "Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open. Noctorium Overlay has a page of its own.",
+                t("Another look for Noctorium. It plays, signs in and keeps your library through this app, so it shows the same queue and the same songs. This window waits in the tray while it is open. Noctorium Overlay has a page of its own."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -84,9 +85,9 @@ internal fun FrontEndSettingsPanel() {
         SettingsPanelCard { FrontEndUpdates() }
         SettingsPanelCard {
             val chosen by frontEnds.chosen.collectAsState()
-            Text("Open with Noctorium", fontWeight = FontWeight.SemiBold)
+            Text(t("Open with Noctorium"), fontWeight = FontWeight.SemiBold)
             Text(
-                "Opens in place of this window each time Noctorium starts. Closing it closes Noctorium, into the tray if Closes to the tray is on.",
+                t("Opens in place of this window each time Noctorium starts. Closing it closes Noctorium, into the tray if Closes to the tray is on."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -97,7 +98,7 @@ internal fun FrontEndSettingsPanel() {
                     FilterChip(
                         selected = chosen == choice,
                         onClick = { frontEnds.choose(choice) },
-                        label = { Text(choice?.title ?: "None", fontSize = 11.sp) },
+                        label = { Text(choice?.title ?: t("None"), fontSize = 11.sp) },
                         modifier = Modifier.height(30.dp),
                     )
                 }
@@ -114,8 +115,8 @@ internal fun FrontEndUpdates() {
     var looking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     ToggleRow(
-        "Keep front ends up to date",
-        "Looks every six hours for newer versions of the front ends you downloaded and of Noctorium Overlay, and puts them in. One that is open is updated once you close it.",
+        t("Keep front ends up to date"),
+        t("Looks every six hours for newer versions of the front ends you downloaded and of Noctorium Overlay, and puts them in. One that is open is updated once you close it."),
         on,
     ) { frontEnds.keepUpdated(it) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,22 +124,22 @@ internal fun FrontEndUpdates() {
             looking = true
             said = null
             scope.launch {
-                said = frontEnds.checkForUpdates(install = on) ?: "Looked just now."
+                said = frontEnds.checkForUpdates(install = on) ?: t("Looked just now.")
                 looking = false
             }
-        }, enabled = !looking) { Text(if (looking) "Looking…" else "Look now") }
+        }, enabled = !looking) { Text(if (looking) t("Looking…") else t("Look now")) }
         said?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
     }
 }
 
 /** Where a downloaded front-end stands: its version, and what is becoming of a newer one. */
 internal fun FrontEndVersions.inWords(): String? = installed?.let { here ->
-    "Version $here · " + when {
-        updating != null -> "Updating…"
-        waiting != null -> "$waiting goes in once it is closed"
-        available != null -> "$available is out"
-        else -> "Up to date"
-    }
+    t("Version {0} · {1}", here, when {
+        updating != null -> t("Updating…")
+        waiting != null -> t("{0} goes in once it is closed", waiting)
+        available != null -> t("{0} is out", available)
+        else -> t("Up to date")
+    })
 }
 
 /** A front-end's [FrontEnd.warning], over the whole window, confirmed before it is downloaded. */
@@ -152,8 +153,8 @@ internal fun FrontEndWarning(warning: String, confirm: () -> Unit, cancel: () ->
                 Text(warning, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 560.dp))
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(cancel) { Text("Cancel") }
-                    Button(confirm, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("I understand, download") }
+                    OutlinedButton(cancel) { Text(t("Cancel")) }
+                    Button(confirm, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(t("I understand, download")) }
                 }
             }
         }
@@ -168,7 +169,7 @@ private fun FrontEndRow(frontEnd: FrontEnd, status: FrontEndStatus, versions: Fr
             Text(
                 when (status) {
                     is FrontEndStatus.Failed -> status.message
-                    FrontEndStatus.Open -> "Open now."
+                    FrontEndStatus.Open -> t("Open now.")
                     else -> frontEnd.description
                 },
                 color = if (status is FrontEndStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -179,15 +180,15 @@ private fun FrontEndRow(frontEnd: FrontEnd, status: FrontEndStatus, versions: Fr
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             }
         }
-        if (versions.available != null && versions.waiting == null && versions.updating == null) OutlinedButton(download) { Text("Update") }
+        if (versions.available != null && versions.waiting == null && versions.updating == null) OutlinedButton(download) { Text(t("Update")) }
         when (status) {
             FrontEndStatus.Ready -> {
-                TextButton(remove) { Text("Remove") }
-                Button(open) { Text("Open") }
+                TextButton(remove) { Text(t("Remove")) }
+                Button(open) { Text(t("Open")) }
             }
             FrontEndStatus.Open -> Unit
             is FrontEndStatus.Downloading -> Unit
-            else -> OutlinedButton(download) { Text("Download") }
+            else -> OutlinedButton(download) { Text(t("Download")) }
         }
     }
 }

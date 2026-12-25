@@ -1,5 +1,6 @@
 package app.noctorium.update
 
+import app.noctorium.language.t
 import app.noctorium.auth.CefRuntime
 import app.noctorium.platform.MacBundle
 import java.nio.file.Files
@@ -35,7 +36,7 @@ class DesktopUpdateInstaller(
         UpdateChannel.ARCH_PACKAGE -> runLinuxPackage(file, listOf("pacman", "--upgrade", "--noconfirm", file.toString()))
         UpdateChannel.APPIMAGE -> replaceAppImage(file)
         UpdateChannel.MAC_DMG -> replaceMacApp(file)
-        else -> "This copy of Noctorium was not installed by an installer, so it cannot update itself."
+        else -> t("This copy of Noctorium was not installed by an installer, so it cannot update itself.")
     }
 
     /**
@@ -51,7 +52,7 @@ class DesktopUpdateInstaller(
      */
     private fun runWindowsInstaller(file: Path): String? {
         val launcher = System.getProperty("jpackage.app-path")?.takeIf(String::isNotBlank)
-            ?: return "Could not tell where Noctorium is installed. The update is at $file."
+            ?: return t("Could not tell where Noctorium is installed. The update is at {0}.", file)
         val windows = System.getenv("SystemRoot")?.takeIf(String::isNotBlank) ?: "C:\\Windows"
         val script = WindowsUpdate.script(file.toString(), launcher, outlive = processesToOutlive(launcher))
         val unattended = runCatching {
@@ -69,7 +70,7 @@ class DesktopUpdateInstaller(
             Thread.sleep(1_200)
             leave()
             @Suppress("UNREACHABLE_CODE") null
-        }.getOrElse { "Could not start the installer: ${it.message}" }
+        }.getOrElse { t("Could not start the installer: {0}", it.message) }
     }
 
     /**
@@ -96,13 +97,13 @@ class DesktopUpdateInstaller(
      */
     private fun runLinuxPackage(file: Path, command: List<String>): String? {
         if (which("pkexec") == null) {
-            return "Downloaded to $file. Install it with: sudo ${command.joinToString(" ")}"
+            return t("Downloaded to {0}. Install it with: sudo {1}", file, command.joinToString(" "))
         }
         return runCatching {
             val process = ProcessBuilder(listOf("pkexec") + command).start()
             if (!process.waitFor(5, java.util.concurrent.TimeUnit.MINUTES)) {
                 process.destroyForcibly()
-                return "The installer did not finish. The package is at $file."
+                return t("The installer did not finish. The package is at {0}.", file)
             }
             when (process.exitValue()) {
                 0 -> {
@@ -110,10 +111,10 @@ class DesktopUpdateInstaller(
                     @Suppress("UNREACHABLE_CODE") null
                 }
                 // polkit answers 126 when the prompt is dismissed, which is a decision rather than a fault.
-                126, 127 -> "Update cancelled. The package is at $file."
-                else -> "The package manager refused it. The package is at $file."
+                126, 127 -> t("Update cancelled. The package is at {0}.", file)
+                else -> t("The package manager refused it. The package is at {0}.", file)
             }
-        }.getOrElse { "Could not run the package manager: ${it.message}. The package is at $file." }
+        }.getOrElse { t("Could not run the package manager: {0}. The package is at {1}.", it.message, file) }
     }
 
     /**
@@ -132,7 +133,7 @@ class DesktopUpdateInstaller(
      */
     private fun replaceAppImage(file: Path): String? {
         val current = System.getenv("APPIMAGE")?.takeIf(String::isNotBlank)?.let(Path::of)
-            ?: return "Could not tell where this AppImage is. The new one is at $file."
+            ?: return t("Could not tell where this AppImage is. The new one is at {0}.", file)
         return runCatching {
             val incoming = current.resolveSibling(".${current.fileName}.new")
             Files.copy(file, incoming, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
@@ -142,7 +143,7 @@ class DesktopUpdateInstaller(
             Thread.sleep(800)
             leave()
             @Suppress("UNREACHABLE_CODE") null
-        }.getOrElse { "Could not replace ${current.fileName}: ${it.message}. The new one is at $file." }
+        }.getOrElse { t("Could not replace {0}: {1}. The new one is at {2}.", current.fileName, it.message, file) }
     }
 
     /**
@@ -159,25 +160,25 @@ class DesktopUpdateInstaller(
      * Noctorium in /Applications -- the disk image is opened in the Finder instead, for dragging across.
      */
     private fun replaceMacApp(file: Path): String? {
-        val bundle = MacBundle.current() ?: return "Could not tell where this copy of Noctorium is. The update is at $file."
-        val folder = bundle.parent ?: return "Could not tell where this copy of Noctorium is. The update is at $file."
+        val bundle = MacBundle.current() ?: return t("Could not tell where this copy of Noctorium is. The update is at {0}.", file)
+        val folder = bundle.parent ?: return t("Could not tell where this copy of Noctorium is. The update is at {0}.", file)
         if (!Files.isWritable(folder)) {
             runCatching { ProcessBuilder("/usr/bin/open", file.toString()).start() }
-            return "Drag Noctorium from the window that opened into $folder to finish updating."
+            return t("Drag Noctorium from the window that opened into {0} to finish updating.", folder)
         }
         val mount = runCatching { Files.createTempDirectory("noctorium-update") }.getOrNull()
-            ?: return "Could not open the update. It is at $file."
+            ?: return t("Could not open the update. It is at {0}.", file)
         if (!quietly("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.toString(), file.toString())) {
-            return "Could not open the update. It is at $file."
+            return t("Could not open the update. It is at {0}.", file)
         }
         return try {
             val incoming = mount.resolve("Noctorium.app")
-            if (!Files.isDirectory(incoming)) return "The update holds no Noctorium.app. It is at $file."
+            if (!Files.isDirectory(incoming)) return t("The update holds no Noctorium.app. It is at {0}.", file)
             val staged = folder.resolve(".Noctorium.app.new")
             MacBundle.deleteRecursively(staged)
             if (!quietly("/usr/bin/ditto", incoming.toString(), staged.toString())) {
                 MacBundle.deleteRecursively(staged)
-                return "Could not copy the update into $folder. It is at $file."
+                return t("Could not copy the update into {0}. It is at {1}.", folder, file)
             }
             quietly("/usr/bin/xattr", "-dr", "com.apple.quarantine", staged.toString())
             val previous = MacBundle.previous(bundle)
@@ -193,7 +194,7 @@ class DesktopUpdateInstaller(
             leave()
             @Suppress("UNREACHABLE_CODE") null
         } catch (failure: Exception) {
-            "Could not replace Noctorium: ${failure.message}. The update is at $file."
+            t("Could not replace Noctorium: {0}. The update is at {1}.", failure.message, file)
         } finally {
             if (!quietly("/usr/bin/hdiutil", "detach", mount.toString())) quietly("/usr/bin/hdiutil", "detach", "-force", mount.toString())
             runCatching { Files.deleteIfExists(mount) }
@@ -206,6 +207,7 @@ class DesktopUpdateInstaller(
      */
     private fun leave(): Nothing {
         CefRuntime.shutdown(timeoutMillis = 5_000)
+        app.noctorium.diagnostics.CrashLog.closed()
         exitProcess(0)
     }
 

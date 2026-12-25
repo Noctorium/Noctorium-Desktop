@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,8 +77,8 @@ import app.noctorium.ui.skins.thinSunken
  * "Controlled from Desk" while Desk is driving this one -- or nothing, with the music here and nobody else driving.
  */
 internal fun connectStripText(connect: ConnectState): String? = when {
-    connect.target != null -> "Playing on ${connect.target?.name}"
-    connect.controlledBy != null -> "Controlled from ${connect.controlledBy}"
+    connect.target != null -> t("Playing on {0}", connect.target?.name)
+    connect.controlledBy != null -> t("Controlled from {0}", connect.controlledBy)
     else -> null
 }
 
@@ -93,7 +94,7 @@ internal fun devicesButtonShown(connect: ConnectState): Boolean =
  * this computer is driving: "Play all on Pocket", "Play next on Pocket", "Add to queue on Pocket". As it always read
  * with the music here.
  */
-internal fun drivenLabel(label: String, driven: String?): String = if (driven == null) label else "$label on $driven"
+internal fun drivenLabel(label: String, driven: String?): String = if (driven == null) label else t("{0} on {1}", label, driven)
 
 /**
  * A Play button's word, saying where the music will start while this computer is another device's remote control:
@@ -173,7 +174,7 @@ private fun StripContent(text: String, name: String, driving: Boolean, modifier:
         modifier
             .background(background)
             .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(onClickLabel = "Open Connect", onClick = open)
+            .clickable(onClickLabel = t("Open Connect"), onClick = open)
             .height(if (pill) 26.dp else STRIP_HEIGHT)
             .padding(start = if (pill) 12.dp else 18.dp, end = if (pill) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +231,7 @@ private fun SkinStrip(text: String, skin: ThemeSkin, pill: Boolean, atTop: Boole
                         drawRect(edge, Offset.Zero, Size(pixel, size.height))
                         drawRect(edge, Offset(size.width - pixel, 0f), Size(pixel, size.height))
                     }
-                    .clickable(onClickLabel = "Open Connect", onClick = open)
+                    .clickable(onClickLabel = t("Open Connect"), onClick = open)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -246,7 +247,7 @@ private fun SkinStrip(text: String, skin: ThemeSkin, pill: Boolean, atTop: Boole
             .fillMaxWidth()
             .height(22.dp)
             .drawBehind { drawRect(if (xp) Luna.Face else Classic.Face) }
-            .clickable(onClickLabel = "Open Connect", onClick = open)
+            .clickable(onClickLabel = t("Open Connect"), onClick = open)
             .padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -283,9 +284,9 @@ internal fun ConnectSettingsRows(state: AppState) = SettingAnchor("Noctorium Con
         Text("Noctorium Connect", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Text(
             if (connect.available) {
-                "This device appears as \"${connect.thisDevice}\" to your other devices on this network."
+                t("This device appears as \"{0}\" to your other devices on this network.", connect.thisDevice)
             } else {
-                "Sign in to your Noctorium account, above, and your devices will find each other."
+                t("Sign in to your Noctorium account, above, and your devices will find each other.")
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
@@ -295,13 +296,13 @@ internal fun ConnectSettingsRows(state: AppState) = SettingAnchor("Noctorium Con
             app.noctorium.ui.skins.OutlinedTextField(
                 name,
                 { name = it },
-                label = { Text("Name this device") },
+                label = { Text(t("Name this device")) },
                 placeholder = { Text(connect.thisDevice) },
                 singleLine = true,
                 modifier = Modifier.weight(1f).tracksTyping(),
             )
             Spacer(Modifier.width(8.dp))
-            TextButton({ state.renameThisDevice(name) }) { Text("Save") }
+            TextButton({ state.renameThisDevice(name) }) { Text(t("Save")) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(
@@ -309,7 +310,7 @@ internal fun ConnectSettingsRows(state: AppState) = SettingAnchor("Noctorium Con
                 state::setConnectEnabled,
             )
             Spacer(Modifier.width(10.dp))
-            Text("Noctorium Connect: find my other devices, and let them find this one", fontSize = 12.sp)
+            Text(t("Noctorium Connect: find my other devices, and let them find this one"), fontSize = 12.sp)
         }
         // The devices, where the music is and moving it between them are the Connect page's, a click from here.
         Spacer(Modifier.height(6.dp))
@@ -325,7 +326,7 @@ internal fun ConnectSettingsRows(state: AppState) = SettingAnchor("Noctorium Con
 
 /** The settings' way to the Connect page, saying what is there: "Open Connect · 2 devices found". */
 internal fun connectSettingsLink(connect: ConnectState): String = when (val found = connect.devices.size) {
-    0 -> "Open Connect"
-    1 -> "Open Connect · 1 device found"
-    else -> "Open Connect · $found devices found"
+    0 -> t("Open Connect")
+    1 -> t("Open Connect · 1 device found")
+    else -> t("Open Connect · {0} devices found", found)
 }

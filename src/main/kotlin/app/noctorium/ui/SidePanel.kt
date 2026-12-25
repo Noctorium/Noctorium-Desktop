@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -56,9 +57,13 @@ import java.awt.Cursor
  */
 
 /** What the side panel can hold. */
-internal enum class SidePanel(val title: String, val icon: ImageVector) {
+internal enum class SidePanel(title: String, val icon: ImageVector) {
     LYRICS("Lyrics", Icons.Default.Lyrics),
     QUEUE("Up next", Icons.AutoMirrored.Filled.QueueMusic),
+    ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
 }
 
 /** Which panel is open beside the page, if one is, and how wide: for as long as the window is. */
@@ -136,20 +141,20 @@ internal fun SidePanelColumn(panel: SidePanel, queue: QueueState, state: AppStat
                 if (panel == SidePanel.QUEUE) {
                     // The whole queue, on its own page, for clearing all but one song and the rest.
                     IconButton({ state.navigate(Destination.QUEUE) }, Modifier.size(32.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, "Open the queue page", Modifier.size(17.dp))
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, t("Open the queue page"), Modifier.size(17.dp))
                     }
                 }
                 IconButton({ SidePanelState.shown = null }, Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, "Close the ${panel.title.lowercase()}", Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, t("Close the {0}", panel.title.lowercase()), Modifier.size(18.dp))
                 }
             }
             Box(Modifier.weight(1f)) {
                 when (panel) {
                     SidePanel.LYRICS -> {
                         val track = queue.current
-                        if (track == null) Nothing("Play something to see its lyrics.") else LyricsPanel(track, state)
+                        if (track == null) Nothing(t("Play something to see its lyrics.")) else LyricsPanel(track, state)
                     }
-                    SidePanel.QUEUE -> if (queue.tracks.isEmpty()) Nothing("Nothing queued. Songs you play, play next or add to the queue line up here.") else UpNextPanel(queue, state, compact = true)
+                    SidePanel.QUEUE -> if (queue.tracks.isEmpty()) Nothing(t("Nothing queued. Songs you play, play next or add to the queue line up here.")) else UpNextPanel(queue, state, compact = true)
                 }
             }
         }

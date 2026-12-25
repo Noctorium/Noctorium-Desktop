@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -373,7 +374,7 @@ internal fun FloatingPlayerBar(queue: QueueState, playback: PlaybackState, state
                         IconButton({ addToPlaylist = true }, Modifier.size(34.dp)) {
                             Icon(
                                 Icons.AutoMirrored.Filled.PlaylistAdd,
-                                "Add to playlist",
+                                t("Add to playlist"),
                                 Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -657,7 +658,7 @@ private fun SongDisplay(current: Track?, playback: PlaybackState, state: AppStat
                 ) { track ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            track?.title ?: "Nothing playing",
+                            track?.title ?: t("Nothing playing"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.SemiBold,
@@ -668,7 +669,7 @@ private fun SongDisplay(current: Track?, playback: PlaybackState, state: AppStat
                             Text(
                                 playback.errorMessage
                                     ?: track?.let { listOfNotNull(it.artistLine.takeIf(String::isNotBlank), it.album?.title?.takeIf(String::isNotBlank)).joinToString(" — ") }
-                                    ?: "Choose a track to start",
+                                    ?: t("Choose a track to start"),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 color = if (playback.errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -810,7 +811,7 @@ internal fun MiniPlayer(state: AppState, expand: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 BarTitle(current, playback, Modifier.weight(1f), state, titleSize = 14.sp, detailSize = 12.sp)
                 IconButton(expand, Modifier.size(30.dp)) {
-                    Icon(Icons.Default.OpenInFull, "Back to the whole window", Modifier.size(16.dp))
+                    Icon(Icons.Default.OpenInFull, t("Back to the whole window"), Modifier.size(16.dp))
                 }
             }
             Hairline(playback, state::seekTo)
@@ -841,7 +842,7 @@ private fun SkinnedMiniPlayer(skin: MiniPlayerSkin, queue: QueueState, playback:
     val current = queue.current
     val playing = playback.status == PlaybackStatus.PLAYING
     val expandButton: @Composable () -> Unit = {
-        IconButton(expand, Modifier.size(30.dp)) { Icon(Icons.Default.OpenInFull, "Back to the whole window", Modifier.size(16.dp)) }
+        IconButton(expand, Modifier.size(30.dp)) { Icon(Icons.Default.OpenInFull, t("Back to the whole window"), Modifier.size(16.dp)) }
     }
     val transport: @Composable () -> Unit = { Transport(queue, playback, state, playSize = 34.dp, shown = emptySet(), buttonSize = 28.dp) }
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -981,7 +982,7 @@ private fun SlimLine(current: Track?, playback: PlaybackState, state: AppState, 
         ) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(current?.title ?: "Nothing playing") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(current?.title ?: t("Nothing playing")) }
                     val second = playback.errorMessage ?: current?.artistLine?.takeIf(String::isNotBlank)
                     if (second != null) {
                         withStyle(
@@ -1032,7 +1033,7 @@ private fun BarTitle(
         ) { track ->
             Column {
                 Text(
-                    track?.title ?: "Nothing playing",
+                    track?.title ?: t("Nothing playing"),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = FontWeight.SemiBold,
@@ -1041,7 +1042,7 @@ private fun BarTitle(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        playback.errorMessage ?: track?.artistLine ?: "Choose a track to start",
+                        playback.errorMessage ?: track?.artistLine ?: t("Choose a track to start"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = if (playback.errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1065,7 +1066,7 @@ internal fun PlayPauseIcon(playing: Boolean, modifier: Modifier = Modifier, tint
     MotionContent(playing, kind = MotionKind.ICON, contentAlignment = Alignment.Center) { isPlaying ->
         Icon(
             if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            if (isPlaying) "Pause" else "Play",
+            if (isPlaying) t("Pause") else t("Play"),
             modifier,
             tint = tint,
         )
@@ -1087,11 +1088,11 @@ private fun Transport(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (PlayerButton.SHUFFLE in shown) {
             IconButton(state::toggleShuffle, Modifier.size(buttonSize).litMark(queue.shuffleEnabled)) {
-                Icon(Icons.Default.Shuffle, "Shuffle", Modifier.size(18.dp), tint = if (queue.shuffleEnabled) lit else quiet)
+                Icon(Icons.Default.Shuffle, t("Shuffle"), Modifier.size(18.dp), tint = if (queue.shuffleEnabled) lit else quiet)
             }
         }
         IconButton(state::previous, Modifier.size(buttonSize)) {
-            Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(buttonSize * .58f))
+            Icon(Icons.Default.SkipPrevious, t("Previous track"), Modifier.size(buttonSize * .58f))
         }
         FilledIconButton(state::togglePlayback, Modifier.size(playSize), enabled = queue.current != null) {
             if (playback.status == PlaybackStatus.RESOLVING) {
@@ -1103,21 +1104,21 @@ private fun Transport(
         // Stop, once asked for: back to the start of the song, paused. See AppState.stop.
         if (PlayerButton.STOP in shown) {
             IconButton(state::stop, Modifier.size(buttonSize), enabled = queue.current != null) {
-                Icon(Icons.Default.Stop, "Stop", Modifier.size(buttonSize * .52f))
+                Icon(Icons.Default.Stop, t("Stop"), Modifier.size(buttonSize * .52f))
             }
         }
         // Lit while next leads somewhere, autoplay's lined-up songs included: see QueueState.hasNext.
         IconButton(state::next, Modifier.size(buttonSize), enabled = queue.hasNext) {
-            Icon(Icons.Default.SkipNext, "Next track", Modifier.size(buttonSize * .58f))
+            Icon(Icons.Default.SkipNext, t("Next track"), Modifier.size(buttonSize * .58f))
         }
         if (PlayerButton.REPEAT in shown) {
             IconButton(state::cycleRepeat, Modifier.size(buttonSize).litMark(queue.repeatMode != RepeatMode.OFF)) {
                 Icon(
                     if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                     when (queue.repeatMode) {
-                        RepeatMode.OFF -> "Repeat off"
-                        RepeatMode.ALL -> "Repeat all"
-                        RepeatMode.ONE -> "Repeat one"
+                        RepeatMode.OFF -> t("Repeat off")
+                        RepeatMode.ALL -> t("Repeat all")
+                        RepeatMode.ONE -> t("Repeat one")
                     },
                     Modifier.size(18.dp),
                     tint = if (queue.repeatMode != RepeatMode.OFF) lit else quiet,
@@ -1134,7 +1135,7 @@ private fun Transport(
 @Composable
 internal fun BarTools(queue: QueueState, playback: PlaybackState, state: AppState, shown: Set<PlayerButton>) {
     IconButton({ MiniPlayerState.open = true }, Modifier.size(34.dp)) {
-        Icon(Icons.Default.PictureInPictureAlt, "Mini player", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Default.PictureInPictureAlt, t("Mini player"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     ToolsInOrder(BAR_TOOLS.filter { it in shown }) { button ->
         when (button) {
@@ -1142,7 +1143,7 @@ internal fun BarTools(queue: QueueState, playback: PlaybackState, state: AppStat
             PlayerButton.SLEEP_TIMER -> SleepTimerButton(state)
             PlayerButton.QUEUE -> QueueButton(queue, state, 34.dp)
             PlayerButton.LYRICS -> IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }, Modifier.size(34.dp)) {
-                Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(18.dp), tint = sidePanelButtonTint(SidePanel.LYRICS))
+                Icon(Icons.Default.Lyrics, t("Lyrics"), Modifier.size(18.dp), tint = sidePanelButtonTint(SidePanel.LYRICS))
             }
             PlayerButton.SPEED -> SpeedButton(playback, state, size = 34.dp)
             else -> VolumeControl(playback, state)
@@ -1157,7 +1158,7 @@ internal val BAR_TOOLS = listOf(PlayerButton.DEVICES, PlayerButton.SLEEP_TIMER, 
 private fun QueueButton(queue: QueueState, state: AppState, size: Dp) {
     BadgedBox(badge = { if (queue.tracks.isNotEmpty()) Badge { Text(queue.tracks.size.toString()) } }) {
         IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }, Modifier.size(size)) {
-            Icon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", Modifier.size(19.dp), tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
+            Icon(Icons.AutoMirrored.Filled.QueueMusic, t("Queue"), Modifier.size(19.dp), tint = sidePanelButtonTint(SidePanel.QUEUE, androidx.compose.material3.LocalContentColor.current))
         }
     }
 }
@@ -1214,7 +1215,7 @@ internal fun elapsedOverTotal(playback: PlaybackState, display: TimeDisplay): St
     if (playback.track == null) return ""
     val elapsed = formatPlaybackTime(playback.positionMs)
     // A station has no end to count towards; how long it has been on is all there is to say.
-    if (playback.track?.provider == ProviderType.RADIO) return "LIVE · $elapsed"
+    if (playback.track?.provider == ProviderType.RADIO) return t("LIVE · {0}", elapsed)
     if (duration <= 0) return "$elapsed / $UNKNOWN_PLAYBACK_TIME"
     val trailing = when (display) {
         TimeDisplay.REMAINING -> "-" + formatPlaybackTime((duration - playback.positionMs).coerceAtLeast(0))

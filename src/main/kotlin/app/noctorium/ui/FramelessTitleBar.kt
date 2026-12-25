@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,10 +71,10 @@ fun FrameWindowScope.FramelessTitleBar(state: WindowState, close: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text("Noctorium", fontSize = 12.sp, color = ink(.82f))
             Spacer(Modifier.weight(1f))
-            CaptionButton("Minimise", onClick = { state.isMinimized = true }) { colour ->
+            CaptionButton(t("Minimise"), onClick = { state.isMinimized = true }) { colour ->
                 drawLine(colour, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.dp.toPx())
             }
-            CaptionButton(if (maximised) "Restore" else "Maximise", onClick = toggleMaximised) { colour ->
+            CaptionButton(if (maximised) t("Restore") else t("Maximise"), onClick = toggleMaximised) { colour ->
                 val stroke = Stroke(1.dp.toPx())
                 if (maximised) {
                     val inset = size.width * .25f
@@ -83,7 +84,7 @@ fun FrameWindowScope.FramelessTitleBar(state: WindowState, close: () -> Unit) {
                     drawRect(colour, style = stroke)
                 }
             }
-            CaptionButton("Close", hover = CLOSE_RED, onClick = close) { colour ->
+            CaptionButton(t("Close"), hover = CLOSE_RED, onClick = close) { colour ->
                 val width = 1.dp.toPx()
                 drawLine(colour, Offset.Zero, Offset(size.width, size.height), strokeWidth = width)
                 drawLine(colour, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = width)

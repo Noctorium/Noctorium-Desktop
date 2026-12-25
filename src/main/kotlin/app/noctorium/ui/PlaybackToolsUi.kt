@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,13 +65,12 @@ internal fun PlaybackToolsPanel() {
     Column(Modifier.scrollingPage().padding(bottom = chromeBottom())) {
         SettingsPanelCard {
             Text(
-                if (tools.ready) "Noctorium has what it needs" else "Something is missing",
+                if (tools.ready) t("Noctorium has what it needs") else t("Something is missing"),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Noctorium uses two separate programs to play music. They are kept in Noctorium's own " +
-                    "folder and are fetched automatically — this page is for when that did not work.",
+                t("Noctorium uses two separate programs to play music. They are kept in Noctorium's own folder and are fetched automatically — this page is for when that did not work."),
                 Modifier.widthIn(max = 560.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
@@ -86,7 +86,7 @@ internal fun PlaybackToolsPanel() {
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth().widthIn(max = 560.dp))
                 Text(
-                    "Downloading ${tools.installing?.displayName.orEmpty()}… ${(fraction * 100).toInt()}%",
+                    t("Downloading {0}… {1}%", tools.installing?.displayName.orEmpty(), (fraction * 100).toInt()),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -98,7 +98,7 @@ internal fun PlaybackToolsPanel() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Unpacking ${tools.installing?.displayName.orEmpty()}…", fontSize = 11.sp)
+                    Text(t("Unpacking {0}…", tools.installing?.displayName.orEmpty()), fontSize = 11.sp)
                 }
             }
 
@@ -109,27 +109,27 @@ internal fun PlaybackToolsPanel() {
 
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                OutlinedButton({ PlaybackToolInstaller.refresh() }, enabled = !tools.busy) { Text("Check again") }
+                OutlinedButton({ PlaybackToolInstaller.refresh() }, enabled = !tools.busy) { Text(t("Check again")) }
                 PlaybackToolInstaller.binDirectory()?.let { bin ->
-                    OutlinedButton({ openFolder(bin.toString()) }) { Text("Open folder") }
+                    OutlinedButton({ openFolder(bin.toString()) }) { Text(t("Open folder")) }
                 }
             }
         }
 
         Spacer(Modifier.height(14.dp))
         SettingsPanelCard {
-            Text("Where these come from", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(t("Where these come from"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
-            AccountFact("yt-dlp is downloaded from its own releases and checked against the checksum published with it.")
+            AccountFact(t("yt-dlp is downloaded from its own releases and checked against the checksum published with it."))
             if (platform.isWindows) {
-                AccountFact("mpv is downloaded from the Windows builds mpv.org points at, and unpacked with the tar that ships in Windows.")
+                AccountFact(t("mpv is downloaded from the Windows builds mpv.org points at, and unpacked with the tar that ships in Windows."))
             } else if (platform.isMac) {
-                AccountFact("mpv comes inside Noctorium, from the macOS builds mpv.org points at; one installed with Homebrew is used if it is there.")
+                AccountFact(t("mpv comes inside Noctorium, from the macOS builds mpv.org points at; one installed with Homebrew is used if it is there."))
             } else {
-                AccountFact("mpv comes from your distribution's package manager, which is the only sensible place for it on Linux.")
+                AccountFact(t("mpv comes from your distribution's package manager, which is the only sensible place for it on Linux."))
             }
-            AccountFact("A copy you installed yourself is found and left alone — Noctorium never replaces it.")
-            AccountFact("yt-dlp is refreshed every couple of weeks, because YouTube changes and an old one stops working.")
+            AccountFact(t("A copy you installed yourself is found and left alone — Noctorium never replaces it."))
+            AccountFact(t("yt-dlp is refreshed every couple of weeks, because YouTube changes and an old one stops working."))
         }
     }
 }
@@ -169,7 +169,7 @@ private fun ToolRow(
                     Text(tool.displayName, fontWeight = FontWeight.SemiBold)
                     if (!tool.required) {
                         Spacer(Modifier.width(6.dp))
-                        Text("optional", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        Text(t("optional"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     }
                 }
                 Text(
@@ -180,25 +180,25 @@ private fun ToolRow(
             }
             if (missing && installable) {
                 Spacer(Modifier.width(10.dp))
-                Button(install, enabled = !tools.busy) { Text("Install") }
+                Button(install, enabled = !tools.busy) { Text(t("Install")) }
             }
         }
     }
 }
 
 private fun describe(tool: PlaybackTool, tools: PlaybackToolsState, windows: Boolean): String {
-    val status = tools.status(tool) ?: return "${tool.purpose} — not checked yet"
+    val status = tools.status(tool) ?: return t("{0} — not checked yet", tool.purpose)
     return when (status.origin) {
         // Worth naming, because it is the answer to "why does it work on yours and not mine": a packaged
         // Noctorium runs the copy it shipped with, and every install of one release runs the same one.
-        ToolOrigin.BUNDLED -> "${tool.purpose} — built in"
+        ToolOrigin.BUNDLED -> t("{0} — built in", tool.purpose)
         // Saying which copy is being used matters: somebody with their own mpv on PATH and a Noctorium
         // one in its folder should be able to see, without guessing, which of the two is playing.
-        ToolOrigin.MANAGED -> "${tool.purpose} — installed by Noctorium"
-        ToolOrigin.SYSTEM -> "${tool.purpose} — already on this machine at ${status.path}"
+        ToolOrigin.MANAGED -> t("{0} — installed by Noctorium", tool.purpose)
+        ToolOrigin.SYSTEM -> t("{0} — already on this machine at {1}", tool.purpose, status.path)
         ToolOrigin.MISSING -> when {
-            windows || tool == PlaybackTool.YT_DLP -> "${tool.purpose} — not installed"
-            else -> "${tool.purpose} — not installed. " + (manualInstallHint(tool) ?: "")
+            windows || tool == PlaybackTool.YT_DLP -> t("{0} — not installed", tool.purpose)
+            else -> t("{0} — not installed. {1}", tool.purpose, (manualInstallHint(tool) ?: ""))
         }
     }
 }
@@ -223,10 +223,9 @@ internal fun PlaybackToolsBanner(openSettings: () -> Unit) {
         MaterialTheme.colorScheme.errorContainer
     }
     val setting = installing?.let {
-        "Setting up ${it.displayName}, so Noctorium can play music. You can keep using everything else."
+        t("Setting up {0}, so Noctorium can play music. You can keep using everything else.", it.displayName)
     }
-    val missing = "Noctorium cannot play anything until " +
-        tools.missingRequired.joinToString(" and ") { it.displayName } + " is installed."
+    val missing = t("Noctorium cannot play anything until {0} is installed.", tools.missingRequired.joinToString(t(" and ")) { it.displayName })
     val progress: @Composable () -> Unit = {
         tools.progress?.let { fraction ->
             LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
@@ -242,7 +241,7 @@ internal fun PlaybackToolsBanner(openSettings: () -> Unit) {
             if (setting != null) {
                 InfoBar(Icons.Default.Downloading, setting)
             } else {
-                InfoBar(Icons.Default.ErrorOutline, missing, MaterialTheme.colorScheme.error, action = { Button(openSettings) { Text("Fix this") } })
+                InfoBar(Icons.Default.ErrorOutline, missing, MaterialTheme.colorScheme.error, action = { Button(openSettings) { Text(t("Fix this")) } })
             }
             progress()
         }
@@ -265,7 +264,7 @@ internal fun PlaybackToolsBanner(openSettings: () -> Unit) {
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(openSettings) { Text("Fix this") }
+                    Button(openSettings) { Text(t("Fix this")) }
                 }
             }
             progress()

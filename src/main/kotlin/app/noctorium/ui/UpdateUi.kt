@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,15 +47,15 @@ internal fun UpdatePanel(state: AppState) {
     Column(Modifier.scrollingPage().padding(bottom = chromeBottom())) {
         SettingsPanelCard {
             Text(
-                if (available != null) "Noctorium ${available.version} is out" else "Noctorium is up to date",
+                if (available != null) t("Noctorium {0} is out", available.version) else t("Noctorium is up to date"),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 if (updates.currentVersion.isBlank()) {
-                    "This build does not say which version it is, so it cannot tell."
+                    t("This build does not say which version it is, so it cannot tell.")
                 } else {
-                    "You have ${updates.currentVersion}."
+                    t("You have {0}.", updates.currentVersion)
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
@@ -66,15 +67,13 @@ internal fun UpdatePanel(state: AppState) {
                     // Nothing this copy can install: an unzipped folder, or a release with no file for
                     // this platform. Saying so beats a button that cannot work.
                     !updates.canInstall || file == null -> Text(
-                        "This copy was not installed by an installer, so it cannot replace itself. " +
-                            "The release page has the download.",
+                        t("This copy was not installed by an installer, so it cannot replace itself. The release page has the download."),
                         Modifier.widthIn(max = 520.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                     available.sha256 == null -> Text(
-                        "This release did not publish a checksum, so Noctorium will not run its installer. " +
-                            "The release page has the download.",
+                        t("This release did not publish a checksum, so Noctorium will not run its installer. The release page has the download."),
                         Modifier.widthIn(max = 520.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
@@ -91,7 +90,7 @@ internal fun UpdatePanel(state: AppState) {
                 Spacer(Modifier.height(12.dp))
                 LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth().widthIn(max = 520.dp))
                 Text(
-                    "Downloading… ${(fraction * 100).toInt()}%",
+                    t("Downloading… {0}%", (fraction * 100).toInt()),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -101,14 +100,14 @@ internal fun UpdatePanel(state: AppState) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (available != null && updates.canInstall && file != null && available.sha256 != null) {
                     Button({ state.installUpdate() }, enabled = !updates.busy) {
-                        Text(if (updates.downloading != null) "Downloading…" else "Download and install")
+                        Text(if (updates.downloading != null) t("Downloading…") else t("Download and install"))
                     }
                 }
                 if (available != null) {
-                    OutlinedButton({ state.openReleasePage() }) { Text("What's new") }
+                    OutlinedButton({ state.openReleasePage() }) { Text(t("What's new")) }
                 }
                 OutlinedButton({ state.checkForUpdates() }, enabled = !updates.busy) {
-                    Text(if (updates.checking) "Checking…" else "Check now")
+                    Text(if (updates.checking) t("Checking…") else t("Check now"))
                 }
             }
 
@@ -118,14 +117,14 @@ internal fun UpdatePanel(state: AppState) {
             }
 
             Spacer(Modifier.height(16.dp))
-            SettingAnchor("Look for updates automatically") {
+            SettingAnchor(t("Look for updates automatically")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(settings.preferences.updates.checkOnLaunch, state::setUpdateCheckOnLaunch)
                     Spacer(Modifier.padding(horizontal = 6.dp))
                     Column {
-                        Text("Look for updates automatically", fontSize = 13.sp)
+                        Text(t("Look for updates automatically"), fontSize = 13.sp)
                         Text(
-                            "At start and every six hours. Nothing is downloaded without asking.",
+                            t("At start and every six hours. Nothing is downloaded without asking."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                         )
@@ -137,19 +136,19 @@ internal fun UpdatePanel(state: AppState) {
         if (available != null && updates.canInstall) {
             Spacer(Modifier.height(14.dp))
             SettingsPanelCard {
-                Text("What happens", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(t("What happens"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Spacer(Modifier.height(6.dp))
-                AccountFact("The download is checked against the checksum published with the release.")
-                AccountFact("The installer opens and asks, the same as if you had downloaded it yourself.")
-                AccountFact("Noctorium closes so the installer can replace its files.")
-                AccountFact("Your settings, sign-ins and downloads are kept: they live elsewhere.")
+                AccountFact(t("The download is checked against the checksum published with the release."))
+                AccountFact(t("The installer opens and asks, the same as if you had downloaded it yourself."))
+                AccountFact(t("Noctorium closes so the installer can replace its files."))
+                AccountFact(t("Your settings, sign-ins and downloads are kept: they live elsewhere."))
             }
         }
     }
 }
 
 private fun megabytes(bytes: Long): String =
-    if (bytes <= 0) "size unknown" else "${(bytes / 1_048_576.0).let { "%.0f".format(it) }} MB"
+    if (bytes <= 0) t("size unknown") else t("{0} MB", (bytes / 1_048_576.0).let { "%.0f".format(it) })
 
 /**
  * The one time updating interrupts: the launch check found something and nobody has been told.
@@ -174,23 +173,22 @@ internal fun UpdatePrompt(state: AppState) {
         // Opaque even under glass. A pane of glass in the middle of the page is the effect; a modal you
         // can read the album titles through is a modal competing with what it is covering.
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
-        title = { Text("Noctorium ${offer.version} is out") },
+        title = { Text(t("Noctorium {0} is out", offer.version)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     if (updates.currentVersion.isBlank()) {
-                        "Do you want to update?"
+                        t("Do you want to update?")
                     } else {
-                        "You have ${updates.currentVersion}. Do you want to update?"
+                        t("You have {0}. Do you want to update?", updates.currentVersion)
                     },
                     fontSize = 13.sp,
                 )
                 Text(
                     if (itself) {
-                        "Noctorium downloads it and hands it to the installer, which asks again before " +
-                            "anything is replaced. Close Noctorium when it says so."
+                        t("Noctorium downloads it and hands it to the installer, which asks again before anything is replaced. Close Noctorium when it says so.")
                     } else {
-                        "This copy cannot replace itself, so this opens the release page instead."
+                        t("This copy cannot replace itself, so this opens the release page instead.")
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
@@ -198,8 +196,8 @@ internal fun UpdatePrompt(state: AppState) {
             }
         },
         confirmButton = {
-            Button(state::acceptUpdate) { Text(if (itself) "Update" else "Open the release page") }
+            Button(state::acceptUpdate) { Text(if (itself) t("Update") else t("Open the release page")) }
         },
-        dismissButton = { TextButton(state::dismissUpdate) { Text("Not now") } },
+        dismissButton = { TextButton(state::dismissUpdate) { Text(t("Not now")) } },
     )
 }

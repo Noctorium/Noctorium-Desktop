@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -147,10 +148,10 @@ internal fun queueColumnsThatFit(chosen: List<QueueColumn>, widthDp: Float): Lis
  * plays on another device ([elsewhere], that device's name), is that it is there: this computer has no stream of it.
  */
 internal fun statusBarFormat(playback: PlaybackState, onSpotify: Boolean, elsewhere: String? = null): String = when {
-    elsewhere != null -> "Playing on $elsewhere"
-    onSpotify -> "Playing in Spotify's own app"
-    playback.status == PlaybackStatus.RESOLVING -> "Finding the song…"
-    playback.track == null -> "Stopped"
+    elsewhere != null -> t("Playing on {0}", elsewhere)
+    onSpotify -> t("Playing in Spotify's own app")
+    playback.status == PlaybackStatus.RESOLVING -> t("Finding the song…")
+    playback.track == null -> t("Stopped")
     else -> playback.format?.describe() ?: ""
 }
 
@@ -198,7 +199,7 @@ internal fun PlaylistNowPlaying(queue: QueueState, track: Track, playback: Playb
 @Composable
 private fun CoverPanel(track: Track, playback: PlaybackState, modifier: Modifier) {
     if (skinned()) {
-        PanelWindow(modifier, "Album Art") {
+        PanelWindow(modifier, t("Album Art")) {
             Column(Modifier.fillMaxSize().padding(8.dp)) {
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { SkinCover(track, maxWidth - 8.dp) }
                 Spacer(Modifier.height(10.dp))
@@ -209,13 +210,13 @@ private fun CoverPanel(track: Track, playback: PlaybackState, modifier: Modifier
     }
     LayoutPanel(modifier) {
         Column(Modifier.fillMaxSize().padding(14.dp)) {
-            PanelHeading("Album art")
+            PanelHeading(t("Album art"))
             Spacer(Modifier.height(10.dp))
             MotionContent(track, kind = MotionKind.TRACK, contentKey = { it.queueKey }) { shown ->
                 RemoteArtwork(shown.artworkUrl, shown.provider, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
             }
             Spacer(Modifier.height(18.dp))
-            PanelHeading("Song info")
+            PanelHeading(t("Song info"))
             Spacer(Modifier.height(8.dp))
             SongDetails(track, playback)
         }
@@ -238,11 +239,11 @@ private fun SongDetails(track: Track, playback: PlaybackState) {
 
 /** The song information's lines, as label and value, leaving out what is not known. */
 internal fun songDetails(track: Track, playback: PlaybackState): List<Pair<String, String>> = listOfNotNull(
-    "Title" to track.title,
+    t("Title") to track.title,
     track.artistLine.takeIf { it.isNotBlank() }?.let { "Artist" to it },
     track.album?.title?.takeIf { it.isNotBlank() }?.let { "Album" to it },
     track.durationMs?.takeIf { it > 0 }?.let { "Length" to formatPlaybackTime(it) },
-    "Service" to track.provider.displayName,
+    t("Service") to track.provider.displayName,
     playback.format?.takeIf { playback.track?.queueKey == track.queueKey }?.describe()?.let { "Stream" to it },
 )
 
@@ -278,8 +279,8 @@ private fun QueueTablePanel(queue: QueueState, track: Track, state: AppState, mo
     val library by state.library.collectAsState()
     val current = queue.current
     val tabs = buildList {
-        add(TableTab("queue", "Queue (${queue.tracks.size})", queue.tracks, queue.currentIndex) { state.jumpToQueueItem(it) })
-        add(TableTab(LYRICS_TAB, "Lyrics", emptyList(), -1) {})
+        add(TableTab("queue", t("Queue ({0})", queue.tracks.size), queue.tracks, queue.currentIndex) { state.jumpToQueueItem(it) })
+        add(TableTab(LYRICS_TAB, t("Lyrics"), emptyList(), -1) {})
         // The playlist the song came from, while it is open: the library's own, or one on a service.
         val local = library.openLocalPlaylist?.takeIf { list -> current != null && list.tracks.any { it.queueKey == current.queueKey } }
         val remote = library.openPlaylist?.takeIf { list -> current != null && list.tracks.any { it.queueKey == current.queueKey } }
@@ -288,7 +289,7 @@ private fun QueueTablePanel(queue: QueueState, track: Track, state: AppState, mo
             remote != null -> add(sourceTab(remote.title, remote.tracks, current, state))
         }
         if (queue.suggestions.isNotEmpty()) {
-            add(TableTab("autoplay", "Autoplay (${queue.suggestions.size})", queue.suggestions, -1) { state.playSuggestion(it) })
+            add(TableTab("autoplay", t("Autoplay ({0})", queue.suggestions.size), queue.suggestions, -1) { state.playSuggestion(it) })
         }
     }
     var chosen by remember { mutableStateOf("queue") }
@@ -307,7 +308,7 @@ private fun QueueTablePanel(queue: QueueState, track: Track, state: AppState, mo
         }
     }
     if (skinned()) {
-        PanelWindow(modifier, "Playlist") {
+        PanelWindow(modifier, t("Playlist")) {
             PanelTabs(tabs, tab, { it.label }, { chosen = it.key }, Modifier.fillMaxSize()) { page() }
         }
         return
@@ -372,7 +373,7 @@ private fun QueueTableActions(queue: QueueState, state: AppState) {
             TextButton(state::clearQueue, enabled = queue.tracks.isNotEmpty()) {
                 Icon(Icons.Default.ClearAll, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Clear", fontSize = 12.sp)
+                Text(t("Clear"), fontSize = 12.sp)
             }
         }
     }
@@ -394,7 +395,7 @@ private fun QueueTable(tab: TableTab, state: AppState, modifier: Modifier) {
             TableHeadings(columns)
             if (tab.tracks.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f).listWell(), contentAlignment = Alignment.Center) {
-                    Text("Nothing here yet. Play something, or add songs from their ⋮ menu.", color = ink(.5f), fontSize = 12.sp)
+                    Text(t("Nothing here yet. Play something, or add songs from their ⋮ menu."), color = ink(.5f), fontSize = 12.sp)
                 }
                 return@Column
             }
@@ -482,7 +483,7 @@ private fun TableRow(song: Track, index: Int, playing: Boolean, columns: List<Qu
             Cell(column) {
                 if (column == QueueColumn.NUMBER && playing) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                        Icon(Icons.Default.PlayArrow, "Playing", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.PlayArrow, t("Playing"), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 } else {
                     Text(
@@ -587,10 +588,10 @@ private fun InfoBar(track: Track, playback: PlaybackState, state: AppState, arra
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LikeButton(track, state, size = 30.dp)
                         IconButton({ state.copyTrackLink(track) }, Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Link, "Copy link", Modifier.size(17.dp), tint = ink(.6f))
+                            Icon(Icons.Default.Link, t("Copy link"), Modifier.size(17.dp), tint = ink(.6f))
                         }
                         IconButton(arrange, Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Tune, "Arrange this screen", Modifier.size(17.dp), tint = ink(.6f))
+                            Icon(Icons.Default.Tune, t("Arrange this screen"), Modifier.size(17.dp), tint = ink(.6f))
                         }
                         Spacer(Modifier.width(6.dp))
                         if (playsOnSpotify(track, state.settings.collectAsState().value.spotify)) {
@@ -615,7 +616,7 @@ private fun InfoBar(track: Track, playback: PlaybackState, state: AppState, arra
                         Icon(Icons.Default.Devices, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Playing on $elsewhere",
+                            t("Playing on {0}", elsewhere),
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = if (skinned) 12.sp else 14.sp,
                             fontWeight = FontWeight.SemiBold,

@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import app.noctorium.ui.noctoriumMark
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -231,7 +232,7 @@ fun TaskbarPlayerBar(queue: QueueState, playback: PlaybackState, state: AppState
 private fun TaskbarMenu(clock: Boolean, state: AppState, close: () -> Unit) {
     DropdownMenu(true, close) {
         DropdownMenuItem(
-            text = { Text("Show the clock") },
+            text = { Text(t("Show the clock")) },
             onClick = {
                 state.setTaskbarClock(!clock)
                 close()
@@ -240,7 +241,7 @@ private fun TaskbarMenu(clock: Boolean, state: AppState, close: () -> Unit) {
         )
         HorizontalDivider()
         DropdownMenuItem(
-            text = { Text("Properties") },
+            text = { Text(t("Properties")) },
             onClick = {
                 close()
                 openCustomization(state)
@@ -342,14 +343,14 @@ private fun QuickLaunch(skin: ThemeSkin, queue: QueueState, playback: PlaybackSt
     val icon = if (skin.isWindows) 16.dp else 22.dp
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (skin.isWindows) 1.dp else 2.dp)) {
         Separator(skin)
-        IconButton(state::previous, Modifier.size(button)) { Icon(Icons.Default.SkipPrevious, "Previous track", Modifier.size(icon)) }
+        IconButton(state::previous, Modifier.size(button)) { Icon(Icons.Default.SkipPrevious, t("Previous track"), Modifier.size(icon)) }
         IconButton(state::togglePlayback, Modifier.size(button), enabled = queue.current != null) {
             PlayPauseIcon(playback.isPlaying, Modifier.size(icon))
         }
         if (PlayerButton.STOP in shown) {
-            IconButton(state::stop, Modifier.size(button), enabled = queue.current != null) { Icon(Icons.Default.Stop, "Stop", Modifier.size(icon)) }
+            IconButton(state::stop, Modifier.size(button), enabled = queue.current != null) { Icon(Icons.Default.Stop, t("Stop"), Modifier.size(icon)) }
         }
-        IconButton(state::next, Modifier.size(button), enabled = queue.hasNext) { Icon(Icons.Default.SkipNext, "Next track", Modifier.size(icon)) }
+        IconButton(state::next, Modifier.size(button), enabled = queue.hasNext) { Icon(Icons.Default.SkipNext, t("Next track"), Modifier.size(icon)) }
         Separator(skin)
     }
 }
@@ -380,7 +381,7 @@ private fun Separator(skin: ThemeSkin) {
  */
 @Composable
 private fun SongButton(skin: ThemeSkin, track: Track?, modifier: Modifier, action: () -> Unit) {
-    val label = track?.let { song -> listOf(song.title, song.artistLine).filter(String::isNotBlank).joinToString(" – ") } ?: "Nothing playing"
+    val label = track?.let { song -> listOf(song.title, song.artistLine).filter(String::isNotBlank).joinToString(" – ") } ?: t("Nothing playing")
     val icon: @Composable (Dp) -> Unit = { size ->
         if (track != null) {
             RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(size).then(if (skin.isWindows) Modifier else Modifier.clip(RoundedCornerShape(6.dp))))
@@ -486,14 +487,14 @@ private fun TrayIcons(skin: ThemeSkin, queue: QueueState, playback: PlaybackStat
     if (PlayerButton.LIKE in shown && current != null) LikeButton(current, state, size = button)
     if (PlayerButton.SHUFFLE in shown) {
         IconButton(state::toggleShuffle, Modifier.size(button).litMark(queue.shuffleEnabled)) {
-            Icon(Icons.Default.Shuffle, "Shuffle", Modifier.size(icon), tint = if (queue.shuffleEnabled) lit else quiet)
+            Icon(Icons.Default.Shuffle, t("Shuffle"), Modifier.size(icon), tint = if (queue.shuffleEnabled) lit else quiet)
         }
     }
     if (PlayerButton.REPEAT in shown) {
         IconButton(state::cycleRepeat, Modifier.size(button).litMark(queue.repeatMode != RepeatMode.OFF)) {
             Icon(
                 if (queue.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                "Repeat",
+                t("Repeat"),
                 Modifier.size(icon),
                 tint = if (queue.repeatMode != RepeatMode.OFF) lit else quiet,
             )
@@ -501,12 +502,12 @@ private fun TrayIcons(skin: ThemeSkin, queue: QueueState, playback: PlaybackStat
     }
     if (PlayerButton.QUEUE in shown) {
         IconButton({ SidePanelState.toggle(SidePanel.QUEUE) }, Modifier.size(button)) {
-            Icon(Icons.AutoMirrored.Filled.QueueMusic, "Queue", Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.QUEUE, quiet))
+            Icon(Icons.AutoMirrored.Filled.QueueMusic, t("Queue"), Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.QUEUE, quiet))
         }
     }
     if (PlayerButton.LYRICS in shown) {
         IconButton({ SidePanelState.toggle(SidePanel.LYRICS) }, Modifier.size(button)) {
-            Icon(Icons.Default.Lyrics, "Lyrics", Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.LYRICS, quiet))
+            Icon(Icons.Default.Lyrics, t("Lyrics"), Modifier.size(icon), tint = sidePanelButtonTint(SidePanel.LYRICS, quiet))
         }
     }
     if (PlayerButton.SPEED in shown) SpeedButton(playback, state, size = button)

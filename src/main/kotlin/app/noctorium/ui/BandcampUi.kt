@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,16 +64,16 @@ import app.noctorium.settings.SettingsState
  */
 internal fun bandcampCollectionLine(username: String, fanName: String): String? = when {
     username.isBlank() -> null
-    fanName.isNotBlank() -> "Showing the collection of $fanName"
-    else -> "Showing the collection at bandcamp.com/$username"
+    fanName.isNotBlank() -> t("Showing the collection of {0}", fanName)
+    else -> t("Showing the collection at bandcamp.com/{0}", username)
 }
 
 /** The line under Bandcamp on the Settings list. */
 internal fun bandcampSummary(username: String, bandcamp: BandcampConnectionState): String =
     if (bandcamp.checking) {
-        "Checking the name with Bandcamp…"
+        t("Checking the name with Bandcamp…")
     } else {
-        bandcampCollectionLine(username, bandcamp.fanName) ?: "No sign-in needed — add your name to see your collection"
+        bandcampCollectionLine(username, bandcamp.fanName) ?: t("No sign-in needed — add your name to see your collection")
     }
 
 /**
@@ -90,9 +91,9 @@ internal fun List<BandcampGenre>.withGenre(genre: BandcampGenre, on: Boolean): L
 /** Said under the genres: how the numbers on them work, or what Home keeps when none is picked. */
 internal fun genreRowsLine(genres: List<BandcampGenre>): String =
     if (genres.isEmpty()) {
-        "None picked. Bandcamp's best-selling songs and its new releases are still on Home."
+        t("None picked. Bandcamp's best-selling songs and its new releases are still on Home.")
     } else {
-        "Numbered in the order Home shows them. One switched off and on again goes to the end."
+        t("Numbered in the order Home shows them. One switched off and on again goes to the end.")
     }
 
 /** Bandcamp's own blue-green, as Spotify's page wears Spotify's green: the badge's colour, lit for a dark page. */
@@ -133,25 +134,24 @@ internal fun BandcampSettingsPanel(settings: SettingsState, state: AppState) {
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Albums, artists and songs from Bandcamp, with nothing to sign in to",
+                        t("Albums, artists and songs from Bandcamp, with nothing to sign in to"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                 }
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Search, Home and playing need no account. Bandcamp serves them to everybody.")
-            AccountFact("Songs play as the stream Bandcamp's own pages carry. The few an artist keeps for buyers do not play.")
-            AccountFact("Bandcamp songs are bought, not downloaded. A song's menu opens its Bandcamp page, where it can be bought.")
-            AccountFact("Nothing is ever written to Bandcamp.")
+            AccountFact(t("Search, Home and playing need no account. Bandcamp serves them to everybody."))
+            AccountFact(t("Songs play as the stream Bandcamp's own pages carry. The few an artist keeps for buyers do not play."))
+            AccountFact(t("Bandcamp songs are bought, not downloaded. A song's menu opens its Bandcamp page, where it can be bought."))
+            AccountFact(t("Nothing is ever written to Bandcamp."))
         }
 
         SettingsPanelCard {
-            Text("Your collection", fontWeight = FontWeight.SemiBold)
+            Text(t("Your collection"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "No sign-in is needed. Give your Bandcamp name, the end of bandcamp.com/<name>, to see your " +
-                    "collection and wishlist in the library. Leave it blank for none.",
+                t("No sign-in is needed. Give your Bandcamp name, the end of bandcamp.com/<name>, to see your collection and wishlist in the library. Leave it blank for none."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -159,8 +159,8 @@ internal fun BandcampSettingsPanel(settings: SettingsState, state: AppState) {
             OutlinedTextField(
                 name,
                 { name = it.take(200) },
-                label = { Text("Bandcamp name") },
-                placeholder = { Text("your-name, or your whole Bandcamp address") },
+                label = { Text(t("Bandcamp name")) },
+                placeholder = { Text(t("your-name, or your whole Bandcamp address")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().tracksTyping(),
             )
@@ -174,10 +174,10 @@ internal fun BandcampSettingsPanel(settings: SettingsState, state: AppState) {
                         Icon(Icons.Default.Save, null, Modifier.size(17.dp))
                     }
                     Spacer(Modifier.width(7.dp))
-                    Text(if (bandcamp.checking) "Checking…" else "Save")
+                    Text(if (bandcamp.checking) t("Checking…") else t("Save"))
                 }
                 if (saved.isNotBlank()) {
-                    OutlinedButton({ state.setBandcampUsername("") }, enabled = !bandcamp.checking) { Text("Remove") }
+                    OutlinedButton({ state.setBandcampUsername("") }, enabled = !bandcamp.checking) { Text(t("Remove")) }
                 }
             }
             // Not while a new name is being asked about: the old one is still in force, but saying so under
@@ -201,10 +201,10 @@ internal fun BandcampSettingsPanel(settings: SettingsState, state: AppState) {
         }
 
         SettingsPanelCard {
-            Text("Genres on Home", fontWeight = FontWeight.SemiBold)
+            Text(t("Genres on Home"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Each genre picked adds a row of its best-sellers to Home.",
+                t("Each genre picked adds a row of its best-sellers to Home."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -222,7 +222,7 @@ internal fun BandcampSettingsPanel(settings: SettingsState, state: AppState) {
             if (HomePart.BANDCAMP in settings.preferences.hiddenHomeParts) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Bandcamp's rows are put away under Customization, so these show once they are back.",
+                    t("Bandcamp's rows are put away under Customization, so these show once they are back."),
                     color = MaterialTheme.colorScheme.tertiary,
                     fontSize = 11.sp,
                 )

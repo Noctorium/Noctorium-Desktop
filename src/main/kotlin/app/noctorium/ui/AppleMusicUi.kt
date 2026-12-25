@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,16 +89,16 @@ private val APPLE_MUSIC_RED = Color(0xFFFA243C)
  */
 internal fun storefrontName(storefront: String): String {
     val code = storefront.trim().uppercase(Locale.ROOT)
-    val country = runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.ENGLISH) }.getOrNull()
+    val country = runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(app.noctorium.language.Languages.locale) }.getOrNull()
     return country?.takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) } ?: code
 }
 
 /** The line under Apple Music on the Settings list. */
 internal fun appleMusicSummary(apple: AppleMusicConnectionState): String = when {
-    apple.checking -> "Checking the sign-in with Apple…"
-    apple.connected && apple.storefront.isNotBlank() -> "Signed in · ${storefrontName(apple.storefront)} storefront"
-    apple.connected -> "Signed in"
-    else -> "Search works now · sign in for your library"
+    apple.checking -> t("Checking the sign-in with Apple…")
+    apple.connected && apple.storefront.isNotBlank() -> t("Signed in · {0} storefront", storefrontName(apple.storefront))
+    apple.connected -> t("Signed in")
+    else -> t("Search works now · sign in for your library")
 }
 
 // --- The Settings page ---
@@ -129,12 +130,12 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                 Icon(ProviderType.APPLE_MUSIC.markVector(), null, Modifier.size(40.dp), tint = APPLE_MUSIC_RED)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (apple.connected) "Apple Music, signed in" else "Apple Music", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(if (apple.connected) t("Apple Music, signed in") else "Apple Music", fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(
                         if (apple.connected) {
-                            "Your library and Apple Music's catalogue, with every song matched on YouTube Music"
+                            t("Your library and Apple Music's catalogue, with every song matched on YouTube Music")
                         } else {
-                            "Apple Music's catalogue now, and your library once you sign in"
+                            t("Apple Music's catalogue now, and your library once you sign in")
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
@@ -142,21 +143,19 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                 }
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Apple Music can be searched on its own, and its albums, artists, playlists and links open here without signing in.")
+            AccountFact(t("Apple Music can be searched on its own, and its albums, artists, playlists and links open here without signing in."))
             AccountFact(
-                "Signed in, your playlists and songs are in your library, and Home gets what you played lately, what " +
-                    "Apple recommends and what is most played where you are. That needs an Apple Music subscription.",
+                t("Signed in, your playlists and songs are in your library, and Home gets what you played lately, what Apple recommends and what is most played where you are. That needs an Apple Music subscription."),
             )
             AccountFact(
-                "Apple Music's audio only plays in Apple's own apps, so each song is matched to the same recording on " +
-                    "YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another.",
+                t("Apple Music's audio only plays in Apple's own apps, so each song is matched to the same recording on YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another."),
             )
-            AccountFact("Nothing is ever written to Apple Music, and its songs can't be liked from here.")
+            AccountFact(t("Nothing is ever written to Apple Music, and its songs can't be liked from here."))
         }
 
         SettingsPanelCard {
             if (apple.connected) {
-                Text("Your Apple Music account", fontWeight = FontWeight.SemiBold)
+                Text(t("Your Apple Music account"), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
@@ -164,27 +163,25 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                     Text(appleMusicSummary(apple.copy(checking = false)), fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(13.dp))
-                OutlinedButton(state::disconnectAppleMusic, enabled = !apple.checking) { Text("Sign out") }
+                OutlinedButton(state::disconnectAppleMusic, enabled = !apple.checking) { Text(t("Sign out")) }
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Signing out forgets the sign-in on this computer. Nothing changes at Apple.",
+                    t("Signing out forgets the sign-in on this computer. Nothing changes at Apple."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
             } else {
-                Text("Sign in", fontWeight = FontWeight.SemiBold)
+                Text(t("Sign in"), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "On Apple's own page, inside Noctorium, the way Apple Music's web player signs in. Your Apple " +
-                        "Account password goes to Apple, never to Noctorium; only the web player's sign-in is kept, " +
-                        "encrypted on this computer.",
+                    t("On Apple's own page, inside Noctorium, the way Apple Music's web player signs in. Your Apple Account password goes to Apple, never to Noctorium; only the web player's sign-in is kept, encrypted on this computer."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
                 if (apple.storefront.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Until then the catalogue is read in the ${storefrontName(apple.storefront)} storefront, this computer's country.",
+                        t("Until then the catalogue is read in the {0} storefront, this computer's country.", storefrontName(apple.storefront)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -194,10 +191,10 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                     Button({ signInOpen = true }, enabled = !apple.checking) {
                         Icon(Icons.AutoMirrored.Filled.Login, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Sign in to Apple Music")
+                        Text(t("Sign in to Apple Music"))
                     }
                     TextButton({ pasteOpen = !pasteOpen }) {
-                        Text("Paste the token instead")
+                        Text(t("Paste the token instead"))
                         Spacer(Modifier.width(4.dp))
                         Icon(if (pasteOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(18.dp))
                     }
@@ -205,8 +202,7 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                 if (pasteOpen) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "For when the window cannot sign you in: from a browser signed in on music.apple.com, the " +
-                            "media-user-token cookie, or a whole Cookie: line with it in.",
+                        t("For when the window cannot sign you in: from a browser signed in on music.apple.com, the media-user-token cookie, or a whole Cookie: line with it in."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -222,7 +218,7 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Button({ state.completeAppleMusicSignIn(pasted); pasted = "" }, enabled = pasted.isNotBlank() && !apple.checking) {
-                        Text("Sign in with this")
+                        Text(t("Sign in with this"))
                     }
                 }
             }
@@ -231,7 +227,7 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(9.dp))
-                    Text("Checking the sign-in with Apple…", fontSize = 12.sp)
+                    Text(t("Checking the sign-in with Apple…"), fontSize = 12.sp)
                 }
             }
             apple.message?.let { message ->
@@ -250,20 +246,18 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                     Column(Modifier.weight(1f)) {
                         Text(APPLE_DEVELOPER_TOKEN, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (apple.ownDeveloperToken) "In use" else "Optional",
+                            if (apple.ownDeveloperToken) t("In use") else t("Optional"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                         )
                     }
-                    Icon(if (tokenOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (tokenOpen) "Fold away" else "Show")
+                    Icon(if (tokenOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (tokenOpen) t("Fold away") else t("Show"))
                 }
             }
             if (tokenOpen) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Apple Music is read with the developer token Apple's own web player is given. With an Apple " +
-                        "Developer membership you can make one of your own from a MusicKit key, and Noctorium reads " +
-                        "Apple Music with yours instead. Nothing else changes.",
+                    t("Apple Music is read with the developer token Apple's own web player is given. With an Apple Developer membership you can make one of your own from a MusicKit key, and Noctorium reads Apple Music with yours instead. Nothing else changes."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -271,15 +265,15 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                 OutlinedTextField(
                     developerToken,
                     { developerToken = it.trim() },
-                    label = { Text("Developer token") },
-                    placeholder = { Text("The signed token, starting eyJ") },
+                    label = { Text(t("Developer token")) },
+                    placeholder = { Text(t("The signed token, starting eyJ")) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Kept in this computer's credential store, never in the settings file.",
+                    t("Kept in this computer's credential store, never in the settings file."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -288,10 +282,10 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
                     Button({ state.setAppleMusicDeveloperToken(developerToken); developerToken = "" }, enabled = developerToken.isNotBlank()) {
                         Icon(Icons.Default.Save, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Use this token")
+                        Text(t("Use this token"))
                     }
                     if (apple.ownDeveloperToken) {
-                        OutlinedButton({ state.setAppleMusicDeveloperToken("") }) { Text("Go back to the web player's") }
+                        OutlinedButton({ state.setAppleMusicDeveloperToken("") }) { Text(t("Go back to the web player's")) }
                     }
                 }
             }
@@ -300,7 +294,7 @@ internal fun AppleMusicSettingsPanel(settings: SettingsState, state: AppState) {
 }
 
 /** The fold for a developer token of the listener's own, by the name the settings search finds it by. */
-internal const val APPLE_DEVELOPER_TOKEN = "Use my own MusicKit developer token"
+internal val APPLE_DEVELOPER_TOKEN: String get() = t("Use my own MusicKit developer token")
 
 // --- Signing in ---
 
@@ -318,7 +312,7 @@ internal const val APPLE_DEVELOPER_TOKEN = "Use my own MusicKit developer token"
  */
 @Composable
 private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
-    var status by remember { mutableStateOf("Starting the embedded browser…") }
+    var status by remember { mutableStateOf(t("Starting the embedded browser…")) }
     var component by remember { mutableStateOf<java.awt.Component?>(null) }
     var currentUrl by remember { mutableStateOf("") }
     var finishing by remember { mutableStateOf(false) }
@@ -328,21 +322,21 @@ private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
 
     LaunchedEffect(session) {
         if (session == null) {
-            status = "Noctorium has nowhere to store the browser on this system. Paste the token instead."
+            status = t("Noctorium has nowhere to store the browser on this system. Paste the token instead.")
             return@LaunchedEffect
         }
         runCatching {
             session.start(
                 url = APPLE_MUSIC_SIGN_IN,
-                onProgress = { progress -> status = "Preparing Chromium — $progress" },
+                onProgress = { progress -> status = t("Preparing Chromium — {0}", progress) },
                 onPageLoaded = { url -> currentUrl = url },
             )
         }.onSuccess { ui ->
             component = ui
             if (session.clearCookies(APPLE_MUSIC_SESSION_URLS)) session.navigate(APPLE_MUSIC_SIGN_IN)
-            status = "Sign in to Apple Music below, and in the window Apple opens for it. Noctorium picks the sign-in up on its own."
+            status = t("Sign in to Apple Music below, and in the window Apple opens for it. Noctorium picks the sign-in up on its own.")
         }.onFailure { error ->
-            status = "Could not start the embedded browser: ${error.message?.take(180)}. Paste the token instead."
+            status = t("Could not start the embedded browser: {0}. Paste the token instead.", error.message?.take(180))
         }
     }
 
@@ -360,7 +354,7 @@ private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
             if (token == rejected) continue
 
             finishing = true
-            status = "Signed in on Apple's page. Checking the sign-in with Apple…"
+            status = t("Signed in on Apple's page. Checking the sign-in with Apple…")
             state.completeAppleMusicSignIn(token)
             // The check is under way by the time that returns, so this waits for its answer.
             val answer = state.settings.first { !it.appleMusic.checking }.appleMusic
@@ -371,14 +365,14 @@ private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
             }
             rejected = token
             finishing = false
-            status = (answer.message ?: "Apple did not accept that sign-in.") + " Sign in again below, or start over."
+            status = (answer.message ?: t("Apple did not accept that sign-in.")) + t(" Sign in again below, or start over.")
         }
     }
 
     DialogWindow(
         onCloseRequest = close,
         state = rememberDialogState(width = 980.dp, height = 760.dp),
-        title = "Sign in to Apple Music",
+        title = t("Sign in to Apple Music"),
     ) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -395,21 +389,20 @@ private fun AppleMusicSignInWindow(state: AppState, close: () -> Unit) {
                 OutlinedButton({
                     session?.clearCookies(APPLE_MUSIC_SESSION_URLS)
                     session?.navigate(APPLE_MUSIC_SIGN_IN)
-                    status = "Starting over. Sign in to Apple Music below."
-                }) { Text("Start over") }
+                    status = t("Starting over. Sign in to Apple Music below.")
+                }) { Text(t("Start over")) }
                 Spacer(Modifier.width(8.dp))
-                Button(close) { Text("Done") }
+                Button(close) { Text(t("Done")) }
             }
             HorizontalDivider()
             component?.let { ui ->
                 SwingPanel(background = Color.Black, factory = { ui }, modifier = Modifier.fillMaxSize())
             } ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 520.dp)) {
-                    Text("Getting the browser ready", fontWeight = FontWeight.Bold)
+                    Text(t("Getting the browser ready"), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Chromium ships with Noctorium, so nothing is being downloaded — it is unpacked once on this " +
-                            "computer and every sign-in after this opens straight away.",
+                        t("Chromium ships with Noctorium, so nothing is being downloaded — it is unpacked once on this computer and every sign-in after this opens straight away."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )

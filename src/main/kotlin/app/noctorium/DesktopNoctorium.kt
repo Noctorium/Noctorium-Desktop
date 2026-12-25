@@ -1,5 +1,6 @@
 package app.noctorium
 
+import app.noctorium.language.t
 import app.noctorium.connect.DeviceKind
 import app.noctorium.update.DesktopUpdateInstaller
 import app.noctorium.core.AppState
@@ -55,7 +56,7 @@ fun desktopAppState(): AppState {
         discordPresence = DiscordPresenceManager(),
         // What this machine calls itself, which is what shows up in the list on the phone. See computerName
         // for why a Mac is asked for its sharing name rather than its host name.
-        deviceName = { app.noctorium.platform.computerName() ?: "This computer" },
+        deviceName = { app.noctorium.platform.computerName() ?: t("This computer") },
         deviceKind = DeviceKind.DESKTOP,
         likeClient = SoundCloudLikeClient(soundCloudBrowser),
         playlistClient = SoundCloudPlaylistClient(soundCloudBrowser),

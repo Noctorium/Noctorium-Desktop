@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.TooltipArea
@@ -64,10 +65,10 @@ import kotlin.math.roundToInt
 
 /** A size somebody can judge at a glance, rather than a number of bytes. */
 internal fun formatBytes(bytes: Long): String = when {
-    bytes <= 0 -> "nothing yet"
-    bytes < 1024L * 1024 -> "${(bytes / 1024.0).roundToInt()} KB"
-    bytes < 1024L * 1024 * 1024 -> "${(bytes / (1024.0 * 1024)).roundToInt()} MB"
-    else -> String.format(Locale.US, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
+    bytes <= 0 -> t("nothing yet")
+    bytes < 1024L * 1024 -> t("{0} KB", (bytes / 1024.0).roundToInt())
+    bytes < 1024L * 1024 * 1024 -> t("{0} MB", (bytes / (1024.0 * 1024)).roundToInt())
+    else -> t("{0} GB", String.format(Locale.US, "%.1f", bytes / (1024.0 * 1024 * 1024)))
 }
 
 /**
@@ -78,17 +79,17 @@ internal fun formatBytes(bytes: Long): String = when {
  * sell, so the song's own page is offered where the download would have been.
  */
 internal fun notKeptReason(provider: ProviderType): String = when (provider) {
-    ProviderType.BANDCAMP -> "Bandcamp songs are bought, not downloaded"
+    ProviderType.BANDCAMP -> t("Bandcamp songs are bought, not downloaded")
 
-    else -> "${provider.displayName} songs can't be downloaded"
+    else -> t("{0} songs can't be downloaded", provider.displayName)
 }
 
 /** What the button to a song's page on its service says, offered in place of keeping a song that may not be kept. */
-internal fun servicePageLabel(provider: ProviderType): String = "Open on ${provider.displayName}"
+internal fun servicePageLabel(provider: ProviderType): String = t("Open on {0}", provider.displayName)
 
 /** Why that page is worth opening, where there is something to say: a Bandcamp song is bought there. */
 internal fun servicePageHint(provider: ProviderType): String? = when (provider) {
-    ProviderType.BANDCAMP -> "to buy"
+    ProviderType.BANDCAMP -> t("to buy")
     else -> null
 }
 
@@ -107,8 +108,8 @@ internal fun downloadsLeft(tracks: List<Track>, canKeep: (Track) -> Boolean, isD
 internal fun describeDownloads(downloads: DownloadsState): String = buildString {
     append(
         when (downloads.entries.size) {
-            0 -> "Nothing kept yet"
-            1 -> "1 track"
+            0 -> t("Nothing kept yet")
+            1 -> t("1 track")
             else -> pluralTracks(downloads.entries.size)
         },
     )
@@ -119,7 +120,7 @@ internal fun describeDownloads(downloads: DownloadsState): String = buildString 
     if (downloads.active.isNotEmpty()) {
         append(" · ")
         append(downloads.active.size)
-        append(" on the way")
+        append(t(" on the way"))
     }
 }
 
@@ -149,7 +150,7 @@ internal fun OfflineDownloadsCard(downloads: DownloadsState, state: AppState) {
             )
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                Text("Available offline", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(t("Available offline"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(
                     describeDownloads(downloads),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -160,10 +161,10 @@ internal fun OfflineDownloadsCard(downloads: DownloadsState, state: AppState) {
                 OutlinedButton({ state.playDownloads() }) {
                     Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(whereItPlays("Play", state))
+                    Text(whereItPlays(t("Play"), state))
                 }
                 Spacer(Modifier.width(8.dp))
-                TextButton({ expanded = !expanded }) { Text(if (expanded) "Hide" else "Show") }
+                TextButton({ expanded = !expanded }) { Text(if (expanded) t("Hide") else t("Show")) }
             }
         }
 
@@ -177,7 +178,7 @@ internal fun OfflineDownloadsCard(downloads: DownloadsState, state: AppState) {
                     Spacer(Modifier.height(5.dp))
                     if (job.stage == DownloadStage.FAILED) {
                         Text(
-                            job.detail ?: "Could not download this one.",
+                            job.detail ?: t("Could not download this one."),
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 11.sp,
                             maxLines = 2,
@@ -193,15 +194,15 @@ internal fun OfflineDownloadsCard(downloads: DownloadsState, state: AppState) {
                 Spacer(Modifier.width(10.dp))
                 Text(
                     when (job.stage) {
-                        DownloadStage.QUEUED -> "Waiting"
+                        DownloadStage.QUEUED -> t("Waiting")
                         DownloadStage.DOWNLOADING -> "${(job.progress * 100).roundToInt()}%"
-                        DownloadStage.FAILED -> "Failed"
+                        DownloadStage.FAILED -> t("Failed")
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
                 IconButton({ state.cancelDownload(job.track.queueKey) }, Modifier.size(30.dp)) {
-                    Icon(Icons.Default.Close, "Stop this download", Modifier.size(16.dp))
+                    Icon(Icons.Default.Close, t("Stop this download"), Modifier.size(16.dp))
                 }
             }
         }
@@ -228,14 +229,14 @@ internal fun OfflineDownloadsCard(downloads: DownloadsState, state: AppState) {
                             )
                         }
                         IconButton({ state.deleteDownload(entry.queueKey) }, Modifier.size(32.dp)) {
-                            Icon(Icons.Default.DeleteOutline, "Remove this download", Modifier.size(17.dp))
+                            Icon(Icons.Default.DeleteOutline, t("Remove this download"), Modifier.size(17.dp))
                         }
                     }
                 }
             }
             Spacer(Modifier.height(4.dp))
             TextButton(state::deleteAllDownloads) {
-                Text("Remove all downloads", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                Text(t("Remove all downloads"), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
             }
         }
     }
@@ -292,7 +293,7 @@ internal fun DownloadButton(track: Track, state: AppState, size: Dp = 36.dp) {
         when {
             job != null && job.stage == DownloadStage.FAILED -> Icon(
                 Icons.Default.ErrorOutline,
-                "Download failed — press to try again",
+                t("Download failed — press to try again"),
                 Modifier.size(17.dp),
                 tint = MaterialTheme.colorScheme.error,
             )
@@ -306,20 +307,20 @@ internal fun DownloadButton(track: Track, state: AppState, size: Dp = 36.dp) {
                 )
                 Icon(
                     Icons.Default.Close,
-                    "Stop this download",
+                    t("Stop this download"),
                     Modifier.size(size * .28f),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             kept -> Icon(
                 Icons.Default.DownloadDone,
-                "Downloaded — press to remove",
+                t("Downloaded — press to remove"),
                 Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.primary,
             )
             else -> Icon(
                 Icons.Default.Download,
-                "Download for offline",
+                t("Download for offline"),
                 Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -375,36 +376,36 @@ internal fun SaveMusicSetting(preferences: NoctoriumPreferences, state: AppState
     val mp3 = state.canSaveAsMp3()
 
     if (boxed && skinned()) {
-        GroupLegend("Saving music")
+        GroupLegend(t("Saving music"))
     } else {
-        Text("Saving music", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Saving music"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
     Spacer(Modifier.height(9.dp))
     OutlinedTextField(
         folder,
         { folder = it },
-        label = { Text("Folder") },
-        placeholder = { Text(resolved?.toString() ?: "Your desktop") },
+        label = { Text(t("Folder")) },
+        placeholder = { Text(resolved?.toString() ?: t("Your desktop")) },
         singleLine = true,
         supportingText = {
             Text(
                 if (mp3) {
-                    "Saved as MP3, tagged with the title, the artist and the cover."
+                    t("Saved as MP3, tagged with the title, the artist and the cover.")
                 } else {
-                    "Saved in the original format. MP3 needs mpv, which Settings, then Playback tools, installs."
+                    t("Saved in the original format. MP3 needs mpv, which Settings, then Playback tools, installs.")
                 },
             )
         },
         trailingIcon = {
             if (folder != preferences.exportFolder) {
-                TextButton({ state.setExportFolder(folder) }) { Text("Save") }
+                TextButton({ state.setExportFolder(folder) }) { Text(t("Save")) }
             }
         },
         modifier = Modifier.fillMaxWidth().tracksTyping(),
     )
     Spacer(Modifier.height(7.dp))
     Text(
-        "Leave it empty for your desktop. Files are named \"Artist - Title\", so they sort together on a phone.",
+        t("Leave it empty for your desktop. Files are named \"Artist - Title\", so they sort together on a phone."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
     )

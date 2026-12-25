@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -124,18 +125,18 @@ internal fun streamWidgetsShown(widgets: StreamWidgetPreferences, status: Stream
 /** The line under Stream widgets on the Settings list: "Off", or the look the plain address shows and where. */
 internal fun streamWidgetsSummary(widgets: StreamWidgetPreferences, status: StreamWidgetStatus): String =
     when (val shown = streamWidgetsShown(widgets, status)) {
-        StreamWidgetStatus.Off -> "Off"
-        is StreamWidgetStatus.Starting -> "Starting on port ${shown.port}…"
-        is StreamWidgetStatus.Running -> "On · ${widgets.theme.displayName} · ${shown.address.removePrefix("http://")}" +
-            if (shown.networkAddress != null) " · on the network too" else ""
-        is StreamWidgetStatus.Failed -> "On, but could not start on port ${shown.port}"
+        StreamWidgetStatus.Off -> t("Off")
+        is StreamWidgetStatus.Starting -> t("Starting on port {0}…", shown.port)
+        is StreamWidgetStatus.Running -> t("On · {0} · {1}", widgets.theme.displayName, shown.address.removePrefix("http://")) +
+            if (shown.networkAddress != null) t(" · on the network too") else ""
+        is StreamWidgetStatus.Failed -> t("On, but could not start on port {0}", shown.port)
     }
 
 /** What the top of the page says about the server, beside the switch: off, starting, where it is, or why it is not. */
 internal fun streamWidgetsStatusLine(status: StreamWidgetStatus): String = when (status) {
-    StreamWidgetStatus.Off -> "Off. Nothing on this computer is listening for a streaming program."
-    is StreamWidgetStatus.Starting -> "Starting on port ${status.port}…"
-    is StreamWidgetStatus.Running -> "Running at ${status.address}"
+    StreamWidgetStatus.Off -> t("Off. Nothing on this computer is listening for a streaming program.")
+    is StreamWidgetStatus.Starting -> t("Starting on port {0}…", status.port)
+    is StreamWidgetStatus.Running -> t("Running at {0}", status.address)
     is StreamWidgetStatus.Failed -> status.reason
 }
 
@@ -146,14 +147,14 @@ internal fun streamWidgetsStatusLine(status: StreamWidgetStatus): String = when 
 internal fun streamWidgetPortProblem(typed: String): String? {
     val digits = typed.trim()
     val ports = StreamWidgetPreferences.PORTS
-    val choose = "Choose one from ${ports.first} to ${ports.last}."
+    val choose = t("Choose one from {0} to {1}.", ports.first, ports.last)
     val port = digits.toIntOrNull()
     return when {
-        digits.isEmpty() -> "Type a port. $choose"
-        port == null && digits.all(Char::isDigit) -> "Ports go no higher than ${ports.last}. $choose"
-        port == null -> "A port is a whole number. $choose"
-        port < ports.first -> "A port below ${ports.first} needs an administrator to listen on. $choose"
-        port > ports.last -> "Ports go no higher than ${ports.last}. $choose"
+        digits.isEmpty() -> t("Type a port. {0}", choose)
+        port == null && digits.all(Char::isDigit) -> t("Ports go no higher than {0}. {1}", ports.last, choose)
+        port == null -> t("A port is a whole number. {0}", choose)
+        port < ports.first -> t("A port below {0} needs an administrator to listen on. {1}", ports.first, choose)
+        port > ports.last -> t("Ports go no higher than {0}. {1}", ports.last, choose)
         else -> null
     }
 }
@@ -171,7 +172,7 @@ private const val LOOPBACK = "127.0.0.1"
 
 /** The size to give [theme]'s browser source: its own, or, for the ticker, which runs the width it is given, any width. */
 internal fun streamWidgetSourceSize(theme: StreamWidgetTheme): String =
-    if (theme.runsTheWidth) "${theme.width} × ${theme.height}, or any width" else "${theme.width} × ${theme.height}"
+    if (theme.runsTheWidth) t("{0} × {1}, or any width", theme.width, theme.height) else "${theme.width} × ${theme.height}"
 
 /**
  * A look many times wider than it is tall -- the ticker, a bar for the edge of the screen -- whose picture is too thin
@@ -212,29 +213,29 @@ internal fun streamWidgetNetworkLine(widgets: StreamWidgetPreferences, status: S
     val running = status as? StreamWidgetStatus.Running
     return when {
         running?.networkAddress != null ->
-            "Another computer on your network opens them at ${running.networkAddress}: each look's address for it is under its own."
-        running != null -> "This computer is not on a network just now, so there is no address for another computer to use."
-        else -> "Once the widgets are running, the address for another computer is shown here."
+            t("Another computer on your network opens them at {0}: each look's address for it is under its own.", running.networkAddress)
+        running != null -> t("This computer is not on a network just now, so there is no address for another computer to use.")
+        else -> t("Once the widgets are running, the address for another computer is shown here.")
     }
 }
 
 /** The gallery's note while its addresses lead nowhere yet, or null once they lead to the widgets. */
 internal fun streamWidgetAddressNote(widgets: StreamWidgetPreferences, status: StreamWidgetStatus): String? =
     when (streamWidgetsShown(widgets, status)) {
-        StreamWidgetStatus.Off -> "These addresses work once stream widgets are switched on, above. They can go into OBS already."
-        is StreamWidgetStatus.Failed -> "These addresses work once the widgets have started: see above for why they have not."
+        StreamWidgetStatus.Off -> t("These addresses work once stream widgets are switched on, above. They can go into OBS already.")
+        is StreamWidgetStatus.Failed -> t("These addresses work once the widgets have started: see above for why they have not.")
         else -> null
     }
 
 /** How long a pause hides a widget after, as the slider's label says it. */
 internal fun streamWidgetHideAfterLabel(seconds: Int): String =
-    "Hide after $seconds ${if (seconds == 1) "second" else "seconds"} of pause"
+    t("Hide after {0} of pause", app.noctorium.domain.counted(seconds, "second"))
 
 // The settings on the page that are drawn some other way than the shared controls, by the names the search finds.
-internal const val STREAM_WIDGETS_SWITCH = "Show what is playing on your stream"
-internal const val STREAM_WIDGET_HIDE_AFTER = "How long a pause hides it after"
-internal const val STREAM_WIDGET_PORT = "Port"
-internal const val STREAM_WIDGET_OVERRIDES = "One widget's own settings"
+internal val STREAM_WIDGETS_SWITCH: String get() = t("Show what is playing on your stream")
+internal val STREAM_WIDGET_HIDE_AFTER: String get() = t("How long a pause hides it after")
+internal val STREAM_WIDGET_PORT: String get() = t("Port")
+internal val STREAM_WIDGET_OVERRIDES: String get() = t("One widget's own settings")
 
 // --- The Settings page ---
 
@@ -265,7 +266,7 @@ internal fun StreamWidgetsSettingsPanel(widgets: StreamWidgetPreferences, status
                     Column(Modifier.weight(1f)) {
                         Text(STREAM_WIDGETS_SWITCH, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "A page on this computer that OBS or Streamlabs lays over your stream, saying what Noctorium is playing.",
+                            t("A page on this computer that OBS or Streamlabs lays over your stream, saying what Noctorium is playing."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
@@ -279,12 +280,10 @@ internal fun StreamWidgetsSettingsPanel(widgets: StreamWidgetPreferences, status
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Image, "Widget looks")
+            CardHeading(Icons.Default.Image, t("Widget looks"))
             Spacer(Modifier.height(7.dp))
             Text(
-                "Seven of them, each at its own address, drawn in your accent colour from Theme and colours. A stream can " +
-                    "carry several at once. The default is also at ${streamWidgetAddress(widgets, shown, widgets.theme).substringBefore("/widget")}/widget, " +
-                    "with no look named.",
+                t("Seven of them, each at its own address, drawn in your accent colour from Theme and colours. A stream can carry several at once. The default is also at {0}/widget, with no look named.", streamWidgetAddress(widgets, shown, widgets.theme).substringBefore("/widget")),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -293,35 +292,33 @@ internal fun StreamWidgetsSettingsPanel(widgets: StreamWidgetPreferences, status
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Tune, "What the widgets show")
+            CardHeading(Icons.Default.Tune, t("What the widgets show"))
             Spacer(Modifier.height(7.dp))
             Text(
-                "Every widget, in every look, unless its own address says otherwise. A change reaches a widget already on " +
-                    "your stream within a second, with nothing to refresh in OBS.",
+                t("Every widget, in every look, unless its own address says otherwise. A change reaches a widget already on your stream within a second, with nothing to refresh in OBS."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(12.dp))
             ToggleRow(
-                "Show the cover",
-                "The song's cover, in the looks with room for one. Minimal and Ticker are words only.",
+                t("Show the cover"),
+                t("The song's cover, in the looks with room for one. Minimal and Ticker are words only."),
                 widgets.showCover,
             ) { state.setStreamWidgetCover(it) }
             Spacer(Modifier.height(10.dp))
-            ToggleRow("Show how far into the song", "A thin bar of the song's progress, moving on smoothly.", widgets.showProgress) {
+            ToggleRow(t("Show how far into the song"), t("A thin bar of the song's progress, moving on smoothly."), widgets.showProgress) {
                 state.setStreamWidgetProgress(it)
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow(
-                "Show the service it comes from",
-                "The service's logo: Spotify's for a Spotify song, even one played from its match on YouTube Music.",
+                t("Show the service it comes from"),
+                t("The service's logo: Spotify's for a Spotify song, even one played from its match on YouTube Music."),
                 widgets.showServiceLogo,
             ) { state.setStreamWidgetServiceLogo(it) }
             Spacer(Modifier.height(10.dp))
             ToggleRow(
-                "Hide while paused",
-                "The widget fades away once the music has been paused a moment, and comes back with it: a caption for " +
-                    "a song nobody can hear says nothing.",
+                t("Hide while paused"),
+                t("The widget fades away once the music has been paused a moment, and comes back with it: a caption for a song nobody can hear says nothing."),
                 widgets.hideWhenPaused,
             ) { state.setStreamWidgetHideWhenPaused(it) }
             Spacer(Modifier.height(8.dp))
@@ -329,14 +326,13 @@ internal fun StreamWidgetsSettingsPanel(widgets: StreamWidgetPreferences, status
         }
 
         SettingsPanelCard {
-            CardHeading(Icons.Default.Public, "Where they are served")
+            CardHeading(Icons.Default.Public, t("Where they are served"))
             Spacer(Modifier.height(12.dp))
             WidgetPortField(widgets, state)
             Spacer(Modifier.height(14.dp))
             ToggleRow(
-                "Allow other devices on the network",
-                "For a second computer that does the streaming, on the same network as this one. Off, only this " +
-                    "computer can open the widgets.",
+                t("Allow other devices on the network"),
+                t("For a second computer that does the streaming, on the same network as this one. Off, only this computer can open the widgets."),
                 widgets.allowNetwork,
             ) { state.setStreamWidgetAllowNetwork(it) }
             streamWidgetNetworkLine(widgets, shown)?.let { line ->
@@ -385,7 +381,7 @@ private fun WidgetServerStatus(status: StreamWidgetStatus, state: AppState) {
             val network = (status as? StreamWidgetStatus.Running)?.networkAddress
             if (network != null) {
                 SelectionContainer {
-                    Text("and at $network for the network", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(t("and at {0} for the network", network), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
             if (failed) {
@@ -394,9 +390,9 @@ private fun WidgetServerStatus(status: StreamWidgetStatus, state: AppState) {
                     Button(state::retryStreamWidgets) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Try again")
+                        Text(t("Try again"))
                     }
-                    TextButton({ openSettingsPage(state, SettingsPage.STREAM_WIDGETS, STREAM_WIDGET_PORT) }) { Text("Choose another port") }
+                    TextButton({ openSettingsPage(state, SettingsPage.STREAM_WIDGETS, STREAM_WIDGET_PORT) }) { Text(t("Choose another port")) }
                 }
             }
         }
@@ -431,13 +427,13 @@ private fun WidgetGallery(widgets: StreamWidgetPreferences, status: StreamWidget
     val copy: (String) -> Unit = { address ->
         runCatching { bridge.copyToClipboard(address) }
             .onSuccess { copied = address; problem = null }
-            .onFailure { problem = "Could not reach the clipboard. The address is $address" }
+            .onFailure { problem = t("Could not reach the clipboard. The address is {0}", address) }
     }
     val open: (String) -> Unit = { address ->
         scope.launch(Dispatchers.IO) {
             runCatching { bridge.openOwnPage(address) }
                 .onSuccess { problem = null }
-                .onFailure { problem = it.message ?: "No browser opened. Copy the address and paste it into one." }
+                .onFailure { problem = it.message ?: t("No browser opened. Copy the address and paste it into one.") }
         }
     }
     val running = status is StreamWidgetStatus.Running
@@ -578,21 +574,21 @@ private fun WidgetTile(
                     DefaultMark()
                 } else {
                     TextButton(makeDefault, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
-                        Text("Use as default", fontSize = 12.sp)
+                        Text(t("Use as default"), fontSize = 12.sp)
                     }
                 }
             }
             Spacer(Modifier.height(3.dp))
             Text(theme.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             Spacer(Modifier.height(5.dp))
-            Text("Size in OBS: ${streamWidgetSourceSize(theme)}", fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            Text(t("Size in OBS: {0}", streamWidgetSourceSize(theme)), fontSize = 11.sp, fontWeight = FontWeight.Medium)
             // What follows sits at the foot of the card, so the addresses and buttons of a row's cards line up.
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(9.dp))
             AddressWell(address, dimmed = !running)
             if (networkAddress != null) {
                 Spacer(Modifier.height(5.dp))
-                Text("From another computer:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                Text(t("From another computer:"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 Spacer(Modifier.height(2.dp))
                 AddressWell(networkAddress, dimmed = false, copied = copied == networkAddress, copy = { copy(networkAddress) })
             }
@@ -603,12 +599,12 @@ private fun WidgetTile(
                     val done = copied == address
                     Icon(if (done) Icons.Default.Check else Icons.Default.ContentCopy, null, Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (done) "Copied" else "Copy", fontSize = 12.sp)
+                    Text(if (done) t("Copied") else t("Copy"), fontSize = 12.sp)
                 }
                 OutlinedButton({ open(address) }, Modifier.height(32.dp), enabled = running, contentPadding = small) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Open in browser", fontSize = 12.sp)
+                    Text(t("Open in browser"), fontSize = 12.sp)
                 }
             }
         }
@@ -634,7 +630,7 @@ private fun WidgetPicture(theme: StreamWidgetTheme, height: Dp, size: DpSize) {
         Box(Modifier.size(size)) {
             Image(
                 picture,
-                "${theme.displayName}, playing a made-up song",
+                t("{0}, playing a made-up song", theme.displayName),
                 Modifier.fillMaxSize(),
                 alignment = Alignment.CenterStart,
                 contentScale = if (cut) ContentScale.FillHeight else ContentScale.FillBounds,
@@ -657,7 +653,7 @@ private fun DefaultMark() {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Check, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(4.dp))
-            Text("Default", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Default"), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -682,7 +678,7 @@ private fun AddressWell(address: String, dimmed: Boolean, copied: Boolean = fals
         }
         if (copy != null) {
             IconButton(copy, Modifier.size(24.dp)) {
-                Icon(if (copied) Icons.Default.Check else Icons.Default.ContentCopy, if (copied) "Copied" else "Copy the address", Modifier.size(13.dp))
+                Icon(if (copied) Icons.Default.Check else Icons.Default.ContentCopy, if (copied) t("Copied") else t("Copy the address"), Modifier.size(13.dp))
             }
         }
     }
@@ -754,15 +750,13 @@ private fun WidgetPortField(widgets: StreamWidgetPreferences, state: AppState) {
                 if (saved != StreamWidgetPreferences.DEFAULT_PORT) {
                     Spacer(Modifier.width(10.dp))
                     TextButton({ state.setStreamWidgetPort(StreamWidgetPreferences.DEFAULT_PORT) }) {
-                        Text("Use ${StreamWidgetPreferences.DEFAULT_PORT}")
+                        Text(t("Use {0}", StreamWidgetPreferences.DEFAULT_PORT))
                     }
                 }
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                problem ?: ("Saved when you press Enter or leave the box. ${StreamWidgetPreferences.DEFAULT_PORT} suits " +
-                    "nearly everybody: OBS's own remote control is on 4455. Change it only if another program on this " +
-                    "computer has it, and change the addresses in OBS with it."),
+                problem ?: (t("Saved when you press Enter or leave the box. {0} suits nearly everybody: OBS's own remote control is on 4455. Change it only if another program on this computer has it, and change the addresses in OBS with it.", StreamWidgetPreferences.DEFAULT_PORT)),
                 color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
@@ -782,21 +776,19 @@ private fun AddingToObs(widgets: StreamWidgetPreferences, status: StreamWidgetSt
     // Found by the search, the fold opens to show what was searched for.
     LaunchedEffect(anchors?.request, anchors?.target) { if (anchors?.target == STREAM_WIDGET_OVERRIDES) more = true }
     SettingsPanelCard {
-        CardHeading(Icons.Default.Info, "Adding it to OBS")
+        CardHeading(Icons.Default.Info, t("Adding it to OBS"))
         Spacer(Modifier.height(10.dp))
-        SetupStep(1, "In OBS, under Sources, click + and choose Browser. Call it what you like, such as Now playing.")
-        SetupStep(2, "Paste a look's address, copied from above, into URL, and set the Width and Height to the size under it.")
-        SetupStep(3, "Tick “Refresh browser when scene becomes active”, and click OK.")
+        SetupStep(1, t("In OBS, under Sources, click + and choose Browser. Call it what you like, such as Now playing."))
+        SetupStep(2, t("Paste a look's address, copied from above, into URL, and set the Width and Height to the size under it."))
+        SetupStep(3, t("Tick “Refresh browser when scene becomes active”, and click OK."))
         Text(
-            "OBS loads the page once. If it starts before Noctorium does, or while the widgets are off, it finds nothing " +
-                "there and does not look again by itself; this has it look again whenever the scene is shown. Once it " +
-                "has loaded, the widget hides when Noctorium closes and comes back when it opens.",
+            t("OBS loads the page once. If it starts before Noctorium does, or while the widgets are off, it finds nothing there and does not look again by itself; this has it look again whenever the scene is shown. Once it has loaded, the widget hides when Noctorium closes and comes back when it opens."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             modifier = Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp),
         )
         Text(
-            "Streamlabs is the same: add a Browser Source, and paste the address and the size into it.",
+            t("Streamlabs is the same: add a Browser Source, and paste the address and the size into it."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -804,37 +796,35 @@ private fun AddingToObs(widgets: StreamWidgetPreferences, status: StreamWidgetSt
         SettingAnchor(STREAM_WIDGET_OVERRIDES) {
             Row(Modifier.fillMaxWidth().clickable { more = !more }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("More", fontWeight = FontWeight.SemiBold)
+                    Text(t("More"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        "One widget's own settings, in its address",
+                        t("One widget's own settings, in its address"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
                 }
-                Icon(if (more) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (more) "Fold away" else "Show")
+                Icon(if (more) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (more) t("Fold away") else t("Show"))
             }
         }
         if (more) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Every widget follows the options above unless its own address says otherwise. That is how two widgets " +
-                    "can run on one stream, one with a cover and one without. After the address put a ?, then any of " +
-                    "these, with & between them:",
+                t("Every widget follows the options above unless its own address says otherwise. That is how two widgets can run on one stream, one with a cover and one without. After the address put a ?, then any of these, with & between them:"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(8.dp))
             listOf(
-                "cover=0" to "without the cover",
-                "progress=0" to "without the progress bar",
-                "logo=0" to "without the service's logo",
-                "hidePaused=0" to "stays on screen while the music is paused",
-                "hideAfter=10" to "hides after 10 seconds of pause, or as many as you write",
-                "accent=ff3366" to "in another colour, written as six hexadecimal digits",
-                "align=left" to "for a source bigger than the widget: left, right, top or bottom of it, rather than the middle",
+                "cover=0" to t("without the cover"),
+                "progress=0" to t("without the progress bar"),
+                "logo=0" to t("without the service's logo"),
+                "hidePaused=0" to t("stays on screen while the music is paused"),
+                "hideAfter=10" to t("hides after 10 seconds of pause, or as many as you write"),
+                "accent=ff3366" to t("in another colour, written as six hexadecimal digits"),
+                "align=left" to t("for a source bigger than the widget: left, right, top or bottom of it, rather than the middle"),
             ).forEach { (option, meaning) -> WidgetOption(option, meaning) }
             Spacer(Modifier.height(8.dp))
-            Text("For example:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(t("For example:"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             SelectionContainer {
                 Text(
                     streamWidgetAddress(widgets, status, widgets.theme) + "?cover=0&accent=ff3366",

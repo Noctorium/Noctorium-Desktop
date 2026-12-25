@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -115,13 +117,19 @@ import androidx.compose.foundation.background
  */
 
 /** The groups the pages of Settings come in, in the order the home shows them. */
-internal enum class SettingsSection(val title: String, val description: String) {
+internal enum class SettingsSection(title: String, description: String) {
     YOU("You", "Your account and your profile"),
     LOOK("Look", "Colours, type, the player bar, now playing and Home"),
     LISTENING("Listening", "How the music sounds, and how it goes on"),
     SERVICES("Services", "Where the music comes from, and who hears about it"),
     DEVICE("This device", "This computer: starting up, the keyboard, files and the tools that play"),
     ABOUT("About", "Noctorium itself"),
+    ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
+    private val descriptionInEnglish = description
+    val description: String get() = t(descriptionInEnglish)
 }
 
 /**
@@ -130,10 +138,11 @@ internal enum class SettingsSection(val title: String, val description: String) 
  * Customization used to be one page, so long that a setting near its foot was a minute's scrolling away; it is
  * the five pages of Look now. [title] heads the page and names it in the search's results.
  */
-internal enum class SettingsPage(val title: String, val section: SettingsSection) {
+internal enum class SettingsPage(title: String, val section: SettingsSection) {
     ACCOUNT("Noctorium account", SettingsSection.YOU),
     PROFILE("Your Noctorium profile", SettingsSection.YOU),
     NOCTORIUM_PLAYLISTS("Noctorium playlists", SettingsSection.YOU),
+    BACKUP("Backup and sync", SettingsSection.YOU),
     THEME("Theme and colours", SettingsSection.LOOK),
     TEXT("Typeface and text", SettingsSection.LOOK),
     PLAYER_BAR("Player bar", SettingsSection.LOOK),
@@ -165,6 +174,9 @@ internal enum class SettingsPage(val title: String, val section: SettingsSection
     EXPERIMENTAL("Experimental", SettingsSection.ABOUT),
     DIAGNOSTICS("Diagnostics", SettingsSection.ABOUT),
     ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
 
     /** Where it lives, as the search shows it: "Look › Player bar". */
     val path: String get() = "${section.title} › $title"
@@ -353,6 +365,7 @@ private fun SettingsPagePanel(page: SettingsPage, settings: SettingsState, state
         SettingsPage.ACCOUNT -> NoctoriumAccountPanel(state)
         SettingsPage.PROFILE -> ProfileSettingsPanel(settings.preferences, state)
         SettingsPage.NOCTORIUM_PLAYLISTS -> NoctoriumPlaylistsSettingsPanel(settings.preferences, state)
+        SettingsPage.BACKUP -> BackupSettingsPanel(settings.preferences, state)
         SettingsPage.THEME -> ThemeSettingsPanel(settings.preferences, state)
         SettingsPage.TEXT -> TextSettingsPanel(settings.preferences, state)
         SettingsPage.PLAYER_BAR -> PlayerBarSettingsPanel(settings.preferences, state)
@@ -445,8 +458,8 @@ private fun SettingsHome(
             verticalArrangement = Arrangement.spacedBy(if (classic) 2.dp else 10.dp),
         ) {
             item {
-                ScreenTitle("Settings", 34.sp)
-                Text("Accounts, services and how Noctorium behaves.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                ScreenTitle(t("Settings"), 34.sp)
+                Text(t("Accounts, services and how Noctorium behaves."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(if (classic) 10.dp else 14.dp))
                 SettingsSearchBox(query, search, matches, selected, { selected = it }, open, go = state::navigate, typeHere = typeHere)
                 Spacer(Modifier.height(if (classic) 6.dp else 4.dp))
@@ -486,7 +499,7 @@ private fun SettingsMessage(message: String, state: AppState) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(9.dp)); Text(message, Modifier.weight(1f), fontSize = 12.sp)
-            IconButton(state::clearSettingsMessage, Modifier.size(28.dp)) { Icon(Icons.Default.Close, "Dismiss", Modifier.size(16.dp)) }
+            IconButton(state::clearSettingsMessage, Modifier.size(28.dp)) { Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(16.dp)) }
         }
     }
 }
@@ -529,6 +542,7 @@ internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.ACCOUNT -> Icons.Default.Insights
     SettingsPage.PROFILE -> Icons.Default.AccountCircle
     SettingsPage.NOCTORIUM_PLAYLISTS -> Icons.Default.CloudSync
+    SettingsPage.BACKUP -> Icons.Default.Save
     SettingsPage.THEME -> Icons.Default.Palette
     SettingsPage.TEXT -> Icons.Default.TextFields
     SettingsPage.PLAYER_BAR -> Icons.Default.Tune
@@ -571,40 +585,40 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         SettingsPage.ACCOUNT -> {
             val account by state.account.collectAsState()
             TileText(
-                account.user?.displayName ?: "Noctorium account",
+                account.user?.displayName ?: t("Noctorium account"),
                 if (account.signedIn) {
-                    "${account.stats.streams} streamed · ${account.stats.uniqueTracks} different · ${formatHours(account.stats.hours)} listened"
+                    t("{0} streamed · {1} different · {2} listened", account.stats.streams, account.stats.uniqueTracks, formatHours(account.stats.hours))
                 } else {
-                    "Sign in to count what you listen to"
+                    t("Sign in to count what you listen to")
                 },
             )
         }
         // The history is on the profile's page, so the tile says so: it is where somebody looks for what they played.
-        SettingsPage.PROFILE -> TileText(preferences.profileName, "Your local profile and history")
+        SettingsPage.PROFILE -> TileText(preferences.profileName, t("Your local profile and history"))
+        SettingsPage.BACKUP -> TileText(page.title, if (preferences.settingsSync) t("The same settings on every device") else t("Your settings in a file, or on every device"), preferences.settingsSync)
         SettingsPage.NOCTORIUM_PLAYLISTS -> {
             val sync by state.playlistSyncState.collectAsState()
             TileText(page.title, noctoriumPlaylistsSubtitle(sync), sync.kind != app.noctorium.playlists.PlaylistCloudKind.NONE && sync.problem == null)
         }
-        SettingsPage.THEME -> TileText(page.title, "${preferences.theme.displayName} · accent: ${preferences.accent.displayName.lowercase()}")
-        SettingsPage.TEXT -> TileText(page.title, "${preferences.font.displayName} typeface · ${preferences.textSize.displayName.lowercase()} size")
+        SettingsPage.THEME -> TileText(page.title, t("{0} · accent: {1}", preferences.theme.displayName, preferences.accent.displayName.lowercase()))
+        SettingsPage.TEXT -> TileText(page.title, t("{0} typeface · {1} size", preferences.font.displayName, preferences.textSize.displayName.lowercase()))
         SettingsPage.PLAYER_BAR -> TileText(
             page.title,
-            "${preferences.playerBarStyle.displayName}, ${preferences.playerBarPosition.displayName.lowercase()} · " +
-                "${preferences.progressBarStyle.displayName} seek bar",
+            t("{0}, {1} · {2} seek bar", preferences.playerBarStyle.displayName, preferences.playerBarPosition.displayName.lowercase(), preferences.progressBarStyle.displayName),
         )
         SettingsPage.NOW_PLAYING -> TileText(
             page.title,
-            "${preferences.desktop.nowPlaying.layout.displayName} · ${preferences.nowPlayingBackdrop.displayName.lowercase()} backdrop · lyrics",
+            t("{0} · {1} backdrop · lyrics", preferences.desktop.nowPlaying.layout.displayName, preferences.nowPlayingBackdrop.displayName.lowercase()),
         )
-        SettingsPage.BROWSING -> TileText(page.title, "Cards, badges, what Home shows and the sidebar")
-        SettingsPage.FRONT_END -> TileText(page.title, "Electron, Tauri, Noctorium Rust and more: other looks over this app")
-        SettingsPage.BROWSER_CONTROL -> TileText(page.title, "This player in a browser on this computer, such as a game's")
-        SettingsPage.OVERLAY -> TileText(page.title, "A small player over games, on or off, shaped your way")
+        SettingsPage.BROWSING -> TileText(page.title, t("Cards, badges, what Home shows and the sidebar"))
+        SettingsPage.FRONT_END -> TileText(page.title, t("Electron, Tauri, Noctorium Rust and more: other looks over this app"))
+        SettingsPage.BROWSER_CONTROL -> TileText(page.title, t("This player in a browser on this computer, such as a game's"))
+        SettingsPage.OVERLAY -> TileText(page.title, t("A small player over games, on or off, shaped your way"))
         // Its own page rather than a card under Look: how the music sounds is not how Noctorium looks, and
         // somebody looking for an equaliser looks for the word Sound.
         SettingsPage.SOUND -> TileText(
             page.title,
-            if (preferences.equalizer.enabled) "Equaliser on · ${preferences.equalizer.preset.displayName}" else "Equaliser off",
+            if (preferences.equalizer.enabled) t("Equaliser on · {0}", preferences.equalizer.preset.displayName) else t("Equaliser off"),
             preferences.equalizer.enabled,
         )
         // Beside Sound, as how the music goes on rather than how it sounds: its speed, what follows the
@@ -612,14 +626,14 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         SettingsPage.PLAYBACK_QUEUE -> TileText(page.title, playbackSummary(preferences))
         SettingsPage.ENGINE -> TileText(
             page.title,
-            (if (preferences.noctoriumEngine) "Noctorium engine" else "Original engine") +
-                (if (preferences.noctoriumPlayer) " · Noctorium player" else "") +
-                " · song cache " + (if (preferences.songCache) "on" else "off"),
+            (if (preferences.noctoriumEngine) t("Noctorium engine") else t("Original engine")) +
+                (if (preferences.noctoriumPlayer) t(" · Noctorium player") else "") +
+                (if (preferences.songCache) t(" · song cache on") else t(" · song cache off")),
             preferences.noctoriumEngine,
         )
         SettingsPage.LYRICS -> TileText(
             page.title,
-            preferences.lyricsProvider?.let { "Opens on ${it.displayName} · 8 sources" } ?: "LRCLIB, Better Lyrics, Genius and 5 more",
+            preferences.lyricsProvider?.let { t("Opens on {0} · 8 sources", it.displayName) } ?: t("LRCLIB, Better Lyrics, Genius and 5 more"),
         )
         SettingsPage.YOUTUBE -> TileText(
             "YouTube Music",
@@ -647,13 +661,13 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
                 "Libre.fm" to settings.scrobbling.libreFm,
                 "ListenBrainz" to settings.scrobbling.listenBrainz,
             ).filter { (_, service) -> service.status == ScrobbleConnectionStatus.CONNECTED }.map { it.first }
-            TileText(page.title, if (connected.isEmpty()) "Connect Last.fm, Libre.fm or ListenBrainz" else "Connected: ${connected.joinToString()}", connected.isNotEmpty())
+            TileText(page.title, if (connected.isEmpty()) t("Connect Last.fm, Libre.fm or ListenBrainz") else t("Connected: {0}", connected.joinToString()), connected.isNotEmpty())
         }
         SettingsPage.DISCORD -> {
             // Read from the live setting. This once read the field that only exists to carry a choice over
             // from an older build, which is never written and so always said Disabled however it was set.
             val discord = preferences.discord
-            TileText(page.title, if (discord.enabled) "Enabled · ${discord.timestamps.displayName}" else "Disabled", discord.enabled)
+            TileText(page.title, if (discord.enabled) t("Enabled · {0}", discord.timestamps.displayName) else t("Disabled"), discord.enabled)
         }
         SettingsPage.STREAM_WIDGETS -> {
             // What the server is doing, not only the switch: on, but unable to start, is not the same as on.
@@ -670,12 +684,12 @@ private fun tileText(page: SettingsPage, settings: SettingsState, state: AppStat
         }
         SettingsPage.DOWNLOADS -> TileText(
             page.title,
-            preferences.exportFolder.ifBlank { null }?.let { "Into $it" } ?: "Onto your desktop, as MP3 where it can",
+            preferences.exportFolder.ifBlank { null }?.let { t("Into {0}", it) } ?: t("Onto your desktop, as MP3 where it can"),
         )
         SettingsPage.PLAYBACK_TOOLS -> TileText(page.title, playbackToolsSubtitle())
         SettingsPage.UPDATES -> TileText(page.title, updatesSubtitle(state))
-        SettingsPage.EXPERIMENTAL -> TileText(page.title, "Codes, for things that are not settings yet")
-        SettingsPage.DIAGNOSTICS -> TileText(page.title, "Check yt-dlp, mpv and storage")
+        SettingsPage.EXPERIMENTAL -> TileText(page.title, t("Codes, for things that are not settings yet"))
+        SettingsPage.DIAGNOSTICS -> TileText(page.title, t("Check yt-dlp, mpv and storage"))
     }
 }
 
@@ -685,11 +699,11 @@ private fun playbackToolsSubtitle(): String {
     val tools by PlaybackToolInstaller.state.collectAsState()
     val installing = tools.installing
     return when {
-        installing != null -> "Installing ${installing.displayName}…"
-        tools.tools.isEmpty() -> "yt-dlp and mpv"
+        installing != null -> t("Installing {0}…", installing.displayName)
+        tools.tools.isEmpty() -> t("yt-dlp and mpv")
         tools.missingRequired.isNotEmpty() ->
-            tools.missingRequired.joinToString(" and ") { it.displayName } + " is missing"
-        else -> "yt-dlp and mpv are ready"
+            tools.missingRequired.joinToString(t(" and ")) { it.displayName } + t(" is missing")
+        else -> t("yt-dlp and mpv are ready")
     }
 }
 
@@ -699,9 +713,9 @@ private fun updatesSubtitle(state: AppState): String {
     val updates by state.updates.collectAsState()
     val available = updates.available
     return when {
-        available != null -> "Noctorium ${available.version} is available"
-        updates.currentVersion.isNotBlank() -> "You have ${updates.currentVersion}"
-        else -> "Check for a newer Noctorium"
+        available != null -> t("Noctorium {0} is available", available.version)
+        updates.currentVersion.isNotBlank() -> t("You have {0}", updates.currentVersion)
+        else -> t("Check for a newer Noctorium")
     }
 }
 
@@ -723,7 +737,7 @@ private fun SettingsTile(page: SettingsPage, settings: SettingsState, state: App
                 Text(text.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (text.active) {
-                Icon(Icons.Default.CheckCircle, "Active", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.CheckCircle, t("Active"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(9.dp))
             }
             Icon(Icons.Default.ChevronRight, null)
@@ -739,11 +753,11 @@ private fun SettingsTile(page: SettingsPage, settings: SettingsState, state: App
 private fun SettingsDetailHeader(page: SettingsPage, back: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to settings") }
+            IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back to settings")) }
             Spacer(Modifier.width(6.dp))
             Column {
                 Text(
-                    "Settings  ›  ${page.section.title}",
+                    t("Settings  ›  {0}", page.section.title),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.clickable(onClick = back),

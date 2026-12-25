@@ -1,5 +1,8 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
+import app.noctorium.language.Languages
+import app.noctorium.language.Language
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.noctorium.core.Destination
 import app.noctorium.settings.SettingEntry
@@ -46,16 +49,18 @@ internal data class IndexedSetting(
  * `SettingsIndexTest` fails until it has an entry here too -- so the search cannot quietly fall behind the pages.
  */
 internal object SettingsIndex {
-    val settings: List<IndexedSetting> by lazy { build() }
+    private var kept: Pair<Language, List<IndexedSetting>>? = null
+
+    /** In the language in use. */
+    val settings: List<IndexedSetting>
+        get() = Languages.current.let { language -> kept?.takeIf { it.first == language }?.second ?: build().also { kept = language to it } }
 
     /** The entries alone, as [SettingsSearch] takes them. */
-    val entries: List<SettingEntry> by lazy { settings.map { it.entry } }
-
-    private val byId: Map<String, IndexedSetting> by lazy { settings.associateBy { it.entry.id } }
+    val entries: List<SettingEntry> get() = settings.map { it.entry }
 
     /** The settings that match [query], best first. */
     fun search(query: String): List<FoundSetting> =
-        SettingsSearch.search(query, entries).map { FoundSetting(byId.getValue(it.entry.id), it) }
+        settings.associateBy { it.entry.id }.let { byId -> SettingsSearch.search(query, entries).map { FoundSetting(byId.getValue(it.entry.id), it) } }
 
     private fun build(): List<IndexedSetting> = buildList {
         // The Connect page is not in Settings, but Settings is where somebody looks for "play on my phone" or "why
@@ -124,6 +129,17 @@ internal object SettingsIndex {
             setting(
                 "Noctorium playlists", "Playlists on every device you use Noctorium on, kept in a synced folder or your Google Drive.",
                 "sync", "cloud", "google drive", "onedrive", "dropbox", "backup", "phone", "every device", "cross platform",
+            )
+        }
+        page(SettingsPage.BACKUP) {
+            setting(app.noctorium.settings.SettingsWords.SYNC, "The same settings on every device of your Noctorium account.", "devices", "account", "sync")
+            setting(
+                app.noctorium.settings.SettingsWords.SYNC_SWITCH, "Your themes, player bars and playback settings on every device of your Noctorium account.",
+                "settings sync", "sync settings", "synchronise", "synchronize", "cloud", "other devices", "same settings", "account settings",
+            )
+            setting(
+                app.noctorium.settings.SettingsWords.BACKUP, "Saves your settings to a file, and puts them back from one.",
+                "backup", "back up", "export settings", "import settings", "restore", "save settings", "move to a new computer", "undo restore",
             )
         }
         page(SettingsPage.PROFILE) {
@@ -214,6 +230,7 @@ internal object SettingsIndex {
             setting("A sound at start-up", "A short sound as Noctorium opens.", "startup sound", "boot sound", onlyWhen = "with button sounds on")        }
         page(SettingsPage.TEXT) {
             setting("Text", "How big everything is written, and in what typeface.", "type", "writing", "font")
+            setting("Language", "What Noctorium is written in. System follows this computer.", "language", "russian", "русский", "english", "английский", "язык", "translate", "translation")
             setting(
                 "Text size", "Everything written, bigger or smaller at once, on top of the computer's own text size.",
                 "font size", "bigger text", "larger text", "smaller text", "zoom", "scale", "accessibility", "readability",
@@ -446,6 +463,10 @@ internal object SettingsIndex {
                 "close match", "wrong lyrics", "lyrics warning", "approximate", "fuzzy", "reupload", "uploaded",
             )
             setting(
+                LYRICS_IN_LATIN, "Under lyrics in another script, how each line sounds: Japanese, Korean, Chinese, Russian, Greek and more.",
+                "romaji", "romanized", "romanised", "romanization", "pinyin", "transliteration", "sing along", "japanese", "korean", "chinese", "cyrillic", "pronunciation",
+            )
+            setting(
                 "Open lyrics on", "Which source the lyrics open on. Every source is still asked.",
                 "lyrics provider", "lyrics source", "lrclib", "genius", "musixmatch", "synced lyrics", "lyrics",
             )
@@ -629,7 +650,7 @@ internal object SettingsIndex {
                 "Say what is playing when a song starts", "A small note from the tray with the title and the artist.",
                 "notification", "toast", "now playing notification", "song change", "popup",
             )
-            setting("Start with ${computerName()}", "Whether Noctorium starts when you sign in to the computer.", "startup", "autostart", "launch at login", "start with the computer")
+            setting(t("Start with {0}", computerName()), "Whether Noctorium starts when you sign in to the computer.", "startup", "autostart", "launch at login", "start with the computer")
             setting(
                 "When you sign in", "Start Noctorium with the computer, in its window or in the tray.",
                 "start with windows", "launch at login", "autostart", "run at startup", "open at login",
@@ -660,7 +681,7 @@ internal object SettingsIndex {
             ShortcutAction.entries.filter { action -> out.none { it.page == SettingsPage.SHORTCUTS && it.entry.title == action.title } }.forEach { action ->
                 setting(
                     action.title,
-                    "A keyboard shortcut" + (if (action.global) ", in Noctorium or from anywhere." else ", in Noctorium."),
+                    if (action.global) t("A keyboard shortcut, in Noctorium or from anywhere.") else t("A keyboard shortcut, in Noctorium."),
                     "shortcut", "hotkey", "key", "keyboard", "keybinding",
                 )
             }
@@ -707,7 +728,7 @@ internal object SettingsIndex {
             setting("Codes", "Things that are not settings yet: type a code and press Enter.", "experimental", "code", "codes", "easter egg", "secret", "cheat")
         }
         page(SettingsPage.DIAGNOSTICS) {
-            setting("Diagnostics", "Checks that yt-dlp, mpv and storage are working, for when something is not.", "troubleshoot", "problems", "debug", "logs", "help", anchor = null)
+            setting("Diagnostics", "Checks that yt-dlp, mpv and storage are working, for when something is not.", "troubleshoot", "problems", "debug", "logs", "help", "crash", "report", "error", anchor = null)
         }
     }
 
@@ -726,15 +747,16 @@ internal object SettingsIndex {
             out += IndexedSetting(
                 page,
                 // A page outside Settings opens at its top: it has no settings of its own to light up.
-                anchor.takeIf { destination == null },
+                anchor.takeIf { destination == null }?.let { t(it) },
                 SettingEntry(
                     id = "${destination?.name ?: page.name}:$title",
-                    title = title,
+                    title = t(title),
                     section = destination?.sidebarLabel() ?: page.path,
-                    description = description,
-                    keywords = keywords.toList(),
+                    description = t(description),
+                    // Found by its English name too, whatever the language.
+                    keywords = if (t(title) == title) keywords.toList() else keywords.toList() + title,
                 ),
-                onlyWhen,
+                onlyWhen?.let { t(it) },
                 destination,
             )
         }

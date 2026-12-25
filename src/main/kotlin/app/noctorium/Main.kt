@@ -1,5 +1,7 @@
 package app.noctorium
 
+import app.noctorium.ui.speakTheLanguage
+import app.noctorium.language.t
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,11 +33,22 @@ import app.noctorium.ui.NoctoriumApp
 import app.noctorium.ui.TrackAnnouncer
 import app.noctorium.ui.DesktopHooks
 import app.noctorium.ui.NoctoriumLook
+import app.noctorium.ui.SettingsSyncDialogs
 import app.noctorium.ui.MINI_PLAYER_HEIGHT
 import app.noctorium.ui.MINI_PLAYER_WIDTH
 import app.noctorium.ui.MiniPlayer
 import app.noctorium.ui.MiniPlayerState
 import app.noctorium.ui.QuickExit
+import app.noctorium.diagnostics.CrashLog
+import app.noctorium.diagnostics.CrashReport
+import app.noctorium.update.AppVersion
+import app.noctorium.update.DesktopUpdateInstaller
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
+import androidx.compose.ui.window.WindowExceptionHandler
+import androidx.compose.ui.window.WindowExceptionHandlerFactory
 import app.noctorium.ui.FramelessTitleBar
 import app.noctorium.settings.seeThrough
 import androidx.compose.runtime.Composable
@@ -67,10 +80,40 @@ import java.awt.GraphicsEnvironment
 import java.awt.KeyboardFocusManager
 import java.util.concurrent.atomic.AtomicReference
 
+/** What the Windows installer runs once the files are in: see classArchive in build.gradle.kts. */
+private const val SETTLE_FILES = "--settle-files"
+
+/** Gives the installed jars the one date the archive of Noctorium's classes was made with. */
+private fun settleFiles() {
+    val jars = System.getProperty("compose.application.resources.dir")?.let { java.io.File(it).parentFile?.listFiles { file -> file.extension == "jar" } }
+    jars.orEmpty().forEach { it.setLastModified(1_577_836_800_000) }
+}
+
+/** The player of the running app, for an error to stop on its way out. */
+private var running: app.noctorium.core.AppState? = null
+
+/** An error in a window: written down, the music stopped, and Noctorium closed. The next start tells of it. */
+@OptIn(ExperimentalComposeUiApi::class)
+private val closesWithAReport = WindowExceptionHandlerFactory { _ ->
+    WindowExceptionHandler { error ->
+        CrashLog.fatal(error)
+        error.printStackTrace()
+        Thread({
+            runCatching { overlayControl.stop(); remoteV2.close(); frontEnds.close() }
+            runCatching { running?.close() }
+            Runtime.getRuntime().halt(1)
+        }, "noctorium-crash").start()
+        // The window is dead by now, and a player that will not stop must not keep the process.
+        Thread({ Thread.sleep(5_000); Runtime.getRuntime().halt(1) }, "noctorium-crash-limit").apply { isDaemon = true }.start()
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     // Answers its questions and leaves, before anything else -- including the claim below, so it can run
     // beside a copy that is already open.
     if (SelfTest.ARGUMENT in args) SelfTest.run()
+    if (SETTLE_FILES in args) return settleFiles()
     MacBundle.tidy()
     // Before AWT starts, which it does the moment anything asks it a question: see SeeThroughWindow.
     SeeThroughWindow.prepareProcess()
@@ -91,11 +134,15 @@ fun main(args: Array<String>) {
     if (claim != null && claim.isSuccess && claim.getOrNull() == null) return
     val instance = claim?.getOrNull()
 
+    AppVersion.set(DesktopUpdateInstaller.readVersion())
+    CrashLog.install("Noctorium", "${System.getProperty("os.name")} ${System.getProperty("os.version")} ${System.getProperty("os.arch")}, Java ${System.getProperty("java.version")}")
+
     application {
+    CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides closesWithAReport) {
         // Held here rather than inside the interface so it can be shut down before the process ends. Leaving
         // that to the composition being disposed is a race the player can lose, and losing it means mpv is
         // still playing after the window has gone.
-        val appState = remember { desktopAppState() }
+        val appState = remember { desktopAppState().also { running = it; speakTheLanguage(it) } }
         val settings by appState.settings.collectAsState()
         // The song the player shows, for the tray: the driven device's while this computer is its remote control, since
         // the tray's Play, Next and Previous drive that device then.
@@ -141,6 +188,7 @@ fun main(args: Array<String>) {
         val quit: () -> Unit = {
             if (!quitting) {
                 quitting = true
+                CrashLog.closed()
                 visible = false
                 globalHotKeys.close()
                 overlayControl.stop()
@@ -183,7 +231,7 @@ fun main(args: Array<String>) {
                 if (problem == null) {
                     frontEndIsMain = true
                 } else {
-                    startNotice = "${frontEnd.title} did not open: $problem"
+                    startNotice = t("{0} did not open: {1}", frontEnd.title, problem)
                     open()
                 }
             }
@@ -230,6 +278,11 @@ fun main(args: Array<String>) {
             } else {
                 null
             }
+        }
+
+        LaunchedEffect(settings.preferences.language) {
+            app.noctorium.language.Languages.use(settings.preferences.language)
+            tray?.speak()
         }
 
         // The quick search bar from a global shortcut: over Noctorium's own window when that is in front, and
@@ -363,8 +416,8 @@ fun main(args: Array<String>) {
                     if (!desktop.trayHintShown) {
                         tray.install()
                         tray.note(
-                            "Noctorium is still playing",
-                            "It is in the tray now. Click the icon to open it again, or right-click it to quit.",
+                            t("Noctorium is still playing"),
+                            t("It is in the tray now. Click the icon to open it again, or right-click it to quit."),
                         )
                         appState.updateDesktop { copy(trayHintShown = true) }
                     }
@@ -401,8 +454,26 @@ fun main(args: Array<String>) {
                     AlertDialog(
                         onDismissRequest = { startNotice = null },
                         confirmButton = { TextButton({ startNotice = null }) { Text("OK") } },
-                        title = { Text("Front end") },
+                        title = { Text(t("Front end")) },
                         text = { Text(notice) },
+                    )
+                }
+            }
+            NoctoriumLook(appState) { SettingsSyncDialogs(appState) }
+            val crash by CrashLog.notice.collectAsState()
+            crash?.let { report ->
+                NoctoriumLook(appState) {
+                    AlertDialog(
+                        onDismissRequest = CrashLog::dismiss,
+                        confirmButton = { TextButton({ appState.reportCrash(report) }) { Text(t("Report")) } },
+                        dismissButton = {
+                            Row {
+                                TextButton({ appState.copyCrash(report) }) { Text(t("Copy")) }
+                                TextButton(CrashLog::dismiss) { Text(t("Not now")) }
+                            }
+                        },
+                        title = { Text(CrashReport.NOTICE_TITLE) },
+                        text = { Text(CrashReport.NOTICE) },
                     )
                 }
             }
@@ -449,7 +520,7 @@ fun main(args: Array<String>) {
             Window(
                 onCloseRequest = { closeQuickWindow(QuickExit.CLOSED) },
                 state = quickState,
-                title = "Noctorium quick search",
+                title = t("Noctorium quick search"),
                 icon = remember(iconStyle) { BitmapPainter(AppIcon.image(64, iconStyle).toComposeImageBitmap()) },
                 undecorated = true,
                 transparent = true,
@@ -474,6 +545,7 @@ fun main(args: Array<String>) {
                 NoctoriumLook(appState) { QuickSearchWindowContent(appState, closeQuickWindow) }
             }
         }
+    }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -110,25 +111,25 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     val likedNow = likes.isLiked(track)
     val pinned = ui.pinnedTracks.any { it.queueKey == track.queueKey }
     DropdownMenuItem(
-        text = { Text(drivenLabel("Play next", driven)) },
+        text = { Text(drivenLabel(t("Play next"), driven)) },
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null) },
         onClick = { state.playNext(track); close() },
     )
     DropdownMenuItem(
-        text = { Text(drivenLabel("Add to queue", driven)) },
+        text = { Text(drivenLabel(t("Add to queue"), driven)) },
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
         onClick = { state.addToQueue(track); close() },
     )
     if (track.provider != app.noctorium.domain.ProviderType.RADIO && driven == null) {
         DropdownMenuItem(
-            text = { Text("Start radio") },
+            text = { Text(t("Start radio")) },
             leadingIcon = { Icon(Icons.Filled.Radio, null) },
             onClick = { state.startRadio(track); close() },
         )
         // In a radio, a thumbs down: skipped, and kept out of it.
         if (radio.name != null && queue.tracks.any { it.queueKey == track.queueKey }) {
             DropdownMenuItem(
-                text = { Text("Not for this radio") },
+                text = { Text(t("Not for this radio")) },
                 leadingIcon = { Icon(Icons.Filled.ThumbDown, null) },
                 onClick = { state.notForThisRadio(track); close() },
             )
@@ -141,14 +142,14 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
         if (artists.size > 1) {
             artists.forEach { artist ->
                 DropdownMenuItem(
-                    text = { Text("Go to ${artist.name}", maxLines = 1) },
+                    text = { Text(t("Go to {0}", artist.name), maxLines = 1) },
                     leadingIcon = { Icon(Icons.Default.Person, null) },
                     onClick = { state.openArtist(artist, track); close() },
                 )
             }
         } else {
             DropdownMenuItem(
-                text = { Text("Go to ${artists.firstOrNull()?.name ?: track.artistLine}", maxLines = 1) },
+                text = { Text(t("Go to {0}", artists.firstOrNull()?.name ?: track.artistLine), maxLines = 1) },
                 leadingIcon = { Icon(Icons.Default.Person, null) },
                 onClick = { state.openArtistOf(track); close() },
             )
@@ -157,7 +158,7 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     // Stop after this song is this computer's own player's, so it is not offered for a song playing elsewhere.
     if (driven == null && queue.current?.queueKey == track.queueKey) {
         DropdownMenuItem(
-            text = { Text("Stop after this song") },
+            text = { Text(t("Stop after this song")) },
             leadingIcon = { if (stopAfter) MenuCheck(true) else Icon(Icons.Default.StopCircle, null) },
             onClick = { state.toggleStopAfterCurrent(); close() },
         )
@@ -190,36 +191,36 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
         )
         // In progress, and tapping it stops it. A download nobody can call off is worse than none.
         job != null && job.stage != DownloadStage.FAILED -> DropdownMenuItem(
-            text = { Text("Downloading… ${(job.progress * 100).roundToInt()}%") },
+            text = { Text(t("Downloading… {0}%", (job.progress * 100).roundToInt())) },
             leadingIcon = { Icon(Icons.Default.Downloading, null) },
             trailingIcon = { Icon(Icons.Default.Close, null, Modifier.size(16.dp)) },
             onClick = { state.cancelDownload(onDisk.queueKey); close() },
         )
         job != null -> DropdownMenuItem(
-            text = { Text("Download failed — try again") },
+            text = { Text(t("Download failed — try again")) },
             leadingIcon = { Icon(Icons.Default.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) },
             onClick = { state.cancelDownload(onDisk.queueKey); state.downloadTrack(track); close() },
         )
         downloads.isDownloaded(onDisk) -> DropdownMenuItem(
-            text = { Text("Remove download") },
+            text = { Text(t("Remove download")) },
             leadingIcon = { Icon(Icons.Default.DownloadDone, null, tint = MaterialTheme.colorScheme.primary) },
             onClick = { state.deleteDownload(onDisk.queueKey); close() },
         )
         else -> DropdownMenuItem(
-            text = { Text("Download for offline") },
+            text = { Text(t("Download for offline")) },
             leadingIcon = { Icon(Icons.Default.Download, null) },
             onClick = { state.downloadTrack(track); close() },
         )
     }
     if (state.canKeep(track)) {
         DropdownMenuItem(
-            text = { Text(if (state.canSaveAsMp3()) "Save as MP3…" else "Save a copy…") },
+            text = { Text(if (state.canSaveAsMp3()) t("Save as MP3…") else t("Save a copy…")) },
             leadingIcon = { Icon(Icons.Default.SaveAlt, null) },
             // Named for where it lands, because the difference between this and the item above it is
             // exactly that one is Noctorium's copy and this one is the listener's.
             trailingIcon = {
                 Text(
-                    state.exportFolder()?.fileName?.toString() ?: "no folder",
+                    state.exportFolder()?.fileName?.toString() ?: t("no folder"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -229,29 +230,29 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     }
     HorizontalDivider()
     DropdownMenuItem(
-        text = { Text(if (pinned) "Unpin from Home" else "Pin to Home") },
+        text = { Text(if (pinned) t("Unpin from Home") else t("Pin to Home")) },
         leadingIcon = { Icon(if (pinned) Icons.Default.PushPin else Icons.Outlined.PushPin, null) },
         onClick = { state.togglePin(track); close() },
     )
     DropdownMenuItem(
-        text = { Text("Edit details…") },
+        text = { Text(t("Edit details…")) },
         leadingIcon = { Icon(Icons.Default.Edit, null) },
         onClick = { close(); edit() },
     )
     DropdownMenuItem(
-        text = { Text("Copy link") },
+        text = { Text(t("Copy link")) },
         leadingIcon = { Icon(Icons.Default.Link, null) },
         onClick = { state.copyTrackLink(track); close() },
     )
     val scope = rememberCoroutineScope()
     DropdownMenuItem(
-        text = { Text("Share card") },
+        text = { Text(t("Share card")) },
         leadingIcon = { Icon(Icons.Default.Image, null) },
         trailingIcon = { Text("PNG", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) },
         onClick = { shareCard(state, track, scope); close() },
     )
     DropdownMenuItem(
-        text = { Text("Add to playlist") },
+        text = { Text(t("Add to playlist")) },
         leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
         trailingIcon = { Icon(Icons.Default.ChevronRight, null, Modifier.size(17.dp)) },
         onClick = { close(); addToPlaylist() },

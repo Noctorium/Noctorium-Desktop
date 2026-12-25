@@ -1,5 +1,6 @@
 package app.noctorium.ui.skins
 
+import app.noctorium.language.t
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -148,7 +149,7 @@ internal fun ControlPanelItem(title: String, subtitle: String, icon: ImageVector
                 Text(title, fontSize = 12.sp)
                 Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (active) Icon(Icons.Default.CheckCircle, "Active", Modifier.size(16.dp).alpha(.85f), tint = MaterialTheme.colorScheme.primary)
+            if (active) Icon(Icons.Default.CheckCircle, t("Active"), Modifier.size(16.dp).alpha(.85f), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,20 +66,20 @@ import app.noctorium.ui.skins.scrollingPage
 
 /** The line under Tidal on the Settings list. */
 internal fun tidalSummary(tidal: TidalConnectionState): String = when {
-    tidal.connecting -> "Waiting for Tidal…"
-    tidal.connected && tidal.accountName.isNotBlank() -> "Connected as ${tidal.accountName}"
-    tidal.connected -> "Your Tidal collection is connected"
-    tidal.readsCatalogue -> "Tidal can be searched · connect to see your collection"
-    tidal.ownApp -> "Your Tidal app is saved · connect to sign in"
-    tidal.configured -> "Not connected"
-    else -> "Needs a free Tidal developer app of your own"
+    tidal.connecting -> t("Waiting for Tidal…")
+    tidal.connected && tidal.accountName.isNotBlank() -> t("Connected as {0}", tidal.accountName)
+    tidal.connected -> t("Your Tidal collection is connected")
+    tidal.readsCatalogue -> t("Tidal can be searched · connect to see your collection")
+    tidal.ownApp -> t("Your Tidal app is saved · connect to sign in")
+    tidal.configured -> t("Not connected")
+    else -> t("Needs a free Tidal developer app of your own")
 }
 
 /** What the card holding the Tidal app says it is, beside its name: needed, in use, or there to be chosen. */
 internal fun tidalAppStatus(tidal: TidalConnectionState): String = when {
-    !tidal.configured -> "Needed first"
-    tidal.ownApp -> "In use"
-    else -> "Optional"
+    !tidal.configured -> t("Needed first")
+    tidal.ownApp -> t("In use")
+    else -> t("Optional")
 }
 
 // --- The Settings page ---
@@ -111,30 +112,29 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Your Tidal collection and mixes, with every song matched on YouTube Music",
+                        t("Your Tidal collection and mixes, with every song matched on YouTube Music"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                 }
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Tidal can be searched on its own, and its albums, artists, playlists and links open here.")
-            AccountFact("Connected, your collection and playlists are in your library, and Home gets the mixes Tidal makes for you.")
+            AccountFact(t("Tidal can be searched on its own, and its albums, artists, playlists and links open here."))
+            AccountFact(t("Connected, your collection and playlists are in your library, and Home gets the mixes Tidal makes for you."))
             AccountFact(
-                "Tidal's audio only plays in Tidal's own apps, so each song is matched to the same recording on " +
-                    "YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another.",
+                t("Tidal's audio only plays in Tidal's own apps, so each song is matched to the same recording on YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another."),
             )
-            AccountFact("Nothing is ever written to Tidal, and Tidal songs can't be liked from here.")
+            AccountFact(t("Nothing is ever written to Tidal, and Tidal songs can't be liked from here."))
         }
 
         SettingsPanelCard {
-            SettingAnchor("Your Tidal app") {
+            SettingAnchor(t("Your Tidal app")) {
                 Row(
                     Modifier.fillMaxWidth().clickable(enabled = tidal.configured) { appOpen = !appOpen },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Your Tidal app", fontWeight = FontWeight.SemiBold)
+                        Text(t("Your Tidal app"), fontWeight = FontWeight.SemiBold)
                         Text(
                             tidalAppStatus(tidal),
                             color = if (tidal.configured) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary,
@@ -142,7 +142,7 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
                         )
                     }
                     if (tidal.configured) {
-                        Icon(if (appOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (appOpen) "Fold away" else "Show")
+                        Icon(if (appOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (appOpen) t("Fold away") else t("Show"))
                     }
                 }
             }
@@ -152,7 +152,7 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
                     Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (tidal.readsCatalogue) "Your Tidal app is saved, and Tidal can be searched through it." else "Your Tidal app is saved.",
+                        if (tidal.readsCatalogue) t("Your Tidal app is saved, and Tidal can be searched through it.") else t("Your Tidal app is saved."),
                         fontSize = 12.sp,
                     )
                 }
@@ -161,14 +161,13 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
         }
 
         SettingsPanelCard {
-            Text("Connect", fontWeight = FontWeight.SemiBold)
+            Text(t("Sign in"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
                 if (tidal.configured) {
-                    "On Tidal's own page, in your browser. Your password goes to Tidal, never " +
-                        "to Noctorium; only the sign-in is kept, encrypted on this computer."
+                    t("On Tidal's own page, in your browser. Your password goes to Tidal, never to Noctorium; only the sign-in is kept, encrypted on this computer.")
                 } else {
-                    "Connecting goes through your Tidal app, so it waits until one is saved above."
+                    t("Connecting goes through your Tidal app, so it waits until one is saved above.")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
@@ -194,16 +193,16 @@ internal fun TidalSettingsPanel(settings: SettingsState, state: AppState) {
                     Spacer(Modifier.width(7.dp))
                     Text(
                         when {
-                            tidal.connecting -> "Waiting for Tidal…"
-                            tidal.connected -> "Connect again"
-                            else -> "Connect Tidal"
+                            tidal.connecting -> t("Waiting for Tidal…")
+                            tidal.connected -> t("Connect again")
+                            else -> t("Connect Tidal")
                         },
                     )
                 }
                 val canConnect = tidal.configured && !tidal.connecting
                 if (tidal.connected) {
                     OutlinedButton(state::connectTidal, enabled = canConnect) { connect() }
-                    OutlinedButton(state::disconnectTidal, enabled = !tidal.connecting) { Text("Disconnect") }
+                    OutlinedButton(state::disconnectTidal, enabled = !tidal.connecting) { Text(t("Disconnect")) }
                 } else {
                     Button(state::connectTidal, enabled = canConnect) { connect() }
                 }
@@ -235,22 +234,20 @@ private fun TidalAppSetup(tidal: TidalConnectionState, state: AppState) {
     Spacer(Modifier.height(10.dp))
     if (!tidal.configured) {
         Text(
-            "Tidal needs a free developer app before Noctorium can search it or sign you in. Noctorium has no Tidal " +
-                "app of its own yet, so register one of yours at developer.tidal.com: it takes a few minutes, costs " +
-                "nothing and never expires.",
+            t("Tidal needs a free developer app before Noctorium can search it or sign you in. Noctorium has no Tidal app of its own yet, so register one of yours at developer.tidal.com: it takes a few minutes, costs nothing and never expires."),
             color = MaterialTheme.colorScheme.tertiary,
             fontSize = 12.sp,
         )
     } else {
         Text(
-            if (tidal.ownApp) "To go through another of your Tidal apps, give its client id below." else "For signing in through a Tidal app registered to you instead.",
+            if (tidal.ownApp) t("To go through another of your Tidal apps, give its client id below.") else t("For signing in through a Tidal app registered to you instead."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
     }
     Spacer(Modifier.height(11.dp))
-    SetupStep(1, "Open Tidal's developer dashboard, sign in with your Tidal account and create an app. Any name will do.")
-    SetupStep(2, "Add this exact address to the app's redirect URIs:")
+    SetupStep(1, t("Open Tidal's developer dashboard, sign in with your Tidal account and create an app. Any name will do."))
+    SetupStep(2, t("Add this exact address to the app's redirect URIs:"))
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = .7f),
         shape = RoundedCornerShape(9.dp),
@@ -260,24 +257,24 @@ private fun TidalAppSetup(tidal: TidalConnectionState, state: AppState) {
             SelectionContainer { Text(tidal.redirectUri, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
             Spacer(Modifier.width(8.dp))
             IconButton(state::copyTidalRedirectUri, Modifier.size(26.dp)) {
-                Icon(Icons.Default.ContentCopy, "Copy the redirect address", Modifier.size(15.dp))
+                Icon(Icons.Default.ContentCopy, t("Copy the redirect address"), Modifier.size(15.dp))
             }
         }
     }
-    SetupStep(3, "Give the app access to the user, collection, playlists, search and recommendations.")
-    SetupStep(4, "Copy its client id below. Add its client secret too, to search Tidal without signing in.")
+    SetupStep(3, t("Give the app access to the user, collection, playlists, search and recommendations."))
+    SetupStep(4, t("Copy its client id below. Add its client secret too, to search Tidal without signing in."))
     Spacer(Modifier.height(11.dp))
     OutlinedButton(state::openTidalDeveloperPortal) {
         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
         Spacer(Modifier.width(7.dp))
-        Text("Open developer.tidal.com")
+        Text(t("Open developer.tidal.com"))
     }
     Spacer(Modifier.height(14.dp))
     OutlinedTextField(
         clientId,
         { clientId = it.trim().take(128) },
         label = { Text("Client ID") },
-        placeholder = { Text("From your app's page on developer.tidal.com") },
+        placeholder = { Text(t("From your app's page on developer.tidal.com")) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth().tracksTyping(),
     )
@@ -285,14 +282,14 @@ private fun TidalAppSetup(tidal: TidalConnectionState, state: AppState) {
     OutlinedTextField(
         secret,
         { secret = it.trim().take(256) },
-        label = { Text("Client secret (optional)") },
+        label = { Text(t("Client secret (optional)")) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth().tracksTyping(),
     )
     Spacer(Modifier.height(7.dp))
     Text(
-        "Both are kept in this computer's credential store, never in the settings file.",
+        t("Both are kept in this computer's credential store, never in the settings file."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
     )
@@ -308,10 +305,10 @@ private fun TidalAppSetup(tidal: TidalConnectionState, state: AppState) {
         ) {
             Icon(Icons.Default.Save, null, Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
-            Text("Use this app")
+            Text(t("Use this app"))
         }
         if (tidal.ownApp) {
-            OutlinedButton({ state.configureTidalApplication("", "") }) { Text("Remove") }
+            OutlinedButton({ state.configureTidalApplication("", "") }) { Text(t("Remove")) }
         }
     }
 }

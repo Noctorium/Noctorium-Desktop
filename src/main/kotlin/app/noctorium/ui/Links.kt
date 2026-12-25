@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -136,10 +137,9 @@ internal fun LinkScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            ScreenTitle("Paste a link", 32.sp)
+            ScreenTitle(t("Paste a link"), 32.sp)
             Text(
-                "A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, Apple " +
-                    "Music, Deezer or Tidal. It plays as soon as it is pasted.",
+                t("A song, an album or a playlist from YouTube Music, YouTube, SoundCloud, Bandcamp, Spotify, Apple Music, Deezer or Tidal. It plays as soon as it is pasted."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
@@ -171,8 +171,8 @@ internal fun LinkScreen(state: AppState) {
                 if (skinned()) {
                     InfoBar(
                         Icons.Default.ContentPaste,
-                        "There is a link on your clipboard: " + (findMusicLink(copied)?.url ?: copied),
-                        action = { Button({ submit(copied) }) { Text(whereItPlays("Play it", state)) } },
+                        t("There is a link on your clipboard: {0}", (findMusicLink(copied)?.url ?: copied)),
+                        action = { Button({ submit(copied) }) { Text(whereItPlays(t("Play it"), state)) } },
                     )
                     return@item
                 }
@@ -185,7 +185,7 @@ internal fun LinkScreen(state: AppState) {
                         Icon(Icons.Default.ContentPaste, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("There is a link on your clipboard", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(t("There is a link on your clipboard"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(
                                 findMusicLink(copied)?.url ?: copied,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -197,7 +197,7 @@ internal fun LinkScreen(state: AppState) {
                         Button({ submit(copied) }) {
                             Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(whereItPlays("Play it", state))
+                            Text(whereItPlays(t("Play it"), state))
                         }
                     }
                 }
@@ -206,7 +206,7 @@ internal fun LinkScreen(state: AppState) {
         linkOutcome(link, playback, spotify, state)
         item {
             Text(
-                "Anywhere in Noctorium, Ctrl+V plays the link on your clipboard.",
+                t("Anywhere in Noctorium, Ctrl+V plays the link on your clipboard."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -233,7 +233,7 @@ internal fun LinkField(
             leadingIcon = { Icon(Icons.Default.Link, null) },
             trailingIcon = {
                 if (text.isNotEmpty()) {
-                    IconButton(onClear) { Icon(Icons.Default.Close, "Clear") }
+                    IconButton(onClear) { Icon(Icons.Default.Close, t("Clear")) }
                 }
             },
             singleLine = true,
@@ -247,7 +247,7 @@ internal fun LinkField(
         FilledTonalButton(onPaste, if (skinned()) Modifier else Modifier.height(54.dp)) {
             Icon(Icons.Default.ContentPaste, null, Modifier.size(18.dp))
             Spacer(Modifier.width(7.dp))
-            Text("Paste")
+            Text(t("Paste"))
         }
     }
 }
@@ -270,17 +270,17 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.linkOutcome(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     when {
-                        link.link?.kind == LinkKind.SHORT -> "Following the share link…"
-                        link.link?.kind == LinkKind.PLAYLIST -> "Reading the playlist…"
-                        link.action == LinkAction.PLAY -> "Opening the song…"
-                        else -> "Looking the song up…"
+                        link.link?.kind == LinkKind.SHORT -> t("Following the share link…")
+                        link.link?.kind == LinkKind.PLAYLIST -> t("Reading the playlist…")
+                        link.action == LinkAction.PLAY -> t("Opening the song…")
+                        else -> t("Looking the song up…")
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         LinkStatus.FAILED -> item {
-            Text(link.message ?: "Could not open that link.", color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+            Text(link.message ?: t("Could not open that link."), color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
         }
         LinkStatus.DONE -> {
             link.message?.let { message ->
@@ -329,13 +329,13 @@ private fun LinkTrackCard(track: Track, playing: Boolean, state: AppState) {
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.GraphicEq, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(4.dp))
-                        Text("Playing", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                        Text(t("Playing"), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(track.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    track.artistLine.ifBlank { "Reading the artist…" },
+                    track.artistLine.ifBlank { t("Reading the artist…") },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -344,16 +344,16 @@ private fun LinkTrackCard(track: Track, playing: Boolean, state: AppState) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!playing) {
                         Button({ state.play(track) }) {
-                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays("Play", state))
+                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays(t("Play"), state))
                         }
                     }
                     OutlinedButton({ state.addToQueue(track) }) {
-                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Queue")
+                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Queue"))
                     }
                     if (state.canKeep(track)) {
                         DownloadLabelButton(track, state)
                         OutlinedButton({ state.exportTrack(track) }) {
-                            Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Save as file")
+                            Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Save as file"))
                         }
                     } else {
                         // Not kept here -- bought on Bandcamp -- so the song's own page instead.
@@ -371,19 +371,19 @@ private fun PlaylistActions(tracks: List<Track>, state: AppState) {
         Text(pluralTracks(tracks.size), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
         Button({ tracks.firstOrNull()?.let { state.play(it, PlaybackOrigin.PLAYLIST, tracks) } }) {
-            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays("Play all", state))
+            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays(t("Play all"), state))
         }
         OutlinedButton({ tracks.forEach(state::addToQueue) }) {
-            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Queue all")
+            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Queue all"))
         }
         // A Bandcamp album has nothing on it that may be kept, so it offers neither rather
         // than two buttons that would only say no.
         if (tracks.any(state::canKeep)) {
             OutlinedButton({ state.downloadAll(tracks) }) {
-                Icon(Icons.Default.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Download all")
+                Icon(Icons.Default.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Download all"))
             }
             OutlinedButton({ state.exportAll(tracks) }) {
-                Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Save all")
+                Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Save all"))
             }
         }
     }
@@ -412,8 +412,8 @@ private fun AppState.keepingRefused(text: String): ProviderType? =
 
 /** Said under the download box about such a link: why not, and what can be done with it instead. */
 private fun notKeptNote(provider: ProviderType): String = notKeptReason(provider) + when (provider) {
-    ProviderType.BANDCAMP -> ". Buying one on its Bandcamp page makes the file yours, and Paste link plays it here meanwhile."
-    else -> ". Paste link plays it here."
+    ProviderType.BANDCAMP -> t(". Buying one on its Bandcamp page makes the file yours, and Paste link plays it here meanwhile.")
+    else -> t(". Paste link plays it here.")
 }
 
 @Composable
@@ -432,7 +432,7 @@ private fun LinkTrackRow(track: Track, playing: Boolean, onClick: () -> Unit) {
                 Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal)
                 Text(track.artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
-            if (playing) Icon(Icons.Default.GraphicEq, "Playing", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            if (playing) Icon(Icons.Default.GraphicEq, t("Playing"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -468,16 +468,16 @@ internal fun DownloadsScreen(state: AppState) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    ScreenTitle("Downloads", 32.sp)
+                    ScreenTitle(t("Downloads"), 32.sp)
                     Text(
-                        describeDownloads(downloads) + if (downloads.entries.isNotEmpty()) " · they play with no connection" else "",
+                        describeDownloads(downloads) + if (downloads.entries.isNotEmpty()) t(" · they play with no connection") else "",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                     )
                 }
                 if (downloads.entries.isNotEmpty()) {
                     Button({ state.playDownloads() }) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays("Play all", state))
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(whereItPlays(t("Play all"), state))
                     }
                 }
             }
@@ -490,16 +490,16 @@ internal fun DownloadsScreen(state: AppState) {
                 onSubmit = { submit(LinkAction.DOWNLOAD) },
                 onPaste = { clipboardText()?.let { text = it } },
                 onClear = { text = "" },
-                placeholder = "Paste a link to download it",
+                placeholder = t("Paste a link to download it"),
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ submit(LinkAction.DOWNLOAD) }, enabled = findMusicLink(text) != null && refused == null) {
-                    Icon(Icons.Default.DownloadForOffline, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Download")
+                    Icon(Icons.Default.DownloadForOffline, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Download"))
                 }
                 OutlinedButton({ submit(LinkAction.SAVE) }, enabled = findMusicLink(text) != null && refused == null) {
                     Icon(Icons.Default.SaveAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                    Text(if (state.canSaveAsMp3()) "Save as MP3" else "Save as file")
+                    Text(if (state.canSaveAsMp3()) t("Save as MP3") else t("Save as file"))
                 }
             }
             refused?.let { provider ->
@@ -513,7 +513,7 @@ internal fun DownloadsScreen(state: AppState) {
             // The link box's own news, when it was this box that asked.
             if (link.action == LinkAction.DOWNLOAD || link.action == LinkAction.SAVE) {
                 when (link.status) {
-                    LinkStatus.OPENING -> Text("Looking it up…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    LinkStatus.OPENING -> Text(t("Looking it up…"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                     LinkStatus.FAILED -> Text(link.message ?: "", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                     else -> Unit
                 }
@@ -523,16 +523,16 @@ internal fun DownloadsScreen(state: AppState) {
             }
         }
         if (downloads.active.isNotEmpty()) {
-            item { SectionLabel("On the way") }
+            item { SectionLabel(t("On the way")) }
             itemsIndexed(downloads.active, key = { _, job -> "active:" + job.track.queueKey }) { _, job ->
                 DownloadJobRow(job.track, job.stage, job.progress, job.detail) { state.cancelDownload(job.track.queueKey) }
             }
         }
-        item { SectionLabel("On this computer") }
+        item { SectionLabel(t("On this computer")) }
         if (downloads.entries.isEmpty()) {
             item {
                 Text(
-                    "Nothing yet. Download a song with the arrow beside it anywhere in Noctorium, or paste its link above.",
+                    t("Nothing yet. Download a song with the arrow beside it anywhere in Noctorium, or paste its link above."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                 )
@@ -560,17 +560,17 @@ internal fun DownloadsScreen(state: AppState) {
                         }
                         ProviderBadge(entry.provider, compact = true)
                         IconButton({ state.exportTrack(track) }, Modifier.size(34.dp)) {
-                            Icon(Icons.Default.SaveAlt, "Save as a file", Modifier.size(18.dp))
+                            Icon(Icons.Default.SaveAlt, t("Save as a file"), Modifier.size(18.dp))
                         }
                         IconButton({ state.deleteDownload(entry.queueKey) }, Modifier.size(34.dp)) {
-                            Icon(Icons.Default.DeleteOutline, "Remove this download", Modifier.size(18.dp))
+                            Icon(Icons.Default.DeleteOutline, t("Remove this download"), Modifier.size(18.dp))
                         }
                     }
                 }
             }
             item {
                 TextButton(state::deleteAllDownloads) {
-                    Text("Remove all downloads", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    Text(t("Remove all downloads"), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
             }
         }
@@ -604,7 +604,7 @@ private fun DownloadJobRow(track: Track, stage: DownloadStage, progress: Float, 
                 Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(5.dp))
                 if (stage == DownloadStage.FAILED) {
-                    Text(detail ?: "Could not download this one.", color = MaterialTheme.colorScheme.error, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(detail ?: t("Could not download this one."), color = MaterialTheme.colorScheme.error, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 } else {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(4.dp))
                 }
@@ -612,14 +612,14 @@ private fun DownloadJobRow(track: Track, stage: DownloadStage, progress: Float, 
             Spacer(Modifier.width(10.dp))
             Text(
                 when (stage) {
-                    DownloadStage.QUEUED -> "Waiting"
+                    DownloadStage.QUEUED -> t("Waiting")
                     DownloadStage.DOWNLOADING -> "${(progress * 100).roundToInt()}%"
-                    DownloadStage.FAILED -> "Failed"
+                    DownloadStage.FAILED -> t("Failed")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )
-            IconButton(cancel, Modifier.size(32.dp)) { Icon(Icons.Default.Close, "Stop this download", Modifier.size(16.dp)) }
+            IconButton(cancel, Modifier.size(32.dp)) { Icon(Icons.Default.Close, t("Stop this download"), Modifier.size(16.dp)) }
         }
     }
 }
@@ -645,11 +645,11 @@ private fun DownloadLabelButton(track: Track, state: AppState) {
         Spacer(Modifier.width(6.dp))
         Text(
             when {
-                kept -> "Downloaded"
-                job?.stage == DownloadStage.FAILED -> "Try again"
-                job?.stage == DownloadStage.DOWNLOADING -> "Downloading ${(job.progress * 100).roundToInt()}%"
-                job != null -> "Waiting"
-                else -> "Download"
+                kept -> t("Downloaded")
+                job?.stage == DownloadStage.FAILED -> t("Try again")
+                job?.stage == DownloadStage.DOWNLOADING -> t("Downloading {0}%", (job.progress * 100).roundToInt())
+                job != null -> t("Waiting")
+                else -> t("Download")
             },
         )
     }

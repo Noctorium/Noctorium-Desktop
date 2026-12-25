@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,11 +60,11 @@ internal fun SleepTimerButton(state: AppState, size: Dp = 34.dp) {
     Box {
         if (label == null) {
             IconButton({ open = true }, Modifier.size(size)) {
-                Icon(Icons.Default.Bedtime, "Sleep timer", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Bedtime, t("Sleep timer"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             TextButton({ open = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Icon(Icons.Default.Bedtime, "Sleep timer", Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Bedtime, t("Sleep timer"), Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
                 Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
             }
@@ -72,18 +73,18 @@ internal fun SleepTimerButton(state: AppState, size: Dp = 34.dp) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (timer != null) {
                 DropdownMenuItem(
-                    text = { Text("Add 15 minutes") },
+                    text = { Text(t("Add 15 minutes")) },
                     onClick = { state.extendSleepTimer(15); open = false },
                 )
                 DropdownMenuItem(
-                    text = { Text("Stop the timer") },
+                    text = { Text(t("Stop the timer")) },
                     onClick = { state.cancelSleepTimer(); open = false },
                 )
                 HorizontalDivider()
             }
             SLEEP_TIMER_PRESETS.forEach { minutes ->
                 DropdownMenuItem(
-                    text = { Text("$minutes minutes") },
+                    text = { Text(t("{0} minutes", minutes)) },
                     // The one used last time is marked, since it is probably the one wanted again.
                     trailingIcon = if (minutes == lastMinutes) {
                         { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
@@ -94,7 +95,7 @@ internal fun SleepTimerButton(state: AppState, size: Dp = 34.dp) {
                 )
             }
             DropdownMenuItem(
-                text = { Text("When this track ends") },
+                text = { Text(t("When this track ends")) },
                 onClick = { state.sleepAtEndOfTrack(); open = false },
             )
             HorizontalDivider()
@@ -102,7 +103,7 @@ internal fun SleepTimerButton(state: AppState, size: Dp = 34.dp) {
             HorizontalDivider()
             // How the timer ends, beside the timer: the menu stays open, so the choice is seen to take.
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text("Fade out at the end", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Fade out at the end"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 SleepFadeChoice(fade, state::setSleepFade)
             }
@@ -119,12 +120,12 @@ private fun CustomMinutes(start: (Int) -> Unit) {
         OutlinedTextField(
             text,
             { text = it.filter(Char::isDigit).take(3) },
-            label = { Text("Minutes", fontSize = 11.sp) },
+            label = { Text(t("Minutes"), fontSize = 11.sp) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.width(110.dp).tracksTyping(),
         )
         Spacer(Modifier.width(8.dp))
-        TextButton({ minutes?.let(start) }, enabled = minutes != null) { Text("Start") }
+        TextButton({ minutes?.let(start) }, enabled = minutes != null) { Text(t("Start")) }
     }
 }

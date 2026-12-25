@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -114,9 +115,9 @@ import kotlinx.coroutines.delay
 
 /** What a kind of device is called on its line: "Computer", "Phone", "Terminal". */
 internal fun DeviceKind.word(): String = when (this) {
-    DeviceKind.DESKTOP -> "Computer"
-    DeviceKind.PHONE -> "Phone"
-    DeviceKind.TERMINAL -> "Terminal"
+    DeviceKind.DESKTOP -> t("Computer")
+    DeviceKind.PHONE -> t("Phone")
+    DeviceKind.TERMINAL -> t("Terminal")
 }
 
 /** Its picture: a screen, a phone, or the keyboard a terminal is worked from. */
@@ -127,14 +128,14 @@ internal fun DeviceKind.picture(): ImageVector = when (this) {
 }
 
 /** What this computer is called on its own page, where its name would be read as somebody else's. */
-internal const val THIS_COMPUTER = "This computer"
+internal val THIS_COMPUTER: String get() = t("This computer")
 
 /** What a device is doing, from the one thing it says: playing, paused, or the song it has not yet started. */
 private fun PlaybackState.verb(): String = when (status) {
-    PlaybackStatus.PLAYING -> "Playing"
-    PlaybackStatus.PAUSED -> "Paused"
-    PlaybackStatus.RESOLVING -> "Starting"
-    else -> "Ready"
+    PlaybackStatus.PLAYING -> t("Playing")
+    PlaybackStatus.PAUSED -> t("Paused")
+    PlaybackStatus.RESOLVING -> t("Starting")
+    else -> t("Ready")
 }
 
 /**
@@ -142,14 +143,14 @@ private fun PlaybackState.verb(): String = when (status) {
  * Pocket", "Paused on this computer" -- or that there is none anywhere.
  */
 internal fun musicPlaceLabel(place: MusicPlace, shown: PlaybackState): String = when (place) {
-    MusicPlace.Here -> "${shown.verb()} on this computer"
+    MusicPlace.Here -> t("{0} on this computer", shown.verb())
     is MusicPlace.Driving -> when (shown.status) {
-        PlaybackStatus.RESOLVING -> "Reaching ${place.peer.name}…"
-        PlaybackStatus.IDLE, PlaybackStatus.ERROR -> "Nothing playing on ${place.peer.name}"
-        else -> "${shown.verb()} on ${place.peer.name}"
+        PlaybackStatus.RESOLVING -> t("Reaching {0}…", place.peer.name)
+        PlaybackStatus.IDLE, PlaybackStatus.ERROR -> t("Nothing playing on {0}", place.peer.name)
+        else -> t("{0} on {1}", shown.verb(), place.peer.name)
     }
-    is MusicPlace.Elsewhere -> (if (place.peer.nowPlaying?.playing == true) "Playing on " else "Paused on ") + place.peer.name
-    MusicPlace.Nowhere -> "Nothing playing"
+    is MusicPlace.Elsewhere -> (if (place.peer.nowPlaying?.playing == true) t("Playing on ") else t("Paused on ")) + place.peer.name
+    MusicPlace.Nowhere -> t("Nothing playing")
 }
 
 /**
@@ -157,11 +158,11 @@ internal fun musicPlaceLabel(place: MusicPlace, shown: PlaybackState): String = 
  * device driving it, or it playing by itself.
  */
 internal fun musicPlaceRelation(place: MusicPlace, connect: ConnectState): String? = when (place) {
-    MusicPlace.Here -> connect.controlledBy?.let { "$it is controlling this computer." }
-    is MusicPlace.Driving -> "The player here is the remote control for ${place.peer.name}."
+    MusicPlace.Here -> connect.controlledBy?.let { t("{0} is controlling this computer.", it) }
+    is MusicPlace.Driving -> t("The player here is the remote control for {0}.", place.peer.name)
     is MusicPlace.Elsewhere -> place.peer.drivenBy?.let { driver ->
-        if (driver.id == connect.thisDeviceId) "This computer is controlling it." else "${driver.name} is controlling it."
-    } ?: "Playing by itself."
+        if (driver.id == connect.thisDeviceId) t("This computer is controlling it.") else t("{0} is controlling it.", driver.name)
+    } ?: t("Playing by itself.")
     MusicPlace.Nowhere -> null
 }
 
@@ -204,21 +205,21 @@ internal data class DeviceLine(
 
 /** The name a device has in a sentence on this page: its own, or "this computer" when it is this one. */
 private fun nameFor(id: String?, name: String, connect: ConnectState): String =
-    if (id != null && id == connect.thisDeviceId) "this computer" else name
+    if (id != null && id == connect.thisDeviceId) t("this computer") else name
 
 /** Who drives [peer], or whom it drives, as its line says it: "controlled from Desk", "controlling this computer". */
 internal fun peerRelation(peer: ConnectPeer, connect: ConnectState): String? = listOfNotNull(
     when {
-        connect.target?.id == peer.id -> "controlled from this computer"
-        else -> peer.drivenBy?.let { "controlled from ${nameFor(it.id, it.name, connect)}" }
+        connect.target?.id == peer.id -> t("controlled from this computer")
+        else -> peer.drivenBy?.let { t("controlled from {0}", nameFor(it.id, it.name, connect)) }
     },
-    peer.driving?.takeIf { connect.target?.id != peer.id }?.let { "controlling ${nameFor(it.id, it.name, connect)}" },
+    peer.driving?.takeIf { connect.target?.id != peer.id }?.let { t("controlling {0}", nameFor(it.id, it.name, connect)) },
 ).joinToString(", ").ifEmpty { null }
 
 /** The same for this computer: "controlling Pocket", "controlled from Desk". */
 internal fun thisDeviceRelation(connect: ConnectState): String? = listOfNotNull(
-    connect.target?.let { "controlling ${it.name}" },
-    connect.controlledBy?.let { "controlled from $it" },
+    connect.target?.let { t("controlling {0}", it.name) },
+    connect.controlledBy?.let { t("controlled from {0}", it) },
 ).joinToString(", ").ifEmpty { null }
 
 /**
@@ -244,7 +245,7 @@ internal fun deviceLines(
         positionMs = here?.positionMs ?: 0,
         hasMusic = place == MusicPlace.Here,
         action = if (place == MusicPlace.Here) null else DeviceAction.PlayHere,
-        actionLabel = if (place == MusicPlace.Here) null else "Play here",
+        actionLabel = if (place == MusicPlace.Here) null else t("Play here"),
         enabled = moving,
     )
     val others = connect.devices.map { peer ->
@@ -258,7 +259,7 @@ internal fun deviceLines(
             positionMs = driven?.takeIf { connect.target?.id == peer.id }?.positionMs ?: peer.positionAt(nowMs),
             hasMusic = hasMusic,
             action = if (hasMusic) null else DeviceAction.PlayOn(peer),
-            actionLabel = if (hasMusic) null else "Play on ${peer.name}",
+            actionLabel = if (hasMusic) null else t("Play on {0}", peer.name),
             enabled = moving,
             address = "${hostAndPortOf(peer.address)}:${peer.port}",
         )
@@ -291,11 +292,11 @@ internal fun PlaybackState.asNowPlaying(): NowPlaying? {
 internal fun controlLines(connect: ConnectState): List<String> {
     // This computer by its id where it has one, so what the others say about it is recognised as about it.
     val me = connect.thisDeviceId.ifBlank { THIS_DEVICE }
-    fun called(id: String, name: String) = if (id == me) "this computer" else name
+    fun called(id: String, name: String) = if (id == me) t("this computer") else name
     val lines = LinkedHashMap<Pair<String, String>, String>()
     fun add(driverId: String, driverName: String, drivenId: String, drivenName: String) {
         lines.getOrPut(driverId to drivenId) {
-            "${called(driverId, driverName).replaceFirstChar(Char::uppercase)} is controlling ${called(drivenId, drivenName)}."
+            t("{0} is controlling {1}.", called(driverId, driverName).replaceFirstChar(Char::uppercase), called(drivenId, drivenName))
         }
     }
     connect.target?.let { add(me, THIS_COMPUTER, it.id, it.name) }
@@ -351,24 +352,24 @@ internal fun connectChecks(connect: ConnectState, enabledHere: Boolean): List<Co
     when {
         !enabledHere -> add(
             ConnectCheck(
-                "Connect is switched off on this computer",
-                "Switch Noctorium Connect on at the top of this page, and the others can find it and be found from it.",
+                t("Connect is switched off on this computer"),
+                t("Switch Noctorium Connect on at the top of this page, and the others can find it and be found from it."),
                 false,
                 CheckKind.SWITCHED_OFF,
             ),
         )
         !connect.available -> add(
             ConnectCheck(
-                "Sign in to your Noctorium account",
-                "Your devices find each other through it: every one of them signed in to the same account.",
+                t("Sign in to your Noctorium account"),
+                t("Your devices find each other through it: every one of them signed in to the same account."),
                 false,
                 CheckKind.ACCOUNT,
             ),
         )
         else -> add(
             ConnectCheck(
-                "Signed in to your Noctorium account",
-                "Your other devices have to be signed in to the same one.",
+                t("Signed in to your Noctorium account"),
+                t("Your other devices have to be signed in to the same one."),
                 true,
                 CheckKind.ACCOUNT,
             ),
@@ -376,15 +377,15 @@ internal fun connectChecks(connect: ConnectState, enabledHere: Boolean): List<Co
     }
     add(
         ConnectCheck(
-            "On the same Wi-Fi",
-            "Every device on the same network. A guest network keeps its devices apart, and they cannot see each other there.",
+            t("On the same Wi-Fi"),
+            t("Every device on the same network. A guest network keeps its devices apart, and they cannot see each other there."),
             null,
             CheckKind.WIFI,
         ),
     )
     add(
         ConnectCheck(
-            "Let through the firewall on Windows",
+            t("Let through the firewall on Windows"),
             FIREWALL_ADVICE,
             null,
             CheckKind.FIREWALL,
@@ -392,9 +393,8 @@ internal fun connectChecks(connect: ConnectState, enabledHere: Boolean): List<Co
     )
     add(
         ConnectCheck(
-            "On a phone, allowed to run in the background",
-            "A phone is found while Noctorium is open on it, and plays music sent to it with the screen off once " +
-                "Android lets Noctorium run in the background.",
+            t("On a phone, allowed to run in the background"),
+            t("A phone is found while Noctorium is open on it, and plays music sent to it with the screen off once Android lets Noctorium run in the background."),
             null,
             CheckKind.PHONE,
         ),
@@ -418,11 +418,10 @@ internal fun connectAdvice(news: String): String? = when {
 }
 
 /** The firewall on Windows, said the same everywhere Connect says it. */
-internal const val FIREWALL_ADVICE = "When Windows asks about Noctorium, allow it on the network you are on. Windows calls many home networks " +
-    "Public, and its question ticks only Private: tick Public too, or set the network to Private."
+internal val FIREWALL_ADVICE: String get() = t("When Windows asks about Noctorium, allow it on the network you are on. Windows calls many home networks Public, and its question ticks only Private: tick Public too, or set the network to Private.")
 
 /** The heading over the devices, with how many there are: "Devices on this network · 3". */
-internal fun devicesHeading(connect: ConnectState): String = "Devices on this network · ${connect.devices.size + 1}"
+internal fun devicesHeading(connect: ConnectState): String = t("Devices on this network · {0}", connect.devices.size + 1)
 
 // --- The page ---
 
@@ -468,7 +467,7 @@ internal fun ConnectPage(
         Column(Modifier.widthIn(max = 940.dp)) {
             ScreenTitle("Noctorium Connect", 32.sp)
             Text(
-                "Where the music is, and every device on this network that can play it.",
+                t("Where the music is, and every device on this network that can play it."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
@@ -499,15 +498,14 @@ internal fun ConnectPage(
                 if (connect.devices.isEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Nothing else found yet. Open Noctorium on your phone or another computer, on this Wi-Fi, " +
-                            "signed in to the same account, and it shows up here within a few seconds.",
+                        t("Nothing else found yet. Open Noctorium on your phone or another computer, on this Wi-Fi, signed in to the same account, and it shows up here within a few seconds."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                 }
                 controlLines(connect).takeIf { it.isNotEmpty() }?.let { control ->
                     Spacer(Modifier.height(if (classic) 18.dp else 28.dp))
-                    SectionTitle("Who is controlling whom", 18.sp)
+                    SectionTitle(t("Who is controlling whom"), 18.sp)
                     Spacer(Modifier.height(10.dp))
                     ControlCard(control)
                 }
@@ -527,10 +525,10 @@ internal fun ConnectPage(
 
 /** What the switch at the top of the page says Connect does, on or off. */
 internal fun connectSwitchLine(enabled: Boolean, connect: ConnectState): String = when {
-    !enabled -> "Off: this computer is not looking for your other devices, and they cannot see it."
+    !enabled -> t("Off: this computer is not looking for your other devices, and they cannot see it.")
     connect.target != null || connect.controlledBy != null ->
-        "This computer finds your other devices, and they can find it. Switching it off ends the remote control."
-    else -> "This computer finds your other devices, and they can find it."
+        t("This computer finds your other devices, and they can find it. Switching it off ends the remote control.")
+    else -> t("This computer finds your other devices, and they can find it.")
 }
 
 /**
@@ -572,11 +570,10 @@ private fun ConnectOff() {
     Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Default.PowerSettingsNew, null, Modifier.size(40.dp), tint = ink(.4f))
         Spacer(Modifier.height(12.dp))
-        Text("Noctorium Connect is off", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Noctorium Connect is off"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Text(
-            "This computer plays only its own music, and your phone and other computers do not see it. " +
-                "Switch Connect on above to find them again.",
+            t("This computer plays only its own music, and your phone and other computers do not see it. Switch Connect on above to find them again."),
             color = ink(.62f),
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
@@ -601,7 +598,7 @@ private fun ConnectNotice(news: String, dismiss: () -> Unit) {
                 Text(news, fontSize = 13.sp)
                 advice?.let { Text(it, fontSize = 12.sp, color = ink(.68f)) }
             }
-            IconButton(dismiss, Modifier.size(34.dp)) { Icon(Icons.Default.Close, "Dismiss", Modifier.size(16.dp)) }
+            IconButton(dismiss, Modifier.size(34.dp)) { Icon(Icons.Default.Close, t("Dismiss"), Modifier.size(16.dp)) }
         }
     }
 }
@@ -652,7 +649,7 @@ private fun MusicPlaceCard(place: MusicPlace, connect: ConnectState, shown: Play
         }
         Spacer(Modifier.height(if (classic) 4.dp else 6.dp))
         Text(
-            song?.title ?: "Nothing playing",
+            song?.title ?: t("Nothing playing"),
             fontSize = if (classic) 20.sp else 28.sp,
             fontWeight = FontWeight.Bold,
             lineHeight = if (classic) 24.sp else 33.sp,
@@ -661,7 +658,7 @@ private fun MusicPlaceCard(place: MusicPlace, connect: ConnectState, shown: Play
         )
         Text(
             song?.artist?.takeIf { it.isNotBlank() }
-                ?: if (song == null) "Play something here or on any of your devices, and it shows here." else "",
+                ?: if (song == null) t("Play something here or on any of your devices, and it shows here.") else "",
             color = ink(.7f),
             fontSize = if (classic) 12.sp else 15.sp,
             maxLines = 2,
@@ -681,15 +678,15 @@ private fun MusicPlaceCard(place: MusicPlace, connect: ConnectState, shown: Play
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (connect.busy) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Sending the music…", fontSize = 13.sp, color = ink(.75f))
+                    Text(t("Sending the music…"), fontSize = 13.sp, color = ink(.75f))
                 } else {
                     Button(state::playHere) {
                         Icon(Icons.Default.Computer, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Play here")
+                        Text(t("Play here"))
                     }
                     if (place is MusicPlace.Driving) {
-                        OutlinedButton(state::stopControlling) { Text("Leave it playing") }
+                        OutlinedButton(state::stopControlling) { Text(t("Leave it playing")) }
                     }
                 }
             }
@@ -698,7 +695,7 @@ private fun MusicPlaceCard(place: MusicPlace, connect: ConnectState, shown: Play
 
     if (classic) {
         GroupBox(Modifier.fillMaxWidth()) {
-            GroupLegend("Where the music is")
+            GroupLegend(t("Where the music is"))
             Row(verticalAlignment = Alignment.Top) {
                 if (track != null) {
                     SkinCover(track, 112.dp)
@@ -759,7 +756,7 @@ private fun SongProgress(positionMs: Long, durationMs: Long, playing: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (playing) Icons.Default.PlayArrow else Icons.Default.Pause,
-            if (playing) "Playing" else "Paused",
+            if (playing) t("Playing") else t("Paused"),
             Modifier.size(16.dp),
             tint = ink(.7f),
         )
@@ -878,7 +875,7 @@ private fun DeviceBadge(kind: DeviceKind, lit: Boolean, size: Dp) {
 private fun DeviceSong(line: DeviceLine) {
     val song = line.song
     if (song == null) {
-        Text("Idle", color = ink(.45f), fontSize = 12.sp)
+        Text(t("Idle"), color = ink(.45f), fontSize = 12.sp)
         return
     }
     val provider = song.provider?.let { name -> runCatching { ProviderType.valueOf(name) }.getOrNull() } ?: ProviderType.LOCAL
@@ -890,7 +887,7 @@ private fun DeviceSong(line: DeviceLine) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     if (song.playing) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    if (song.playing) "Playing" else "Paused",
+                    if (song.playing) t("Playing") else t("Paused"),
                     Modifier.size(12.dp),
                     tint = ink(.55f),
                 )
@@ -917,7 +914,7 @@ private fun DeviceActionButton(line: DeviceLine, state: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.GraphicEq, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(6.dp))
-            Text("The music is here", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(t("The music is here"), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         return
     }
@@ -991,11 +988,11 @@ private fun HelpCard(checks: List<ConnectCheck>, open: Boolean, state: AppState)
                     when (check.kind) {
                         CheckKind.ACCOUNT -> if (check.fine == false) {
                             Spacer(Modifier.height(6.dp))
-                            Button({ openSettingsPage(state, SettingsPage.ACCOUNT) }) { Text("Sign in") }
+                            Button({ openSettingsPage(state, SettingsPage.ACCOUNT) }) { Text(t("Sign in")) }
                         }
                         CheckKind.SWITCHED_OFF -> {
                             Spacer(Modifier.height(6.dp))
-                            Button({ state.setConnectEnabled(true) }) { Text("Switch it on") }
+                            Button({ state.setConnectEnabled(true) }) { Text(t("Switch it on")) }
                         }
                         else -> Unit
                     }
@@ -1003,11 +1000,11 @@ private fun HelpCard(checks: List<ConnectCheck>, open: Boolean, state: AppState)
             }
         }
     }
-    val heading = "Not finding a device?"
+    val heading = t("Not finding a device?")
     if (skinned()) {
         GroupBox(Modifier.fillMaxWidth()) {
             GroupLegend(heading)
-            if (shown) content() else TextButton({ shown = true }) { Text("Show why a device may not be found") }
+            if (shown) content() else TextButton({ shown = true }) { Text(t("Show why a device may not be found")) }
         }
         return
     }
@@ -1016,7 +1013,7 @@ private fun HelpCard(checks: List<ConnectCheck>, open: Boolean, state: AppState)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(heading, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 IconButton({ shown = !shown }, Modifier.size(32.dp)) {
-                    Icon(if (shown) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (shown) "Hide" else "Show", Modifier.size(20.dp))
+                    Icon(if (shown) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (shown) t("Hide") else t("Show"), Modifier.size(20.dp))
                 }
             }
             if (shown) {
@@ -1042,16 +1039,15 @@ private fun AddByAddress(state: AppState) {
             wrong = true
         } else {
             state.addConnectAddress(parsed.first, parsed.second)
-            said = "Looking for a device at ${text.trim()}. It appears above once it answers."
+            said = t("Looking for a device at {0}. It appears above once it answers.", text.trim())
             text = ""
             wrong = false
         }
     }
-    SectionTitle("Add a device by its address", 18.sp)
+    SectionTitle(t("Add a device by its address"), 18.sp)
     Spacer(Modifier.height(6.dp))
     Text(
-        "For a network that keeps devices from hearing each other. Each device's address is on its line above, on " +
-            "any device that can see it. Only a device signed in to your account answers.",
+        t("For a network that keeps devices from hearing each other. Each device's address is on its line above, on any device that can see it. Only a device signed in to your account answers."),
         color = ink(.6f),
         fontSize = 12.sp,
     )
@@ -1060,7 +1056,7 @@ private fun AddByAddress(state: AppState) {
         OutlinedTextField(
             text,
             { text = it; wrong = false },
-            label = { Text("Address and port") },
+            label = { Text(t("Address and port")) },
             placeholder = { Text("192.168.1.30:41234") },
             singleLine = true,
             isError = wrong,
@@ -1070,10 +1066,10 @@ private fun AddByAddress(state: AppState) {
         Button(add, enabled = text.isNotBlank()) {
             Icon(Icons.Default.Add, null, Modifier.size(17.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Add")
+            Text(t("Add"))
         }
     }
-    val note = if (wrong) "Write it as an address and a port, such as 192.168.1.30:41234." else said
+    val note = if (wrong) t("Write it as an address and a port, such as 192.168.1.30:41234.") else said
     note?.let {
         Spacer(Modifier.height(6.dp))
         Text(it, color = if (wrong) MaterialTheme.colorScheme.error else ink(.6f), fontSize = 12.sp)
@@ -1086,9 +1082,9 @@ private fun ThisDeviceFooter(connect: ConnectState, enabledHere: Boolean, state:
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
-                !enabledHere -> "Your other devices cannot find this computer while Connect is switched off."
-                connect.available -> "This computer is “${connect.thisDevice}” to your other devices."
-                else -> "Once you are signed in, this computer shows up on your other devices."
+                !enabledHere -> t("Your other devices cannot find this computer while Connect is switched off.")
+                connect.available -> t("This computer is “{0}” to your other devices.", connect.thisDevice)
+                else -> t("Once you are signed in, this computer shows up on your other devices.")
             },
             color = ink(.55f),
             fontSize = 12.sp,
@@ -1096,7 +1092,7 @@ private fun ThisDeviceFooter(connect: ConnectState, enabledHere: Boolean, state:
         )
         Spacer(Modifier.width(6.dp))
         TextButton({ openSettingsPage(state, SettingsPage.ACCOUNT, "Noctorium Connect") }) {
-            Text("Connect settings", fontSize = 12.sp)
+            Text(t("Connect settings"), fontSize = 12.sp)
         }
     }
 }

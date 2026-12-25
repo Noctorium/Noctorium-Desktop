@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,11 +95,10 @@ private val ICON_SAMPLES: List<ImageVector> = listOf(
 internal fun IconSetCard(preferences: NoctoriumPreferences, state: AppState) {
     val chosen = preferences.iconSet.onDesktop()
     SettingsPanelCard {
-        CardHeading(Icons.Default.Category, "Icons")
+        CardHeading(Icons.Default.Category, t("Icons"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "How every button, menu and page draws its icons. Standard is Noctorium's own; Line is thin strokes in " +
-                "one colour, the way a desktop's own icon theme draws a music player.",
+            t("How every button, menu and page draws its icons. Standard is Noctorium's own; Line is thin strokes in one colour, the way a desktop's own icon theme draws a music player."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -112,7 +112,7 @@ internal fun IconSetCard(preferences: NoctoriumPreferences, state: AppState) {
 }
 
 /** What the App icon choice is called, on the card and in the search. */
-internal const val APP_ICON = "App icon"
+internal val APP_ICON: String get() = t("App icon")
 
 /** Noctorium's own icon -- the window's, the taskbar's, the tray's and the mark inside -- each choice shown by itself. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -165,7 +165,7 @@ internal fun AppIconPicker(selected: AppIconStyle, choose: (AppIconStyle) -> Uni
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "The window, the taskbar, the tray and the mark inside Noctorium. The installed shortcut keeps the new icon.",
+            t("The window, the taskbar, the tray and the mark inside Noctorium. The installed shortcut keeps the new icon."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -227,7 +227,7 @@ private fun IconSample(set: IconSet, size: Int) {
 // --- Service badges ---
 
 /** What the badges' choice is called, on the card and in the search. */
-internal const val SERVICE_BADGE_STYLE = "Service badge style"
+internal val SERVICE_BADGE_STYLE: String get() = t("Service badge style")
 
 /**
  * How the badges that say where a song comes from are drawn: each choice shown by every service's badge drawn its
@@ -286,8 +286,7 @@ internal fun ServiceBadgeStylePicker(selected: ServiceBadgeStyle, choose: (Servi
 @Composable
 private fun ServiceBadgeNote() {
     Text(
-        "The badge on a cover, in a list or beside a song's name that says which service the song is from. The marks " +
-            "are Simple Icons' (CC0), and each is its service's trademark, there only to say which service that is.",
+        t("The badge on a cover, in a list or beside a song's name that says which service the song is from. The marks are Simple Icons' (CC0), and each is its service's trademark, there only to say which service that is."),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
     )
@@ -313,26 +312,26 @@ private fun BadgeSample(style: ServiceBadgeStyle) {
 internal fun PlaylistLayoutCard(preferences: NoctoriumPreferences, state: AppState) {
     val columns = QueueColumn.normalised(preferences.queueColumns)
     SettingsPanelCard {
-        CardHeading(Icons.Default.TableRows, "Playlist layout")
+        CardHeading(Icons.Default.TableRows, t("Playlist layout"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "For now playing's Playlist layout: the queue as a table, an info bar with a visualiser, and a status bar.",
+            t("For now playing's Playlist layout: the queue as a table, an info bar with a visualiser, and a status bar."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(15.dp))
-        ChoiceRow("Visualiser", VisualiserStyle.entries, preferences.visualiser, { it.displayName }, state::setVisualiser)
-        ChoiceRow("Visualiser on Now playing", app.noctorium.settings.VisualiserPlace.entries, preferences.visualiserPlace, { it.displayName }, state::setVisualiserPlace)
+        ChoiceRow(t("Visualiser"), VisualiserStyle.entries, preferences.visualiser, { it.displayName }, state::setVisualiser)
+        ChoiceRow(t("Visualiser on Now playing"), app.noctorium.settings.VisualiserPlace.entries, preferences.visualiserPlace, { it.displayName }, state::setVisualiserPlace)
         Spacer(Modifier.height(6.dp))
         Text(
-            preferences.visualiser.description + " Drawn from the sound itself, so where the player cannot hear it — " +
-                "a song Spotify plays in its own app — there is none, and nothing is measured while it is off screen.",
+            preferences.visualiser.description + t(" Drawn from the sound itself, so where the player cannot hear it — ") +
+                t("a song Spotify plays in its own app — there is none, and nothing is measured while it is off screen."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(16.dp))
         ToggleChips(
-            "Columns",
+            t("Columns"),
             QueueColumn.entries,
             on = { it in columns },
             name = { it.displayName },
@@ -341,20 +340,19 @@ internal fun PlaylistLayoutCard(preferences: NoctoriumPreferences, state: AppSta
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Numbered in their order, left to right. Switch one off and on again to send it to the end; the title " +
-                    "always stays. A narrow window gives up the service, the album and the number first.",
+                t("Numbered in their order, left to right. Switch one off and on again to send it to the end; the title always stays. A narrow window gives up the service, the album and the number first."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 modifier = Modifier.weight(1f),
             )
             TextButton({ state.setQueueColumns(QueueColumn.DEFAULT) }, enabled = columns != QueueColumn.DEFAULT) {
-                Text("As they were", fontSize = 12.sp)
+                Text(t("As they were"), fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "Status bar",
-            "Along the foot: what is playing, \"Opus, stereo, 48 kHz, 128 kbit/s\", and how far into the whole queue.",
+            t("Status bar"),
+            t("Along the foot: what is playing, \"Opus, stereo, 48 kHz, 128 kbit/s\", and how far into the whole queue."),
             preferences.statusBar,
             change = state::setStatusBar,
         )
@@ -378,9 +376,9 @@ internal fun queueColumnsToggled(columns: List<QueueColumn>, column: QueueColumn
  * it was on. With autoplay off it is always the shelf, which the choice says rather than offering what cannot be.
  */
 @Composable
-internal fun HomePlaySetting(preferences: NoctoriumPreferences, state: AppState) = SettingAnchor("Playing a song from Home or a search") {
+internal fun HomePlaySetting(preferences: NoctoriumPreferences, state: AppState) = SettingAnchor(t("Playing a song from Home or a search")) {
     Column {
-        Text("Playing a song from Home or a search", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Playing a song from Home or a search"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         HomePlay.entries.forEach { choice ->
             val selected = preferences.homePlay == choice
@@ -401,7 +399,7 @@ internal fun HomePlaySetting(preferences: NoctoriumPreferences, state: AppState)
         }
         if (!preferences.autoplay) {
             Text(
-                "With autoplay off, a song from Home or a search plays the songs around it: there is no radio to start.",
+                t("With autoplay off, a song from Home or a search plays the songs around it: there is no radio to start."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
             )

@@ -1,5 +1,7 @@
 package app.noctorium.hotkeys
 
+import app.noctorium.language.t
+
 /**
  * Which hot-key service this desktop has: Windows' RegisterHotKey, the Mac's Carbon hot keys, X11's key grabs, or
  * the GlobalShortcuts portal on Wayland -- and, where there is none, why not, in words for the Shortcuts page.
@@ -15,10 +17,10 @@ object SystemHotKeys {
     ): HotKeySupport {
         val name = os.lowercase()
         return when {
-            name.startsWith("windows") -> HotKeySupport.Available("Windows' own hot keys") { WindowsHotKeys(it) }
-            name.startsWith("mac") -> HotKeySupport.Available("macOS's own hot keys") { MacHotKeys(it) }
+            name.startsWith("windows") -> HotKeySupport.Available(t("Windows' own hot keys")) { WindowsHotKeys(it) }
+            name.startsWith("mac") -> HotKeySupport.Available(t("macOS's own hot keys")) { MacHotKeys(it) }
             name.startsWith("linux") || name.contains("bsd") -> linux(environment, portal)
-            else -> HotKeySupport.Unavailable("Global shortcuts are not supported on this system.")
+            else -> HotKeySupport.Unavailable(t("Global shortcuts are not supported on this system."))
         }
     }
 
@@ -28,17 +30,16 @@ object SystemHotKeys {
             // Under Wayland an X grab only sees keys while one of XWayland's own windows has focus, which is no
             // use for a shortcut meant to work from anywhere. The portal is the way, where the desktop offers it.
             return if (portal()) {
-                HotKeySupport.Available("your desktop's global shortcuts, which ask you first") { PortalHotKeys(it) }
+                HotKeySupport.Available(t("your desktop's global shortcuts, which ask you first")) { PortalHotKeys(it) }
             } else {
                 HotKeySupport.Unavailable(
-                    "Not supported on this desktop: it is a Wayland session whose desktop does not offer global " +
-                        "shortcuts to programs. KDE Plasma and GNOME 48 or newer do.",
+                    t("Not supported on this desktop: it is a Wayland session whose desktop does not offer global shortcuts to programs. KDE Plasma and GNOME 48 or newer do."),
                 )
             }
         }
         if (environment["DISPLAY"].isNullOrBlank()) {
-            return HotKeySupport.Unavailable("Not supported on this desktop: there is no X display to take keys from.")
+            return HotKeySupport.Unavailable(t("Not supported on this desktop: there is no X display to take keys from."))
         }
-        return HotKeySupport.Available("X11 key grabs") { X11HotKeys(it) }
+        return HotKeySupport.Available(t("X11 key grabs")) { X11HotKeys(it) }
     }
 }

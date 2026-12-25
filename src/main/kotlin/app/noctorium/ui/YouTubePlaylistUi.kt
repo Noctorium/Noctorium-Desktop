@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,9 +64,9 @@ import app.noctorium.ui.skins.skinned
 
 /** What choosing [visibility] means, in YouTube's own words for it. */
 internal fun privacyNote(visibility: PlaylistVisibility): String = when (visibility) {
-    PlaylistVisibility.PUBLIC -> "Anyone can search for and view"
-    PlaylistVisibility.UNLISTED -> "Anyone with the link can view"
-    PlaylistVisibility.PRIVATE -> "Only you can view"
+    PlaylistVisibility.PUBLIC -> t("Anyone can search for and view")
+    PlaylistVisibility.UNLISTED -> t("Anyone with the link can view")
+    PlaylistVisibility.PRIVATE -> t("Only you can view")
 }
 
 /** The picture for each: the world for public, a link for unlisted, a padlock for private. */
@@ -110,7 +111,7 @@ internal fun VisibilityBadge(visibility: PlaylistVisibility?, compact: Boolean =
             )
             if (onClick != null) {
                 Spacer(Modifier.width(2.dp))
-                Icon(Icons.Default.ArrowDropDown, "Change who can see it", Modifier.size(18.dp), tint = tint)
+                Icon(Icons.Default.ArrowDropDown, t("Change who can see it"), Modifier.size(18.dp), tint = tint)
             }
         }
     }
@@ -141,20 +142,19 @@ internal fun YouTubePlaylistActions(playlist: Playlist, state: AppState) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete \"${playlist.title}\" from ${playlist.provider.displayName}?") },
+            title = { Text(t("Delete \"{0}\" from {1}?", playlist.title, playlist.provider.displayName)) },
             text = {
                 Text(
-                    "This removes the playlist from your ${playlist.provider.displayName} account, not just from " +
-                        "Noctorium. The tracks themselves are untouched.",
+                    t("This removes the playlist from your {0} account, not just from Noctorium. The tracks themselves are untouched.", playlist.provider.displayName),
                 )
             },
             confirmButton = {
                 Button({
                     confirmDelete = false
                     state.deleteYouTubePlaylist(playlist.id)
-                }) { Text("Delete") }
+                }) { Text(t("Delete")) }
             },
-            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text("Keep") } },
+            dismissButton = { OutlinedButton({ confirmDelete = false }) { Text(t("Keep")) } },
         )
     }
 
@@ -171,9 +171,9 @@ internal fun YouTubePlaylistActions(playlist: Playlist, state: AppState) {
             }
         }
         OutlinedButton({ editing = true }) {
-            Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text("Edit")
+            Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(t("Edit"))
         }
-        OutlinedButton({ confirmDelete = true }) { Text("Delete") }
+        OutlinedButton({ confirmDelete = true }) { Text(t("Delete")) }
     }
 }
 
@@ -201,7 +201,7 @@ private fun PrivacyMenu(
                 },
                 leadingIcon = { Icon(privacyIcon(option), null, Modifier.size(18.dp)) },
                 trailingIcon = if (option == current) {
-                    { Icon(Icons.Default.Check, "Current", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) }
+                    { Icon(Icons.Default.Check, t("Current"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) }
                 } else {
                     null
                 },
@@ -226,13 +226,13 @@ internal fun YouTubePlaylistEditDialog(playlist: Playlist, finish: (PlaylistEdit
 
     AlertDialog(
         onDismissRequest = { finish(null) },
-        title = { Text("Edit on ${playlist.provider.displayName}") },
+        title = { Text(t("Edit on {0}", playlist.provider.displayName)) },
         text = {
             Column(Modifier.widthIn(min = 380.dp, max = 460.dp)) {
                 OutlinedTextField(
                     name,
                     { name = it.take(150) },
-                    label = { Text("Name") },
+                    label = { Text(t("Name")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
@@ -240,13 +240,13 @@ internal fun YouTubePlaylistEditDialog(playlist: Playlist, finish: (PlaylistEdit
                 OutlinedTextField(
                     description,
                     { description = it.take(5_000) },
-                    label = { Text("Description") },
+                    label = { Text(t("Description")) },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Privacy", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Privacy"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     PlaylistVisibility.entries.forEach { option ->
@@ -256,15 +256,15 @@ internal fun YouTubePlaylistEditDialog(playlist: Playlist, finish: (PlaylistEdit
                 if (playlist.shownVisibility == null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "YouTube did not say who can see this playlist now. Choose one to set it, or leave it as it is.",
+                        t("YouTube did not say who can see this playlist now. Choose one to set it, or leave it as it is."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
                 }
             }
         },
-        confirmButton = { Button({ finish(edit) }, enabled = name.isNotBlank() && !edit.isEmpty) { Text("Save") } },
-        dismissButton = { OutlinedButton({ finish(null) }) { Text("Cancel") } },
+        confirmButton = { Button({ finish(edit) }, enabled = name.isNotBlank() && !edit.isEmpty) { Text(t("Save")) } },
+        dismissButton = { OutlinedButton({ finish(null) }) { Text(t("Cancel")) } },
     )
 }
 

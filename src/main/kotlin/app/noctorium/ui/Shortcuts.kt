@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.ui.input.key.Key
 import app.noctorium.core.Destination
 import app.noctorium.settings.KeyChord
@@ -77,12 +78,16 @@ sealed interface Shortcut {
 }
 
 /** How the Shortcuts page groups the actions, the way somebody would look for one. */
-enum class ShortcutGroup(val title: String) {
+enum class ShortcutGroup(title: String) {
     PLAYING("Playing"),
     SOUND("Sound"),
     QUEUE("The queue"),
     PLACES("Going places"),
     WINDOW("The window"),
+    ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
 }
 
 /**
@@ -96,7 +101,7 @@ enum class ShortcutGroup(val title: String) {
  */
 enum class ShortcutAction(
     val id: String,
-    val title: String,
+    title: String,
     val group: ShortcutGroup,
     val shortcut: Shortcut,
     val defaults: List<String> = emptyList(),
@@ -149,6 +154,9 @@ enum class ShortcutAction(
 
     TOGGLE_WINDOW("toggleWindow", "Show or hide Noctorium", ShortcutGroup.WINDOW, Shortcut.ToggleWindow, global = true),
     ;
+
+    private val titleInEnglish = title
+    val title: String get() = t(titleInEnglish)
 
     /** The name the chord in [slot] is kept under: the action's own for its first, with the number after for its second. */
     fun storedName(slot: Int): String = if (slot == 0) id else "$id.${slot + 1}"
@@ -382,12 +390,12 @@ fun keyLabel(key: String, mac: Boolean = isMacPlatform): String = when (key) {
     "Home" -> if (mac) "↖" else "Home"
     "End" -> if (mac) "↘" else "End"
     "MediaPlayPause" -> "Play/Pause"
-    "MediaNext" -> "Next track"
-    "MediaPrevious" -> "Previous track"
-    "MediaStop" -> "Stop"
-    "VolumeUp" -> "Volume up"
-    "VolumeDown" -> "Volume down"
-    "VolumeMute" -> "Mute"
+    "MediaNext" -> t("Next track")
+    "MediaPrevious" -> t("Previous track")
+    "MediaStop" -> t("Stop")
+    "VolumeUp" -> t("Volume up")
+    "VolumeDown" -> t("Volume down")
+    "VolumeMute" -> t("Mute")
     else -> key
 }
 
@@ -411,16 +419,15 @@ fun globalRefusal(chord: KeyChord, mac: Boolean = isMacPlatform, linux: Boolean 
     val key = chord.key
     return when {
         key == "MediaPlayPause" || key == "MediaNext" || key == "MediaPrevious" ->
-            "The media keys already work from anywhere, whichever program is in front."
-        key == "VolumeUp" || key == "VolumeDown" || key == "VolumeMute" -> "The volume keys are left to the computer's own volume."
+            t("The media keys already work from anywhere, whichever program is in front.")
+        key == "VolumeUp" || key == "VolumeDown" || key == "VolumeMute" -> t("The volume keys are left to the computer's own volume.")
         key == "F" && strong == 1 && (if (mac) chord.meta else chord.ctrl) ->
-            "$command+F is Find in every program. Inside Noctorium it is already the quick search; from anywhere, use another chord."
+            t("{0}+F is Find in every program. Inside Noctorium it is already the quick search; from anywhere, use another chord.", command)
         key == "MediaStop" || key.matches(Regex("F(1[3-9]|2[0-4])")) -> null
-        !linux && !mac && chord.ctrl && chord.alt && key == "Delete" -> "Windows keeps Ctrl+Alt+Delete for itself."
+        !linux && !mac && chord.ctrl && chord.alt && key == "Delete" -> t("Windows keeps Ctrl+Alt+Delete for itself.")
         linux && chord.ctrl && chord.alt && (key == "Backspace" || key == "Delete" || key.matches(Regex("F([1-9]|1[0-2])"))) ->
-            "Linux keeps ${chordLabel(chord, mac, linux)} for itself."
-        strong < 2 -> "Hold two of ${if (mac) "⌃, ⌥ and ⌘" else if (linux) "Ctrl, Alt and Super" else "Ctrl, Alt and Win"} with the key: " +
-            "with fewer, it is a key other programs are using."
+            t("Linux keeps {0} for itself.", chordLabel(chord, mac, linux))
+        strong < 2 -> t("Hold two of {0} with the key: with fewer, it is a key other programs are using.", if (mac) t("⌃, ⌥ and ⌘") else if (linux) t("Ctrl, Alt and Super") else t("Ctrl, Alt and Win"))
         else -> null
     }
 }
@@ -443,9 +450,9 @@ fun shortcutHelp(shortcuts: InAppShortcuts, mac: Boolean = isMacPlatform): List<
         if (rows.isEmpty()) null else group.title to rows
     }
     return groups + listOf(
-        "Always" to listOf(ShortcutHelp(if (mac) "⎋" else "Esc", "Close what is open, or leave the box you are typing in")),
-        "Anywhere on the machine" to listOf(
-            ShortcutHelp("▶❚❚  ⏭  ⏮", "The media keys work while Noctorium is behind another window"),
+        t("Always") to listOf(ShortcutHelp(if (mac) "⎋" else "Esc", t("Close what is open, or leave the box you are typing in"))),
+        t("Anywhere on the machine") to listOf(
+            ShortcutHelp("▶❚❚  ⏭  ⏮", t("The media keys work while Noctorium is behind another window")),
         ),
     )
 }

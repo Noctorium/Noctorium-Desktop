@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,9 +60,9 @@ internal fun TogetherScreen(state: AppState) {
             .padding(horizontal = if (classic) 18.dp else 32.dp)
             .padding(top = if (classic) 16.dp else 28.dp, bottom = chromeBottom() + 32.dp),
     ) {
-        ScreenTitle("Listen together", 32.sp)
+        ScreenTitle(t("Listen together"), 32.sp)
         Text(
-            "Start a room and send its code or link. Everyone in it hears the same song at the same moment, on a computer, a phone or in a browser.",
+            t("Start a room and send its code or link. Everyone in it hears the same song at the same moment, on a computer, a phone or in a browser."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
         )
@@ -83,10 +84,10 @@ internal fun TogetherCard(state: AppState) {
             Icon(Icons.Default.Headphones, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Listen together", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(t("Listen together"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(together.says, fontSize = 12.sp, color = ink(.62f))
             }
-            if (together.inRoom) TextButton(state::leaveRoom) { Text("Leave") }
+            if (together.inRoom) TextButton(state::leaveRoom) { Text(t("Leave")) }
         }
         together.message?.let {
             Spacer(Modifier.height(8.dp))
@@ -96,9 +97,9 @@ internal fun TogetherCard(state: AppState) {
         when {
             together.inRoom -> InTheRoom(together, state)
             !signedIn -> {
-                Text("Rooms are for people with a Noctorium account.", fontSize = 12.sp, color = ink(.62f))
+                Text(t("Rooms are for people with a Noctorium account."), fontSize = 12.sp, color = ink(.62f))
                 Spacer(Modifier.height(8.dp))
-                Button({ openSettingsPage(state, SettingsPage.ACCOUNT) }) { Text("Sign in") }
+                Button({ openSettingsPage(state, SettingsPage.ACCOUNT) }) { Text(t("Sign in")) }
             }
             else -> MakeOrJoin(together.busy, state)
         }
@@ -120,15 +121,15 @@ private fun TogetherPanel(content: @Composable ColumnScope.() -> Unit) {
 private fun MakeOrJoin(busy: Boolean, state: AppState) {
     var code by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(state::startRoom, enabled = !busy) { Text("Start a room") }
+        Button(state::startRoom, enabled = !busy) { Text(t("Start a room")) }
         OutlinedTextField(
             code,
             { code = it.take(80) },
-            label = { Text("Room code or link") },
+            label = { Text(t("Room code or link")) },
             singleLine = true,
             modifier = Modifier.widthIn(max = 260.dp).weight(1f, fill = false).tracksTyping(),
         )
-        Button({ state.joinRoom(code) }, enabled = !busy && code.isNotBlank()) { Text("Join") }
+        Button({ state.joinRoom(code) }, enabled = !busy && code.isNotBlank()) { Text(t("Join")) }
     }
 }
 
@@ -138,7 +139,7 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(together.code.orEmpty(), fontSize = 24.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(14.dp))
-        TextButton(state::copyRoomLink) { Text("Copy link") }
+        TextButton(state::copyRoomLink) { Text(t("Copy link")) }
     }
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,7 +149,7 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
                     RemoteArtwork(it, ProviderType.YOUTUBE_MUSIC, Modifier.size(24.dp).clip(CircleShape))
                     Spacer(Modifier.width(7.dp))
                 }
-                Text(if (member.host) "${member.name} (host)" else member.name, fontSize = 13.sp)
+                Text(if (member.host) t("{0} (host)", member.name) else member.name, fontSize = 13.sp)
             }
         }
     }
@@ -157,13 +158,13 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(together.view?.room?.everyone == true, state::setRoomForEveryone)
             Spacer(Modifier.width(10.dp))
-            Text("Everyone can play, pause and skip", fontSize = 13.sp)
+            Text(t("Everyone can play, pause and skip"), fontSize = 13.sp)
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(together.view?.room?.party == true, state::setRoomParty)
             Spacer(Modifier.width(10.dp))
-            Text("Party: friends with a Noctorium account add songs from their phone's browser, no app needed", fontSize = 13.sp)
+            Text(t("Party: friends with a Noctorium account add songs from their phone's browser, no app needed"), fontSize = 13.sp)
         }
     }
     together.partyLink?.let { link ->
@@ -172,7 +173,7 @@ private fun InTheRoom(together: TogetherState, state: AppState) {
             QrCode(link, Modifier.size(150.dp))
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("Scan to add songs", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(t("Scan to add songs"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(link.substringAfter("://"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

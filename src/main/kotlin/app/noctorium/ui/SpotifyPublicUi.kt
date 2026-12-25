@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -93,10 +94,10 @@ import app.noctorium.ui.skins.skinned
 // --- Decisions ---
 
 /** The heading of the part of Spotify's page that follows public playlists, and its place for the settings search. */
-internal const val SPOTIFY_PUBLIC_PLAYLISTS = "Public playlists, without signing in"
+internal val SPOTIFY_PUBLIC_PLAYLISTS: String get() = t("Public playlists, without signing in")
 
 /** The heading of the part that imports Spotify's data download, and its place for the settings search. */
-internal const val SPOTIFY_DATA_IMPORT = "Import from Spotify's data download"
+internal val SPOTIFY_DATA_IMPORT: String get() = t("Import from Spotify's data download")
 
 /** A followed public playlist's name: its own once it has been read, and its Spotify id until then. */
 internal fun SpotifyPublicPlaylistState.shownTitle(): String = title.ifBlank { id }
@@ -107,12 +108,12 @@ internal fun SpotifyPublicPlaylistState.shownTitle(): String = title.ifBlank { i
  * That the page stopped at a hundred is said apart, on a tag of its own, where it is seen.
  */
 internal fun spotifyPublicLine(playlist: SpotifyPublicPlaylistState): String = listOfNotNull(
-    playlist.owner.takeIf(String::isNotBlank)?.let { "by $it" },
-    playlist.songCount?.let { songs -> counted(songs, "song") ?: "no songs" } ?: "Not read yet".takeIf { playlist.lastError == null },
+    playlist.owner.takeIf(String::isNotBlank)?.let { t("by {0}", it) },
+    playlist.songCount?.let { songs -> counted(songs, "song") ?: t("no songs") } ?: t("Not read yet").takeIf { playlist.lastError == null },
 ).joinToString(" · ")
 
 /** The tag beside a followed playlist that Spotify's public page showed as much of as it ever shows. */
-internal const val SPOTIFY_FIRST_HUNDRED_TAG = "First 100 songs only"
+internal val SPOTIFY_FIRST_HUNDRED_TAG get() = t("First 100 songs only")
 
 /**
  * What there is of Spotify with nobody signed in, for the line under it on the Settings list: "3 public
@@ -166,11 +167,7 @@ internal fun keepOffer(link: LinkState, spotify: SpotifyConnectionState): KeepOf
 }
 
 /** "1 song", "42 songs": [count] of [thing], or null for none. */
-private fun counted(count: Int, thing: String): String? = when (count) {
-    0 -> null
-    1 -> "1 $thing"
-    else -> "$count ${thing}s"
-}
+private fun counted(count: Int, thing: String): String? = if (count == 0) null else app.noctorium.domain.counted(count, thing)
 
 /** Spotify's own privacy settings, where "Download your data" is asked for. */
 private const val SPOTIFY_PRIVACY_PAGE = "https://www.spotify.com/account/privacy/"
@@ -180,7 +177,7 @@ private const val SPOTIFY_PRIVACY_PAGE = "https://www.spotify.com/account/privac
  * the dialog was closed without one.
  */
 private fun chooseSpotifyDataFile(): java.nio.file.Path? =
-    chooseFile("Choose your Spotify data download", "*.zip;*.json", ::isSpotifyDataFileName)?.toPath()
+    chooseFile(t("Choose your Spotify data download"), "*.zip;*.json", ::isSpotifyDataFileName)?.toPath()
 
 // --- The Settings page ---
 
@@ -209,15 +206,14 @@ internal fun SpotifyPublicPlaylistsCard(spotify: SpotifyConnectionState, state: 
         SettingAnchor(SPOTIFY_PUBLIC_PLAYLISTS) { Text(SPOTIFY_PUBLIC_PLAYLISTS, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Paste a playlist's link: in Spotify, choose Share, then Copy link to playlist. It joins your library with " +
-                "Spotify's playlists, and is read again from Spotify every time the library is, so it stays in step.",
+            t("Paste a playlist's link: in Spotify, choose Share, then Copy link to playlist. It joins your library with Spotify's playlists, and is read again from Spotify every time the library is, so it stays in step."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(12.dp))
         SpotifyLimitsNotice(
             Icons.Default.WarningAmber,
-            "Public playlists only, and only their first 100 songs",
+            t("Public playlists only, and only their first 100 songs"),
             SPOTIFY_PUBLIC_PLAYLIST_LIMITS,
         )
         Spacer(Modifier.height(14.dp))
@@ -235,7 +231,7 @@ internal fun SpotifyPublicPlaylistsCard(spotify: SpotifyConnectionState, state: 
         if (followed.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
-                "In your library",
+                t("In your library"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -273,7 +269,7 @@ internal fun SpotifyLinkBox(link: String, onLink: (String) -> Unit, adding: Bool
     OutlinedTextField(
         link,
         onLink,
-        label = { Text("Playlist link") },
+        label = { Text(t("Playlist link")) },
         placeholder = { Text("https://open.spotify.com/playlist/…") },
         leadingIcon = { Icon(Icons.Default.Link, null) },
         singleLine = true,
@@ -289,7 +285,7 @@ internal fun SpotifyLinkBox(link: String, onLink: (String) -> Unit, adding: Bool
             Icon(Icons.Default.Add, null, Modifier.size(17.dp))
         }
         Spacer(Modifier.width(7.dp))
-        Text(if (adding) "Reading the playlist…" else "Add")
+        Text(if (adding) t("Reading the playlist…") else t("Add"))
     }
 }
 
@@ -328,7 +324,7 @@ private fun FollowedPlaylistRow(playlist: SpotifyPublicPlaylistState, open: () -
                 }
             }
             Spacer(Modifier.width(8.dp))
-            TextButton(remove) { Text("Remove", fontSize = 12.sp) }
+            TextButton(remove) { Text(t("Remove"), fontSize = 12.sp) }
         }
     }
 }
@@ -386,26 +382,26 @@ internal fun SpotifyImportCard(spotify: SpotifyConnectionState, state: AppState)
         SettingAnchor(SPOTIFY_DATA_IMPORT) { Text(SPOTIFY_DATA_IMPORT, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Every playlist you made and your Liked Songs, as playlists of Noctorium's own, with no sign-in at all.",
+            t("Every playlist you made and your Liked Songs, as playlists of Noctorium's own, with no sign-in at all."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(8.dp))
         Text(SPOTIFY_DATA_EXPORT_HOW, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Spacer(Modifier.height(12.dp))
-        SpotifyLimitsNotice(Icons.Default.Info, "A copy, as it was when Spotify made the file", SPOTIFY_DATA_EXPORT_LIMITS)
+        SpotifyLimitsNotice(Icons.Default.Info, t("A copy, as it was when Spotify made the file"), SPOTIFY_DATA_EXPORT_LIMITS)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
             // Resting while a file is imported, which says how far it has got under it: one spinner, not two.
             Button({ chooseSpotifyDataFile()?.let { state.importSpotifyData(it) } }, enabled = !import.importing) {
                 Icon(Icons.Default.FolderOpen, null, Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Choose file…")
+                Text(t("Choose file…"))
             }
             OutlinedButton({ state.openExternalUrl(SPOTIFY_PRIVACY_PAGE) }) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Open Spotify's privacy settings")
+                Text(t("Open Spotify's privacy settings"))
             }
         }
         if (import.importing) {
@@ -413,7 +409,7 @@ internal fun SpotifyImportCard(spotify: SpotifyConnectionState, state: AppState)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(9.dp))
-                Text(import.progress ?: "Importing…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(import.progress ?: t("Importing…"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         spotifyImportOutcome(import)?.let { outcome ->
@@ -508,7 +504,7 @@ internal fun KeepInLibraryOffer(link: LinkState, spotify: SpotifyConnectionState
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            Text("In your library with Spotify's playlists, and kept in step with Spotify.", fontSize = 13.sp)
+            Text(t("In your library with Spotify's playlists, and kept in step with Spotify."), fontSize = 13.sp)
         }
         return
     }
@@ -516,8 +512,7 @@ internal fun KeepInLibraryOffer(link: LinkState, spotify: SpotifyConnectionState
         asked = true
         link.link?.url?.let(state::addSpotifyPublicPlaylist)
     }
-    val text = "A public Spotify playlist. Keep it in your library, and it stays in step with Spotify, read again " +
-        "every time the library is."
+    val text = t("A public Spotify playlist. Keep it in your library, and it stays in step with Spotify, read again every time the library is.")
     val button: @Composable () -> Unit = {
         Button(keep, enabled = offer == KeepOffer.OFFERED) {
             if (offer == KeepOffer.KEEPING) {
@@ -526,7 +521,7 @@ internal fun KeepInLibraryOffer(link: LinkState, spotify: SpotifyConnectionState
                 Icon(Icons.Default.Add, null, Modifier.size(17.dp))
             }
             Spacer(Modifier.width(7.dp))
-            Text(if (offer == KeepOffer.KEEPING) "Keeping…" else "Keep in library")
+            Text(if (offer == KeepOffer.KEEPING) t("Keeping…") else t("Keep in library"))
         }
     }
     Column {

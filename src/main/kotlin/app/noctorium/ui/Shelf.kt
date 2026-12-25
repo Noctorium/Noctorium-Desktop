@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -49,8 +50,8 @@ internal fun Shelf(gap: Dp, content: LazyListScope.() -> Unit) {
     }
     Box(Modifier.fillMaxWidth()) {
         LazyRow(Modifier.fillMaxWidth().dragSideways(list), state = list, horizontalArrangement = Arrangement.spacedBy(gap), content = content)
-        if (list.canScrollBackward) ShelfArrow(Icons.Default.ChevronLeft, "Scroll back", Modifier.align(Alignment.CenterStart)) { page(-1) }
-        if (list.canScrollForward) ShelfArrow(Icons.Default.ChevronRight, "Scroll on", Modifier.align(Alignment.CenterEnd)) { page(1) }
+        if (list.canScrollBackward) ShelfArrow(Icons.Default.ChevronLeft, t("Scroll back"), Modifier.align(Alignment.CenterStart)) { page(-1) }
+        if (list.canScrollForward) ShelfArrow(Icons.Default.ChevronRight, t("Scroll on"), Modifier.align(Alignment.CenterEnd)) { page(1) }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import java.awt.MenuItem
 import java.awt.PopupMenu
 import java.awt.SystemTray
@@ -46,39 +47,58 @@ class DesktopTray(
     /** The menu below, as the notifier takes it. */
     private fun tellMenu() {
         notifier?.menu(
-            listOfNotNull(frontEndTitle?.let { TrayEntry("Open $it", openFrontEnd) }) + listOf(
-                TrayEntry("Open Noctorium", open),
-                TrayEntry("Mini player", mini),
+            listOfNotNull(frontEndTitle?.let { TrayEntry(t("Open {0}", it), openFrontEnd) }) + listOf(
+                TrayEntry(t("Open Noctorium"), open),
+                TrayEntry(t("Mini player"), mini),
                 null,
-                TrayEntry(if (playing) "Pause" else "Play", playPause),
-                TrayEntry("Next", next),
-                TrayEntry("Previous", previous),
+                TrayEntry(if (playing) t("Pause") else t("Play"), playPause),
+                TrayEntry(t("Next"), next),
+                TrayEntry(t("Previous"), previous),
                 null,
-                TrayEntry("Quit Noctorium", quit),
+                TrayEntry(t("Quit Noctorium"), quit),
             ),
         )
     }
 
-    private val playItem = MenuItem("Play").apply { addActionListener { playPause() } }
+    private fun item(does: () -> Unit) = MenuItem().apply { addActionListener { does() } }
+
+    private val openItem = item(open)
+    private val miniItem = item(mini)
+    private val playItem = item(playPause)
+    private val nextItem = item(next)
+    private val previousItem = item(previous)
+    private val quitItem = item(quit)
 
     private val frontEndItem = MenuItem().apply { addActionListener { openFrontEnd() } }
 
     private val menu = PopupMenu().apply {
-        add(MenuItem("Open Noctorium").apply { addActionListener { open() } })
-        add(MenuItem("Mini player").apply { addActionListener { mini() } })
+        add(openItem)
+        add(miniItem)
         addSeparator()
         add(playItem)
-        add(MenuItem("Next").apply { addActionListener { next() } })
-        add(MenuItem("Previous").apply { addActionListener { previous() } })
+        add(nextItem)
+        add(previousItem)
         addSeparator()
-        add(MenuItem("Quit Noctorium").apply { addActionListener { quit() } })
+        add(quitItem)
+    }
+
+    /** The menu's words, in the language in use: said at the start and again whenever that changes. */
+    fun speak() {
+        openItem.label = t("Open Noctorium")
+        miniItem.label = t("Mini player")
+        playItem.label = if (playing) t("Pause") else t("Play")
+        nextItem.label = t("Next")
+        previousItem.label = t("Previous")
+        quitItem.label = t("Quit Noctorium")
+        frontEndTitle?.let { frontEndItem.label = t("Open {0}", it) }
+        tellMenu()
     }
 
     /** "Open <front-end>" at the top of the menu, for the front-end chosen to open with Noctorium; null takes it away. */
     fun frontEnd(title: String?) {
         menu.remove(frontEndItem)
         if (title != null) {
-            frontEndItem.label = "Open $title"
+            frontEndItem.label = t("Open {0}", title)
             menu.insert(frontEndItem, 0)
         }
         frontEndTitle = title
@@ -102,7 +122,7 @@ class DesktopTray(
 
     init {
         notifier?.picture(app.noctorium.settings.AppIconStyle.NEW)
-        tellMenu()
+        speak()
     }
 
     private var installed = false
@@ -121,7 +141,7 @@ class DesktopTray(
 
     /** What is playing, shown on hover, and the right word on the play item. */
     fun show(title: String?, artist: String?, playing: Boolean) {
-        playItem.label = if (playing) "Pause" else "Play"
+        playItem.label = if (playing) t("Pause") else t("Play")
         if (this.playing != playing) {
             this.playing = playing
             tellMenu()

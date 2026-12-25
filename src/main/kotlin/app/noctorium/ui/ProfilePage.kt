@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -108,7 +109,7 @@ internal fun ProfileSettingsPanel(preferences: NoctoriumPreferences, state: AppS
             Spacer(Modifier.height(6.dp))
         }
         if (history.isNotEmpty() && shown.isEmpty()) {
-            item(key = "nothing") { HistoryNote("Nothing in your history matches “${filter.trim()}”.") }
+            item(key = "nothing") { HistoryNote(t("Nothing in your history matches “{0}”.", filter.trim())) }
         }
         days.forEach { day ->
             item(key = "day:${day.date}") { HistoryDayHeading(day) }
@@ -129,15 +130,15 @@ private fun ProfileCard(preferences: NoctoriumPreferences, state: AppState) {
             Icon(Icons.Default.AccountCircle, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("Local profile", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("This name stays on this computer and identifies your Noctorium setup.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(t("Local profile"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(t("This name stays on this computer and identifies your Noctorium setup."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(name, { name = it.take(40) }, label = { Text("Display name") }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text(t("Display name")) }, singleLine = true, modifier = Modifier.weight(1f).tracksTyping())
             Spacer(Modifier.width(12.dp))
-            Button({ state.setProfileName(name) }) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text("Save profile") }
+            Button({ state.setProfileName(name) }) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(7.dp)); Text(t("Save profile")) }
         }
     }
 }
@@ -158,11 +159,11 @@ private fun HistoryCard(
     var confirmClear by remember { mutableStateOf(false) }
     SettingsPanelCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CardHeading(Icons.Default.History, "History")
+            CardHeading(Icons.Default.History, t("History"))
             Spacer(Modifier.weight(1f))
             if (count > 0) {
                 Text(
-                    if (filter.isBlank()) songsPlayed(count) else "${"%,d".format(matching)} of ${songsPlayed(count)}",
+                    if (filter.isBlank()) songsPlayed(count) else t("{0} of {1}", "%,d".format(matching), songsPlayed(count)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -170,15 +171,14 @@ private fun HistoryCard(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "Every song you listen to here, newest first. It stays on this computer: it is not sent to your Noctorium " +
-                "account, your other devices or anywhere else.",
+            t("Every song you listen to here, newest first. It stays on this computer: it is not sent to your Noctorium account, your other devices or anywhere else."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(16.dp))
         ToggleRow(
-            "Keep a history of what I play",
-            "A song goes in once you have heard half a minute of it. Off adds nothing more and keeps what is here.",
+            t("Keep a history of what I play"),
+            t("A song goes in once you have heard half a minute of it. Off adds nothing more and keeps what is here."),
             preferences.keepHistory,
             change = state::setKeepHistory,
         )
@@ -188,28 +188,28 @@ private fun HistoryCard(
                 OutlinedTextField(
                     filter,
                     setFilter,
-                    placeholder = { Text("Filter by title, artist or album") },
+                    placeholder = { Text(t("Filter by title, artist or album")) },
                     leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
                     trailingIcon = if (filter.isEmpty()) null else {
-                        { IconButton({ setFilter("") }, Modifier.size(30.dp)) { Icon(Icons.Default.Close, "Clear the filter", Modifier.size(16.dp)) } }
+                        { IconButton({ setFilter("") }, Modifier.size(30.dp)) { Icon(Icons.Default.Close, t("Clear the filter"), Modifier.size(16.dp)) } }
                     },
                     singleLine = true,
                     modifier = Modifier.weight(1f).tracksTyping(),
                 )
             } else {
                 Text(
-                    if (preferences.keepHistory) "Nothing played yet." else "Nothing here, and nothing goes in while it is off.",
+                    if (preferences.keepHistory) t("Nothing played yet.") else t("Nothing here, and nothing goes in while it is off."),
                     Modifier.weight(1f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 )
             }
             Spacer(Modifier.width(12.dp))
-            SettingAnchor("Clear history") {
+            SettingAnchor(t("Clear history")) {
                 OutlinedButton({ confirmClear = true }, enabled = count > 0) {
                     Icon(Icons.Default.DeleteOutline, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Clear history…")
+                    Text(t("Clear history…"))
                 }
             }
         }
@@ -217,16 +217,16 @@ private fun HistoryCard(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear your history?") },
-            text = { Text("All ${songsPlayed(count)} are forgotten, on this computer, for good. Nothing else is touched.") },
-            confirmButton = { Button({ confirmClear = false; state.clearHistory() }) { Text("Clear") } },
-            dismissButton = { OutlinedButton({ confirmClear = false }) { Text("Keep") } },
+            title = { Text(t("Clear your history?")) },
+            text = { Text(t("All {0} are forgotten, on this computer, for good. Nothing else is touched.", songsPlayed(count))) },
+            confirmButton = { Button({ confirmClear = false; state.clearHistory() }) { Text(t("Clear")) } },
+            dismissButton = { OutlinedButton({ confirmClear = false }) { Text(t("Keep")) } },
         )
     }
 }
 
 /** "1 song played", "1,204 songs played": a song played twice is two of them. */
-private fun songsPlayed(count: Int): String = if (count == 1) "1 song played" else "${"%,d".format(count)} songs played"
+private fun songsPlayed(count: Int): String = if (count == 1) t("1 song played") else t("{0} songs played", "%,d".format(count))
 
 /** A line said where the history's songs would be. */
 @Composable
@@ -245,7 +245,7 @@ private fun HistoryNote(text: String) {
  */
 @Composable
 private fun HistoryDayHeading(day: HistoryDay) {
-    val count = if (day.entries.size == 1) "1 song" else "${day.entries.size} songs"
+    val count = if (day.entries.size == 1) t("1 song") else t("{0} songs", day.entries.size)
     if (skinned()) {
         val xp = skin() == ThemeSkin.WINDOWS_XP
         Column(Modifier.widthIn(max = 720.dp).padding(top = 14.dp, bottom = 4.dp)) {
@@ -307,7 +307,7 @@ private fun HistoryRow(entry: HistoryEntry, state: AppState) {
                 Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ink(.92f))
                 Text(
                     // An empty artist line means the service did not say, and is said as such.
-                    track.artistLine.ifBlank { "Unknown artist" },
+                    track.artistLine.ifBlank { t("Unknown artist") },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = ink(.5f),
@@ -320,7 +320,7 @@ private fun HistoryRow(entry: HistoryEntry, state: AppState) {
             Spacer(Modifier.width(4.dp))
             Box {
                 IconButton({ menu = true }, Modifier.size(30.dp).alpha(if (hovered || menu || always) 1f else 0f)) {
-                    Icon(Icons.Default.MoreVert, "More for this song", Modifier.size(18.dp), tint = ink(.7f))
+                    Icon(Icons.Default.MoreVert, t("More for this song"), Modifier.size(18.dp), tint = ink(.7f))
                 }
                 SongMenu(
                     track,
@@ -329,7 +329,7 @@ private fun HistoryRow(entry: HistoryEntry, state: AppState) {
                     dismiss = { menu = false },
                     first = { close ->
                         DropdownMenuItem(
-                            text = { Text("Play") },
+                            text = { Text(t("Play")) },
                             leadingIcon = { Icon(Icons.Default.PlayArrow, null) },
                             onClick = { state.playFromHome(track); close() },
                         )
@@ -338,7 +338,7 @@ private fun HistoryRow(entry: HistoryEntry, state: AppState) {
                     last = { close ->
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text("Remove from history") },
+                            text = { Text(t("Remove from history")) },
                             leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
                             onClick = { state.removeFromHistory(entry); close() },
                         )

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,7 +91,7 @@ fun FirstTimeSetup(state: AppState) {
                         )
                     }
                 }
-                if (step != SetupStep.DONE) TextButton(state::finishSetup) { Text("Skip setup") }
+                if (step != SetupStep.DONE) TextButton(state::finishSetup) { Text(t("Skip setup")) }
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 28.dp),
@@ -105,8 +106,8 @@ fun FirstTimeSetup(state: AppState) {
 
                 when (step) {
                     SetupStep.WELCOME -> Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button({ state.setSetupStep(SetupStep.QUICK[1], quick = true) }, Modifier.fillMaxWidth()) { Text("Quick start — about a minute") }
-                        OutlinedButton({ state.setSetupStep(SetupStep.entries[1], quick = false) }, Modifier.fillMaxWidth()) { Text("Set it up my way") }
+                        Button({ state.setSetupStep(SetupStep.QUICK[1], quick = true) }, Modifier.fillMaxWidth()) { Text(t("Quick start — about a minute")) }
+                        OutlinedButton({ state.setSetupStep(SetupStep.entries[1], quick = false) }, Modifier.fillMaxWidth()) { Text(t("Set it up my way")) }
                     }
                     // The account page scrolls on its own, so it gets a height of its own inside this scrolling step.
                     SetupStep.RESTORE -> Box(Modifier.fillMaxWidth().height(460.dp)) { NoctoriumAccountPanel(state) }
@@ -141,8 +142,8 @@ fun FirstTimeSetup(state: AppState) {
                         OutlinedButton({
                             state.finishSetup()
                             openSettingsPage(state, SettingsPage.ACCOUNT)
-                        }, Modifier.fillMaxWidth()) { Text("Sign in now — YouTube Music, SoundCloud, Spotify and more") }
-                        Text("Opens Settings › Accounts; the setup is done either way.", color = scheme.onSurfaceVariant, fontSize = 12.sp)
+                        }, Modifier.fillMaxWidth()) { Text(t("Sign in now — YouTube Music, SoundCloud, Spotify and more")) }
+                        Text(t("Opens Settings › Accounts; the setup is done either way."), color = scheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                     SetupStep.SOUND -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val chosen = SoundPreset.of(preferences)
@@ -158,14 +159,14 @@ fun FirstTimeSetup(state: AppState) {
                                 }
                             }
                         }
-                        SwitchRow("Autoplay", "Songs like the last one, when the queue runs out", preferences.autoplay, state::setAutoplay)
+                        SwitchRow(t("Autoplay"), t("Songs like the last one, when the queue runs out"), preferences.autoplay, state::setAutoplay)
                     }
                     SetupStep.SEARCH -> FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SetupStep.searchModes.forEach { mode ->
                             FilterChip(
                                 selected = ui.searchMode == mode,
                                 onClick = { state.setSearchMode(mode) },
-                                label = { Text(if (mode == app.noctorium.core.SearchMode.HYBRID) "Every service at once" else mode.displayName) },
+                                label = { Text(if (mode == app.noctorium.core.SearchMode.HYBRID) t("Every service at once") else mode.displayName) },
                                 shape = RoundedCornerShape(10.dp),
                             )
                         }
@@ -174,24 +175,24 @@ fun FirstTimeSetup(state: AppState) {
                         val taste = preferences.taste
                         if (!taste.isEmpty) {
                             Text(
-                                "Your mix is made from " + (taste.artists.take(3) + taste.moods.map { it.label.lowercase() }).joinToString(", ") + ".",
+                                t("Your mix is made from {0}.", (taste.artists.take(3) + taste.moods.map { it.label.lowercase() }).joinToString(", ")),
                                 color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        SwitchRow("Discover weekly", "A playlist of songs you haven't heard, new every Monday", preferences.discoverWeekly, state::setDiscoverWeekly)
+                        SwitchRow(t("Discover weekly"), t("A playlist of songs you haven't heard, new every Monday"), preferences.discoverWeekly, state::setDiscoverWeekly)
                     }
                 }
             }
 
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                step.previous(quick)?.let { back -> TextButton({ go(back) }) { Text("Back") } }
+                step.previous(quick)?.let { back -> TextButton({ go(back) }) { Text(t("Back")) } }
                 Spacer(Modifier.weight(1f))
                 val next = step.next(quick)
                 when {
                     step == SetupStep.WELCOME -> Unit
-                    next == null -> Button(state::startFirstMix) { Text(if (preferences.taste.isEmpty) "Start listening" else "Play my first mix") }
-                    else -> Button({ go(next) }) { Text("Next") }
+                    next == null -> Button(state::startFirstMix) { Text(if (preferences.taste.isEmpty) t("Start listening") else t("Play my first mix")) }
+                    else -> Button({ go(next) }) { Text(t("Next")) }
                 }
             }
         }
@@ -218,9 +219,9 @@ private fun LookCodeField(state: AppState) {
     var code by rememberSaveable { mutableStateOf("") }
     var said by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(code, { code = it; said = null }, Modifier.weight(1f), label = { Text("Or paste a look code") }, singleLine = true)
+        OutlinedTextField(code, { code = it; said = null }, Modifier.weight(1f), label = { Text(t("Or paste a look code")) }, singleLine = true)
         Spacer(Modifier.width(8.dp))
-        TextButton({ said = if (state.takeThemeCode(code.trim()) != null) "Wearing it." else "That isn't a look code." }, enabled = code.isNotBlank()) { Text("Wear it") }
+        TextButton({ said = if (state.takeThemeCode(code.trim()) != null) t("Wearing it.") else t("That isn't a look code.") }, enabled = code.isNotBlank()) { Text(t("Wear it")) }
     }
     said?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
 }
@@ -245,7 +246,7 @@ private fun TastePicker(state: AppState) {
         // Each service answers with its own page for the same artist: one name, one circle.
         found = runCatching { state.searchArtistsQuietly(query) }.getOrDefault(emptyList()).distinctBy { it.title.trim().lowercase() }.take(10)
     }
-    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search for an artist") }, singleLine = true)
+    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(t("Search for an artist")) }, singleLine = true)
     Spacer(Modifier.height(14.dp))
     val shown = found.map { it.title to it.artworkUrl } + taste.artists.filterNot { name -> found.any { it.title.equals(name, ignoreCase = true) } }.map { it to null }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -268,7 +269,7 @@ private fun TastePicker(state: AppState) {
     if (taste.artists.isNotEmpty()) {
         Spacer(Modifier.height(10.dp))
         val left = SetupStep.ARTISTS_WANTED - taste.artists.size
-        Text(if (left > 0) "${taste.artists.size} chosen — $left more makes a better mix" else "${taste.artists.size} chosen", color = scheme.primary, fontSize = 12.sp)
+        Text(if (left > 0) t("{0} chosen — {1} more makes a better mix", taste.artists.size, left) else t("{0} chosen", taste.artists.size), color = scheme.primary, fontSize = 12.sp)
     }
 }
 
@@ -279,13 +280,13 @@ private fun BringALink(state: AppState) {
     var link by rememberSaveable { mutableStateOf("") }
     val opened by state.linkState.collectAsState()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(link, { link = it }, Modifier.weight(1f), label = { Text("A playlist link: YouTube, Spotify, SoundCloud…") }, singleLine = true)
+        OutlinedTextField(link, { link = it }, Modifier.weight(1f), label = { Text(t("A playlist link: YouTube, Spotify, SoundCloud…")) }, singleLine = true)
         Spacer(Modifier.width(8.dp))
-        Button({ state.openLink(link, LinkAction.KEEP); link = "" }, enabled = link.isNotBlank() && opened.status != LinkStatus.OPENING) { Text("Bring it in") }
+        Button({ state.openLink(link, LinkAction.KEEP); link = "" }, enabled = link.isNotBlank() && opened.status != LinkStatus.OPENING) { Text(t("Bring it in")) }
     }
     if (opened.action == LinkAction.KEEP) {
         when (opened.status) {
-            LinkStatus.OPENING -> Text("Reading the playlist…", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+            LinkStatus.OPENING -> Text(t("Reading the playlist…"), fontSize = 12.sp, color = scheme.onSurfaceVariant)
             LinkStatus.DONE, LinkStatus.FAILED -> opened.message?.let { Text(it, fontSize = 12.sp, color = if (opened.status == LinkStatus.FAILED) scheme.error else scheme.primary) }
             LinkStatus.IDLE -> Unit
         }

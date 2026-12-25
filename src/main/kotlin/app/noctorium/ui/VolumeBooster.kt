@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -174,7 +175,7 @@ internal fun VolumeControl(
                 ) {
                     Icon(
                         if (playback.isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                        if (boosted) "Volume, boosted to ${VolumeBoost.percentLabel(boost)}" else if (playback.isMuted) "Volume, muted" else "Volume",
+                        if (boosted) t("Volume, boosted to {0}", VolumeBoost.percentLabel(boost)) else if (playback.isMuted) t("Volume, muted") else t("Volume"),
                         tint = if (playback.isMuted || boosted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -308,7 +309,7 @@ internal fun VolumePopover(playback: PlaybackState, state: AppState, onSpotify: 
         ) {
             if (look.shape != VolumeShape.NUMBER) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Volume", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(t("Volume"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     if (look.percentage && look.shape != VolumeShape.DIAL) {
                         Text(
                             "${(playback.volume * 100).roundToInt()}%",
@@ -353,7 +354,7 @@ internal fun VolumePopover(playback: PlaybackState, state: AppState, onSpotify: 
                         FilterChip(
                             selected = playback.isMuted,
                             onClick = state::toggleMute,
-                            label = { Text(if (playback.isMuted) "Muted" else "Mute", fontSize = 11.sp) },
+                            label = { Text(if (playback.isMuted) t("Muted") else t("Mute"), fontSize = 11.sp) },
                             modifier = Modifier.height(30.dp),
                         )
                     }
@@ -361,7 +362,7 @@ internal fun VolumePopover(playback: PlaybackState, state: AppState, onSpotify: 
                         FilterChip(
                             selected = boosted,
                             onClick = state::toggleVolumeBoost,
-                            label = { Text(if (boosted) "Boost ${VolumeBoost.timesLabel(boost)}" else "Boost", fontSize = 11.sp) },
+                            label = { Text(if (boosted) t("Boost {0}", VolumeBoost.timesLabel(boost)) else t("Boost"), fontSize = 11.sp) },
                             leadingIcon = { Icon(Icons.Default.Bolt, null, Modifier.size(14.dp)) },
                             enabled = available,
                             modifier = Modifier.height(30.dp),
@@ -384,8 +385,7 @@ internal fun VolumePopover(playback: PlaybackState, state: AppState, onSpotify: 
             if (showBoost && onSpotify) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Spotify plays this song in its own app, so the boost and the equaliser wait for the next " +
-                        "song played here.",
+                    t("Spotify plays this song in its own app, so the boost and the equaliser wait for the next song played here."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -413,7 +413,7 @@ internal fun BoostSlider(boost: Int, commit: (Int) -> Unit) {
     Column {
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Boost", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(t("Boost"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(
                 "${VolumeBoost.percentLabel(shown)} · ${VolumeBoost.timesLabel(shown)}",
                 color = MaterialTheme.colorScheme.primary,

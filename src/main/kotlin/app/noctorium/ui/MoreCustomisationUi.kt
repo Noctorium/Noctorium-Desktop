@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -262,19 +263,19 @@ internal fun UiSoundsEffect(state: AppState) {
 @Composable
 internal fun MovingBackgroundCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.Waves, "Moving background")
+        CardHeading(Icons.Default.Waves, t("Moving background"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Something slow behind the pages, over the theme and any picture. It stands still while Animations are off.",
+            t("Something slow behind the pages, over the theme and any picture. It stands still while Animations are off."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(10.dp))
-        ChoiceRow("Moving background", PageMotion.entries, preferences.pageMotion, { it.displayName }, state::setPageMotion)
+        ChoiceRow(t("Moving background"), PageMotion.entries, preferences.pageMotion, { it.displayName }, state::setPageMotion)
         Text(preferences.pageMotion.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         if (preferences.pageMotion != PageMotion.NONE) {
             Spacer(Modifier.height(10.dp))
-            ToggleRow("Move with the beat", "It swells a little with the music, where Noctorium can hear it.", preferences.motionWithBeat, change = state::setMotionWithBeat)
+            ToggleRow(t("Move with the beat"), t("It swells a little with the music, where Noctorium can hear it."), preferences.motionWithBeat, change = state::setMotionWithBeat)
         }
     }
 }
@@ -282,18 +283,18 @@ internal fun MovingBackgroundCard(preferences: NoctoriumPreferences, state: AppS
 @Composable
 internal fun SeasonsCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.AcUnit, "Seasons")
+        CardHeading(Icons.Default.AcUnit, t("Seasons"))
         Spacer(Modifier.height(6.dp))
         ToggleRow(
-            "Seasonal themes",
-            "Snow in winter, orange and purple at Halloween, soft green in spring, warm in summer. Your own theme comes back as each ends.",
+            t("Seasonal themes"),
+            t("Snow in winter, orange and purple at Halloween, soft green in spring, warm in summer. Your own theme comes back as each ends."),
             preferences.seasons,
             change = state::setSeasons,
         )
         val now = state.seasonNow()
         Text(
-            now?.let { (season, last) -> "Now: ${season.displayName}, until ${last.dayOfMonth} ${last.month.name.lowercase().replaceFirstChar(Char::titlecase)}" }
-                ?: "No season just now.",
+            now?.let { (season, last) -> t("Now: {0}, until {1}", season.displayName, app.noctorium.language.dateFormat("d MMMM").format(last)) }
+                ?: t("No season just now."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             modifier = Modifier.padding(top = 6.dp),
@@ -304,18 +305,18 @@ internal fun SeasonsCard(preferences: NoctoriumPreferences, state: AppState) {
 @Composable
 internal fun DensityCard(preferences: NoctoriumPreferences, state: AppState) {
     SettingsPanelCard {
-        CardHeading(Icons.Default.MusicNote, "Density")
+        CardHeading(Icons.Default.MusicNote, t("Density"))
         Spacer(Modifier.height(6.dp))
-        ChoiceRow("Density", LayoutDensity.entries, preferences.density, { it.displayName }, state::setDensity)
+        ChoiceRow(t("Density"), LayoutDensity.entries, preferences.density, { it.displayName }, state::setDensity)
         Text(preferences.density.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(10.dp))
-        ToggleRow("Covers in the queue", "Each song in the queue with its cover. Off: a plain list.", preferences.queueCovers, change = state::setQueueCovers)
+        ToggleRow(t("Covers in the queue"), t("Each song in the queue with its cover. Off: a plain list."), preferences.queueCovers, change = state::setQueueCovers)
     }
 }
 
 @Composable
 internal fun MiniPlayerSkinRow(preferences: NoctoriumPreferences, state: AppState) {
-    ChoiceRow("Mini player", MiniPlayerSkin.entries, preferences.miniPlayerSkin, { it.displayName }, state::setMiniPlayerSkin)
+    ChoiceRow(t("Mini player"), MiniPlayerSkin.entries, preferences.miniPlayerSkin, { it.displayName }, state::setMiniPlayerSkin)
     Text(preferences.miniPlayerSkin.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
 }
 
@@ -324,27 +325,27 @@ internal fun MiniPlayerSkinRow(preferences: NoctoriumPreferences, state: AppStat
 internal fun SidebarOrderCard(preferences: NoctoriumPreferences, state: AppState) {
     val look = preferences.sidebar
     SettingsPanelCard {
-        CardHeading(Icons.Default.ViewSidebar, "Sidebar order")
+        CardHeading(Icons.Default.ViewSidebar, t("Sidebar order"))
         Spacer(Modifier.height(6.dp))
         val items = look.ordered()
         items.forEachIndexed { index, item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(item.displayName, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 IconButton({ state.updateSidebar { moved(item, -1) } }, Modifier.size(30.dp), enabled = index > 0) {
-                    Icon(Icons.Default.KeyboardArrowUp, "Move ${item.displayName} up", Modifier.size(18.dp))
+                    Icon(Icons.Default.KeyboardArrowUp, t("Move {0} up", item.displayName), Modifier.size(18.dp))
                 }
                 IconButton({ state.updateSidebar { moved(item, 1) } }, Modifier.size(30.dp), enabled = index < items.lastIndex) {
-                    Icon(Icons.Default.KeyboardArrowDown, "Move ${item.displayName} down", Modifier.size(18.dp))
+                    Icon(Icons.Default.KeyboardArrowDown, t("Move {0} down", item.displayName), Modifier.size(18.dp))
                 }
             }
         }
         if (look.order.isNotEmpty()) {
-            androidx.compose.material3.TextButton({ state.updateSidebar { copy(order = emptyList()) } }) { Text("Back to the usual order") }
+            androidx.compose.material3.TextButton({ state.updateSidebar { copy(order = emptyList()) } }) { Text(t("Back to the usual order")) }
         }
         Spacer(Modifier.height(8.dp))
-        ToggleRow("Icons only", "A narrow sidebar of icons, with no names.", look.iconsOnly) { on -> state.updateSidebar { copy(iconsOnly = on) } }
+        ToggleRow(t("Icons only"), t("A narrow sidebar of icons, with no names."), look.iconsOnly) { on -> state.updateSidebar { copy(iconsOnly = on) } }
         Spacer(Modifier.height(8.dp))
-        ToggleRow("On the right", "The sidebar down the right of the window.", look.onRight) { on -> state.updateSidebar { copy(onRight = on) } }
+        ToggleRow(t("On the right"), t("The sidebar down the right of the window."), look.onRight) { on -> state.updateSidebar { copy(onRight = on) } }
     }
 }
 
@@ -352,9 +353,9 @@ internal fun SidebarOrderCard(preferences: NoctoriumPreferences, state: AppState
 internal fun UiSoundsCard(preferences: NoctoriumPreferences, state: AppState) {
     val look = preferences.uiSounds
     SettingsPanelCard {
-        CardHeading(Icons.Default.MusicNote, "Button sounds")
+        CardHeading(Icons.Default.MusicNote, t("Button sounds"))
         Spacer(Modifier.height(6.dp))
-        ChoiceRow("Button sounds", UiSoundPack.entries, look.pack, { it.displayName }) { pack ->
+        ChoiceRow(t("Button sounds"), UiSoundPack.entries, look.pack, { it.displayName }) { pack ->
             state.updateUiSounds { copy(pack = pack) }
             DesktopUiSounds.play(look.copy(pack = pack), UiSound.CLICK)
         }
@@ -363,7 +364,7 @@ internal fun UiSoundsCard(preferences: NoctoriumPreferences, state: AppState) {
             Spacer(Modifier.height(8.dp))
             var dragging by remember(look.volume) { androidx.compose.runtime.mutableFloatStateOf(look.volume.toFloat()) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Volume", fontSize = 13.sp, modifier = Modifier.width(120.dp))
+                Text(t("Volume"), fontSize = 13.sp, modifier = Modifier.width(120.dp))
                 Slider(dragging, { dragging = it }, Modifier.weight(1f), valueRange = 0f..100f, onValueChangeFinished = {
                     state.updateUiSounds { copy(volume = dragging.roundToInt()) }
                     DesktopUiSounds.play(look.copy(volume = dragging.roundToInt()), UiSound.LIKE)
@@ -372,7 +373,7 @@ internal fun UiSoundsCard(preferences: NoctoriumPreferences, state: AppState) {
                 Text("${dragging.roundToInt()}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
-            ToggleRow("A sound at start-up", "A short one as Noctorium opens.", look.startup) { on -> state.updateUiSounds { copy(startup = on) } }
+            ToggleRow(t("A sound at start-up"), t("A short one as Noctorium opens."), look.startup) { on -> state.updateUiSounds { copy(startup = on) } }
         }
     }
 }

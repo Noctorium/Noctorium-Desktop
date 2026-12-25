@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +39,7 @@ import app.noctorium.ui.skins.Text
  */
 
 /** The codes there are, by what is typed for them. Typed in any case, with spaces either side or not. */
-internal enum class ExperimentalCode(val code: String, val what: String) {
+internal enum class ExperimentalCode(val code: String, what: String) {
     /** Closes Noctorium, as Quit does. Nothing actually crashes. */
     CRASH("crash", "Closes Noctorium."),
 
@@ -46,6 +47,9 @@ internal enum class ExperimentalCode(val code: String, val what: String) {
     SHADOW("sh@d0w", "A theme of its own."),
     SHADOW_CHAOS("sh@d0w2", "Chaos Control."),
     ;
+
+    private val whatInEnglish = what
+    val what: String get() = t(whatInEnglish)
 
     companion object {
         fun find(typed: String): ExperimentalCode? = entries.firstOrNull { it.code.equals(typed.trim(), ignoreCase = true) }
@@ -63,7 +67,7 @@ internal fun ExperimentalSettingsPanel(preferences: NoctoriumPreferences, state:
     var takeover by remember { mutableStateOf(false) }
     val enter: () -> Unit = {
         when (ExperimentalCode.find(typed)) {
-            ExperimentalCode.CRASH -> if (quit != null) quit() else answer = "Nothing to close here."
+            ExperimentalCode.CRASH -> if (quit != null) quit() else answer = t("Nothing to close here.")
             // The theme is saved at once, under the takeover, and is there when Noctorium is opened again.
             ExperimentalCode.SHADOW -> {
                 state.unlockShadowTheme()
@@ -73,23 +77,23 @@ internal fun ExperimentalSettingsPanel(preferences: NoctoriumPreferences, state:
                 state.unlockShadowChaosTheme()
                 takeover = true
             }
-            null -> answer = if (typed.isBlank()) null else "Nothing happens. Not yet, anyway."
+            null -> answer = if (typed.isBlank()) null else t("Nothing happens. Not yet, anyway.")
         }
         typed = ""
     }
     if (takeover) {
         ShadowTakeover {
             takeover = false
-            if (quit != null) quit() else answer = "Something changed."
+            if (quit != null) quit() else answer = t("Something changed.")
         }
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = chromePadding(bottom = 24.dp)) {
         item {
             SettingsPanelCard {
-                CardHeading(Icons.Default.Terminal, "Codes")
+                CardHeading(Icons.Default.Terminal, t("Codes"))
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Things that are not settings yet. Type a code and press Enter.",
+                    t("Things that are not settings yet. Type a code and press Enter."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -99,13 +103,13 @@ internal fun ExperimentalSettingsPanel(preferences: NoctoriumPreferences, state:
                         typed,
                         { typed = it.take(64); answer = null },
                         Modifier.width(320.dp).tracksTyping(),
-                        label = { Text("Code") },
+                        label = { Text(t("Code")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { enter() }),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Button(enter, enabled = typed.isNotBlank()) { Text("Enter") }
+                    Button(enter, enabled = typed.isNotBlank()) { Text(t("Enter")) }
                 }
                 answer?.let {
                     Spacer(Modifier.height(8.dp))
@@ -125,18 +129,17 @@ internal fun ExperimentalSettingsPanel(preferences: NoctoriumPreferences, state:
 private fun ShadowPictureCard(picture: String, state: AppState) {
     var refused by remember { mutableStateOf(false) }
     SettingsPanelCard {
-        CardHeading(Icons.Default.Image, "Your picture")
+        CardHeading(Icons.Default.Image, t("Your picture"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Put a picture of your own behind this theme. It is copied into Noctorium's folder on this computer " +
-                "and goes nowhere else.",
+            t("Put a picture of your own behind this theme. It is copied into Noctorium's folder on this computer and goes nowhere else."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Button({
-                val chosen = chooseFile("Choose a picture", "*.png;*.jpg;*.jpeg;*.webp;*.gif") { name ->
+                val chosen = chooseFile(t("Choose a picture"), "*.png;*.jpg;*.jpeg;*.webp;*.gif") { name ->
                     name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif")
                 }
                 if (chosen != null) {
@@ -144,19 +147,19 @@ private fun ShadowPictureCard(picture: String, state: AppState) {
                     refused = kept == null
                     if (kept != null) state.setShadowPicture(kept.toString())
                 }
-            }) { Text(if (picture.isBlank()) "Add a picture" else "Change picture") }
+            }) { Text(if (picture.isBlank()) t("Add a picture") else t("Change picture")) }
             if (picture.isNotBlank()) {
                 OutlinedButton({
                     ShadowPicture.forget()
                     state.setShadowPicture("")
                     refused = false
-                }) { Text("Remove") }
+                }) { Text(t("Remove")) }
             }
         }
         if (refused) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "That is not a picture Noctorium can use: a PNG, JPEG, WebP or GIF of 25 MB or less.",
+                t("That is not a picture Noctorium can use: a PNG, JPEG, WebP or GIF of 25 MB or less."),
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
             )

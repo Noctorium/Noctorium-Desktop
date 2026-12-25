@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +29,7 @@ import app.noctorium.ui.skins.Surface
 import app.noctorium.ui.skins.Text
 
 /** The switch for the note, by the name Settings and its search know it by. */
-internal const val CLOSE_MATCH_WARNING = "Warn when lyrics are a close match"
+internal val CLOSE_MATCH_WARNING: String get() = t("Warn when lyrics are a close match")
 
 /** The songs whose close-match note was closed: closed for that song until Noctorium is next opened. */
 internal object CloseMatchNotes {
@@ -56,7 +57,7 @@ internal fun CloseMatchNote(result: LyricsResult?, trackKey: String, state: AppS
             Icon(Icons.Default.Info, null, Modifier.size(14.dp), tint = tint)
             Spacer(Modifier.width(7.dp))
             Text(
-                "Close match: “${match.title}” by ${match.artist}. May not be this song's lyrics.",
+                t("Close match: “{0}” by {1}. May not be this song's lyrics.", match.title, match.artist),
                 Modifier.weight(1f).padding(vertical = 5.dp),
                 fontSize = 11.sp,
                 maxLines = 2,
@@ -64,7 +65,7 @@ internal fun CloseMatchNote(result: LyricsResult?, trackKey: String, state: AppS
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             IconButton({ CloseMatchNotes.closed += trackKey }, Modifier.size(26.dp)) {
-                Icon(Icons.Default.Close, "Hide this note for this song", Modifier.size(13.dp))
+                Icon(Icons.Default.Close, t("Hide this note for this song"), Modifier.size(13.dp))
             }
         }
     }

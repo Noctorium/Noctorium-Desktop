@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +40,7 @@ internal fun ClearAllButThisSongButton(enabled: Boolean, short: Boolean = false,
     TextButton(clear, enabled = enabled) {
         Icon(Icons.Default.PlaylistRemove, null, Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (short) "Clear others" else "Clear all but this song", fontSize = 12.sp, maxLines = 1)
+        Text(if (short) t("Clear others") else t("Clear all but this song"), fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -50,7 +51,7 @@ internal fun StopAfterThisSongButton(on: Boolean, enabled: Boolean, short: Boole
         Icon(Icons.Default.StopCircle, null, Modifier.size(16.dp), tint = if (on) MaterialTheme.colorScheme.primary else ink(.7f))
         Spacer(Modifier.width(6.dp))
         Text(
-            if (short) "Stop after" else "Stop after this song",
+            if (short) t("Stop after") else t("Stop after this song"),
             fontSize = 12.sp,
             maxLines = 1,
             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -69,7 +70,7 @@ internal fun StopAfterChip(queue: QueueState, state: AppState) {
     AssistChip(
         onClick = state::toggleStopAfterCurrent,
         enabled = queue.current != null,
-        label = { Text(if (on) "Stopping after this song" else "Stop after this song") },
+        label = { Text(if (on) t("Stopping after this song") else t("Stop after this song")) },
         leadingIcon = { Icon(Icons.Default.StopCircle, null, Modifier.size(18.dp)) },
         colors = AssistChipDefaults.assistChipColors(
             containerColor = if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
@@ -84,13 +85,13 @@ internal fun StopAfterChip(queue: QueueState, state: AppState) {
 internal fun QueueMenuExtras(queue: QueueState, state: AppState, close: () -> Unit) {
     val stopAfter by state.stopAfterCurrent.collectAsState()
     DropdownMenuItem(
-        text = { Text("Clear all but this song") },
+        text = { Text(t("Clear all but this song")) },
         leadingIcon = { Icon(Icons.Default.PlaylistRemove, null) },
         enabled = canClearAllButCurrent(queue),
         onClick = { state.clearAllButCurrent(); close() },
     )
     DropdownMenuItem(
-        text = { Text("Stop after this song") },
+        text = { Text(t("Stop after this song")) },
         leadingIcon = { if (stopAfter) MenuCheck(true) else Icon(Icons.Default.StopCircle, null) },
         enabled = queue.current != null,
         onClick = { state.toggleStopAfterCurrent(); close() },

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,10 +80,10 @@ internal fun SettingsSearchBox(
         onValueChange = search,
         leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(if (classic) 14.dp else 22.dp)) },
         trailingIcon = if (query.isEmpty()) null else {
-            { IconButton({ search("") }, Modifier.size(if (classic) 16.dp else 32.dp)) { Icon(Icons.Default.Close, "Clear the search", Modifier.size(if (classic) 12.dp else 18.dp)) } }
+            { IconButton({ search("") }, Modifier.size(if (classic) 16.dp else 32.dp)) { Icon(Icons.Default.Close, t("Clear the search"), Modifier.size(if (classic) 12.dp else 18.dp)) } }
         },
-        label = if (classic) { { Text("Find a setting:") } } else null,
-        placeholder = { Text("Search settings: try “dark mode”, “louder” or “hotkeys”") },
+        label = if (classic) { { Text(t("Find a setting:")) } } else null,
+        placeholder = { Text(t("Search settings: try “dark mode”, “louder” or “hotkeys”")) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
@@ -121,7 +122,7 @@ internal fun LazyListScope.settingsResults(
     }
     item(key = "settings-found") {
         Text(
-            if (matches.size == 1) "One setting" else "${matches.size} settings",
+            if (matches.size == 1) t("One setting") else t("{0} settings", matches.size),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, start = 2.dp),
@@ -138,9 +139,9 @@ private fun NothingFound(query: String) {
         Icon(Icons.Default.SearchOff, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Column {
-            Text("No setting matches “${query.trim()}”", fontWeight = FontWeight.SemiBold)
+            Text(t("No setting matches “{0}”", query.trim()), fontWeight = FontWeight.SemiBold)
             Text(
-                "Try another word for it, or fewer words.",
+                t("Try another word for it, or fewer words."),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -160,11 +161,11 @@ private fun FoundSettingRow(found: FoundSetting, query: String, chosen: Boolean,
     val title = highlighted(entry.title, query, if (classic) null else accent)
     val why = listOfNotNull(
         when (found.match.kind) {
-            SettingMatchKind.KEYWORD -> found.match.keyword?.let { "Also called “$it”" }
-            SettingMatchKind.SECTION -> "In ${found.setting.where}"
+            SettingMatchKind.KEYWORD -> found.match.keyword?.let { t("Also called “{0}”", it) }
+            SettingMatchKind.SECTION -> t("In {0}", found.setting.where)
             else -> null
         },
-        found.setting.onlyWhen?.let { "There $it" },
+        found.setting.onlyWhen?.let { t("There {0}", it) },
     ).joinToString(" · ").ifEmpty { null }
     if (classic) {
         ListRow(open, shape = RectangleShape, color = androidx.compose.ui.graphics.Color.Transparent, selected = chosen) {
@@ -214,7 +215,7 @@ private fun FoundSettingRow(found: FoundSetting, query: String, chosen: Boolean,
             }
             if (chosen) {
                 Spacer(Modifier.width(10.dp))
-                Text("Enter", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("Enter"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

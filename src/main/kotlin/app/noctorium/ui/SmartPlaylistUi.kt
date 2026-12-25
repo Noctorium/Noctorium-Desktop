@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -90,15 +91,15 @@ internal fun SmartPlaylistDialog(
         text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (readyMade) {
-                    OutlinedTextField(name, { name = it.take(120) }, label = { Text("Playlist name") }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
-                    Text("Start from", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(name, { name = it.take(120) }, label = { Text(t("Playlist name")) }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
+                    Text(t("Start from"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SmartPlaylists.READY_MADE.forEach { (made, madeRules) ->
                             OutlinedButton({ name = made; rules = madeRules }) { Text(made, fontSize = 12.sp) }
                         }
                     }
                 }
-                ChoiceRow("Songs that match", listOf(true, false), rules.matchAll, { if (it) "Every rule" else "Any rule" }) { rules = rules.copy(matchAll = it) }
+                ChoiceRow(t("Songs that match"), listOf(true, false), rules.matchAll, { if (it) t("Every rule") else t("Any rule") }) { rules = rules.copy(matchAll = it) }
                 rules.rules.forEachIndexed { index, rule ->
                     RuleRow(rule, { changed -> rules = rules.copy(rules = rules.rules.toMutableList().also { it[index] = changed }) }) {
                         rules = rules.copy(rules = rules.rules.filterIndexed { at, _ -> at != index })
@@ -106,19 +107,19 @@ internal fun SmartPlaylistDialog(
                 }
                 AddRule { kind -> rules = rules.copy(rules = rules.rules + kind.fresh()) }
                 if (rules.rules.isEmpty()) {
-                    Text("With no rules, every song played here or in your playlists.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    Text(t("With no rules, every song played here or in your playlists."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
-                ChoiceRow("At most", listOf(25, 50, 100, 200, SmartPlaylists.MAX_LIMIT), rules.limit, { "$it songs" }) { rules = rules.copy(limit = it) }
-                ChoiceRow("In order", SmartOrder.entries, rules.order, SmartOrder::label) { rules = rules.copy(order = it) }
+                ChoiceRow(t("At most"), listOf(25, 50, 100, 200, SmartPlaylists.MAX_LIMIT), rules.limit, { t("{0} songs", it) }) { rules = rules.copy(limit = it) }
+                ChoiceRow(t("In order"), SmartOrder.entries, rules.order, SmartOrder::label) { rules = rules.copy(order = it) }
                 Text(
-                    "Chosen from the songs played on this computer and the songs in your playlists, again each time it is opened.",
+                    t("Chosen from the songs played on this computer and the songs in your playlists, again each time it is opened."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
             }
         },
-        confirmButton = { Button({ finish(name, rules) }, enabled = name.isNotBlank()) { Text(if (readyMade) "Create" else "Save") } },
-        dismissButton = { OutlinedButton({ finish(null, null) }) { Text("Cancel") } },
+        confirmButton = { Button({ finish(name, rules) }, enabled = name.isNotBlank()) { Text(if (readyMade) t("Create") else t("Save")) } },
+        dismissButton = { OutlinedButton({ finish(null, null) }) { Text(t("Cancel")) } },
     )
 }
 
@@ -133,12 +134,12 @@ private fun RuleRow(rule: SmartRule, change: (SmartRule) -> Unit, remove: () -> 
                 singleLine = true,
                 modifier = Modifier.width(110.dp).tracksTyping(),
             )
-            "text" -> OutlinedTextField(rule.text, { change(rule.copy(text = it.take(80))) }, singleLine = true, placeholder = { Text("Name") }, modifier = Modifier.width(200.dp).tracksTyping())
+            "text" -> OutlinedTextField(rule.text, { change(rule.copy(text = it.take(80))) }, singleLine = true, placeholder = { Text(t("Name")) }, modifier = Modifier.width(200.dp).tracksTyping())
             "service" -> ServicePicker(rule.text) { change(rule.copy(text = it)) }
             else -> Spacer(Modifier.width(1.dp))
         }
         Spacer(Modifier.weight(1f))
-        IconButton(remove) { Icon(Icons.Default.Close, "Remove this rule", Modifier.size(18.dp)) }
+        IconButton(remove) { Icon(Icons.Default.Close, t("Remove this rule"), Modifier.size(18.dp)) }
     }
 }
 
@@ -159,7 +160,7 @@ private fun ServicePicker(code: String, choose: (String) -> Unit) {
 private fun AddRule(add: (SmartRuleKind) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column {
-        TextButton({ open = true }) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Add a rule") }
+        TextButton({ open = true }) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Add a rule")) }
         DropdownMenu(open, { open = false }) {
             SmartRuleKind.entries.forEach { kind ->
                 DropdownMenuItem({ Text(kind.label) }, { open = false; add(kind) })

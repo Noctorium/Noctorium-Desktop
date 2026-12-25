@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -115,7 +116,7 @@ internal data class BangChip(val typed: String, val service: String, val mode: S
 internal fun bangChip(text: String): BangChip? = SearchBangs.parse(text).bang?.let { BangChip(it.typed, serviceName(it.mode), it.mode) }
 
 /** A search's services as the bar names them: "every service" for !all, which the Search page calls Hybrid. */
-internal fun serviceName(mode: SearchMode): String = if (mode == SearchMode.HYBRID) "Every service" else mode.displayName
+internal fun serviceName(mode: SearchMode): String = if (mode == SearchMode.HYBRID) t("Every service") else mode.displayName
 
 /**
  * The songs the bar lists for [text]: the application's search results, once they are the results for exactly
@@ -179,7 +180,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
             }
             QuickKey.QUEUE -> results.getOrNull(chosen)?.let { track ->
                 state.addToQueue(track)
-                note = "Added “${track.title}” to the queue"
+                note = t("Added “{0}” to the queue", track.title)
             }
             QuickKey.OPEN_PAGE -> {
                 state.navigate(Destination.SEARCH)
@@ -215,27 +216,27 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
     }
 
     val searching = (text.isNotBlank() || radio) && ui.searchQuery == text && ui.searchLoading
-    val where = if (radio) "radio" else chip?.service ?: serviceName(ui.searchMode)
-    val other = if (radio) "Music" else "Radio"
+    val where = if (radio) t("radio") else chip?.service ?: serviceName(ui.searchMode)
+    val other = if (radio) t("Music") else t("Radio")
     val footer = when {
         note != null -> note!!
-        radio -> "↑↓ choose  ·  Enter tune in  ·  $command+F again for $other  ·  $command+Enter all stations  ·  Esc close"
-        text.isBlank() -> "$command+F again for Radio  ·  start or end with !ytm, !sc, !sp, !bc, !am, !dz, !td or !all for one service"
-        else -> "↑↓ choose  ·  Enter play  ·  Shift+Enter add to queue  ·  $command+F again for $other  ·  $command+Enter all results  ·  Esc close"
+        radio -> t("↑↓ choose  ·  Enter tune in  ·  {0}+F again for {1}  ·  {2}+Enter all stations  ·  Esc close", command, other, command)
+        text.isBlank() -> t("{0}+F again for Radio  ·  start or end with !ytm, !sc, !sp, !bc, !am, !dz, !td or !all for one service", command)
+        else -> t("↑↓ choose  ·  Enter play  ·  Shift+Enter add to queue  ·  {0}+F again for {1}  ·  {2}+Enter all results  ·  Esc close", command, other, command)
     }
 
     if (skinned()) {
         val window: @Composable () -> Unit = {
-            SkinWindow(title = { Text("Quick search") }, modifier = modifier, onClose = { leave(QuickExit.CLOSED) }) {
+            SkinWindow(title = { Text(t("Quick search")) }, modifier = modifier, onClose = { leave(QuickExit.CLOSED) }) {
                 Column(Modifier.padding(10.dp)) {
                     SearchKindPicker(ui.searchKind, ::switchKind, kinds = quickKinds)
                     Spacer(Modifier.height(4.dp))
                     OutlinedTextField(
                         value = text,
                         onValueChange = type,
-                        label = { Text("Search for:") },
+                        label = { Text(t("Search for:")) },
                         prefix = chip?.let { { SkinBangChip(it) } },
-                        placeholder = { Text(if (radio) "A station, a city, a kind of music" else "A song, an artist, an album") },
+                        placeholder = { Text(if (radio) t("A station, a city, a kind of music") else t("A song, an artist, an album")) },
                         singleLine = true,
                         visualTransformation = BangHighlight(chip, MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).tracksTyping().then(keys),
@@ -271,7 +272,7 @@ internal fun QuickSearchBar(state: AppState, leave: (QuickExit) -> Unit, modifie
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) {
-                        Text(if (radio) "A station, a city, or “jazz”" else "Search, or try “!ytm daft punk”", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
+                        Text(if (radio) t("A station, a city, or “jazz”") else t("Search, or try “!ytm daft punk”"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
                     }
                     BasicTextField(
                         value = text,
@@ -310,16 +311,16 @@ private fun QuickResultsList(results: List<Track>, chosen: Int, searching: Boole
         results.isNotEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(if (classic) 0.dp else 2.dp)) {
             results.forEachIndexed { index, track -> QuickResultRow(track, index == chosen) { play(index) } }
         }
-        radio && (searching || ui.searchQuery != text) -> QuickLine("Tuning in to the world's stations…")
+        radio && (searching || ui.searchQuery != text) -> QuickLine(t("Tuning in to the world's stations…"))
         radio && ui.errorMessage != null -> QuickLine(ui.errorMessage.orEmpty(), error = true)
-        radio -> QuickLine("No station called “${text.trim()}”. Try a city, or a kind of music such as “jazz”.")
+        radio -> QuickLine(t("No station called “{0}”. Try a city, or a kind of music such as “jazz”.", text.trim()))
         text.isBlank() || SearchBangs.parse(text).query.isBlank() -> QuickLine(
-            if (text.isBlank()) "Songs from every service you search, as you type." else "Searching $where. Now type what to look for.",
+            if (text.isBlank()) t("Songs from every service you search, as you type.") else t("Searching {0}. Now type what to look for.", where),
         )
-        searching || ui.searchQuery != text -> QuickLine("Searching $where…")
+        searching || ui.searchQuery != text -> QuickLine(t("Searching {0}…", where))
         ui.errorMessage != null -> QuickLine(ui.errorMessage.orEmpty(), error = true)
-        app.noctorium.domain.hasMusicLink(text) -> QuickLine("A music link: Enter plays it.")
-        else -> QuickLine("Nothing on $where for “${SearchBangs.parse(text).query}”.")
+        app.noctorium.domain.hasMusicLink(text) -> QuickLine(t("A music link: Enter plays it."))
+        else -> QuickLine(t("Nothing on {0} for “{1}”.", where, SearchBangs.parse(text).query))
     }
 }
 
@@ -367,7 +368,7 @@ private fun QuickResultRow(track: Track, chosen: Boolean, play: () -> Unit) {
         ProviderBadge(track.provider, compact = true)
         if (chosen) {
             Spacer(Modifier.width(10.dp))
-            Text("Enter", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("Enter"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.noctorium.ui
 
+import app.noctorium.language.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,21 +105,21 @@ internal fun playsOnSpotify(track: Track?, spotify: SpotifyConnectionState): Boo
 internal fun spotifySummary(spotify: SpotifyConnectionState, imported: Int = 0): String {
     val name = spotify.accountName.takeIf(String::isNotBlank)
     return when {
-        spotify.connecting -> "Waiting for Spotify…"
+        spotify.connecting -> t("Waiting for Spotify…")
         !spotify.connected -> spotifyWithoutSignInLine(spotify.publicPlaylists.size, imported)
-            ?: "Connect any account, or Premium to play on Spotify"
-        spotify.playsOnSpotify -> listOfNotNull(name, "Premium · songs play on Spotify").joinToString(" · ")
-        spotify.canPlay -> listOfNotNull(name, "Premium · songs matched on YouTube Music").joinToString(" · ")
-        name != null -> "Reading $name's library"
-        else -> "Your Spotify library is connected"
+            ?: t("Connect any account, or Premium to play on Spotify")
+        spotify.playsOnSpotify -> listOfNotNull(name, t("Premium · songs play on Spotify")).joinToString(" · ")
+        spotify.canPlay -> listOfNotNull(name, t("Premium · songs matched on YouTube Music")).joinToString(" · ")
+        name != null -> t("Reading {0}'s library", name)
+        else -> t("Your Spotify library is connected")
     }
 }
 
 /** What is said under a device's name: what sort of thing it is, and anything Spotify said about it. */
 internal fun spotifyDeviceLine(device: SpotifyDevice): String = listOfNotNull(
     device.type.takeIf(String::isNotBlank),
-    "playing now".takeIf { device.isActive },
-    "Spotify won't take commands for it".takeIf { device.isRestricted },
+    t("playing now").takeIf { device.isActive },
+    t("Spotify won't take commands for it").takeIf { device.isRestricted },
 ).joinToString(" · ")
 
 /**
@@ -166,7 +167,7 @@ internal fun playingOnSpotify(state: AppState): Boolean {
 internal fun OnSpotifyMark() {
     // Spotify's own green is too pale to read as writing on a light page, so a deeper one there.
     val green = if (MaterialTheme.colorScheme.background.luminance() > .5f) Color(0xFF117A37) else SPOTIFY_GREEN
-    HoverHint("Spotify plays this song in your own Spotify app") {
+    HoverHint(t("Spotify plays this song in your own Spotify app")) {
         Row(
             Modifier
                 .clip(RoundedCornerShape(6.dp))
@@ -177,7 +178,7 @@ internal fun OnSpotifyMark() {
             Icon(Icons.Default.Speaker, null, Modifier.size(11.dp), tint = green)
             Spacer(Modifier.width(3.dp))
             Text(
-                "On Spotify",
+                t("On Spotify"),
                 color = green,
                 fontSize = 10.sp,
                 lineHeight = 12.sp,
@@ -230,17 +231,17 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                     Text(
                         when {
                             spotify.connected && spotify.accountName.isNotBlank() -> spotify.accountName
-                            spotify.connected -> "Spotify connected"
-                            else -> "Spotify not connected"
+                            spotify.connected -> t("Spotify connected")
+                            else -> t("Spotify not connected")
                         },
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
                         when {
-                            spotify.playsOnSpotify -> "Your library and likes, with songs played in your Spotify app"
-                            spotify.connected -> "Your library and likes, with songs matched on YouTube Music"
-                            else -> "Your playlists, Liked Songs and search, and with Premium, playing on Spotify"
+                            spotify.playsOnSpotify -> t("Your library and likes, with songs played in your Spotify app")
+                            spotify.connected -> t("Your library and likes, with songs matched on YouTube Music")
+                            else -> t("Your playlists, Liked Songs and search, and with Premium, playing on Spotify")
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
@@ -249,32 +250,28 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                 if (spotify.connected && spotify.canPlay) PremiumTag()
             }
             Spacer(Modifier.height(9.dp))
-            AccountFact("Your Spotify playlists and Liked Songs appear in your library, in Spotify's order.")
-            AccountFact("A heart on a Spotify song saves it to your Liked Songs, and taking the heart off removes it.")
-            AccountFact("Spotify can be searched on its own, and Home gets your top songs and what you played lately.")
+            AccountFact(t("Your Spotify playlists and Liked Songs appear in your library, in Spotify's order."))
+            AccountFact(t("A heart on a Spotify song saves it to your Liked Songs, and taking the heart off removes it."))
+            AccountFact(t("Spotify can be searched on its own, and Home gets your top songs and what you played lately."))
             AccountFact(
-                "Without Premium, each song is matched on YouTube Music and played from there. A song that cannot " +
-                    "be found is reported rather than swapped for another.",
+                t("Without Premium, each song is matched on YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another."),
             )
-            AccountFact("With Premium, Spotify plays the song in your own Spotify app. Noctorium never decodes Spotify's audio.")
+            AccountFact(t("With Premium, Spotify plays the song in your own Spotify app. Noctorium never decodes Spotify's audio."))
             AccountFact(
-                "No sign-in is needed to follow public playlists by their links, or to import your own playlists and " +
-                    "Liked Songs from Spotify's data download. Both are further down this page.",
+                t("No sign-in is needed to follow public playlists by their links, or to import your own playlists and Liked Songs from Spotify's data download. Both are further down this page."),
             )
         }
 
         SettingsPanelCard {
-            Text("Connect", fontWeight = FontWeight.SemiBold)
+            Text(t("Sign in"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
                 if (!spotify.configured) {
-                    "Connecting goes through a Spotify app of yours, so it waits until one is saved below."
+                    t("Connecting goes through a Spotify app of yours, so it waits until one is saved below.")
                 } else if (spotify.ownApp) {
-                    "Both sign in through your own Spotify app, in your browser. Connecting with the other one " +
-                        "switches to it."
+                    t("Both sign in through your own Spotify app, in your browser. Connecting with the other one switches to it.")
                 } else {
-                    "Both sign in on Spotify's own page, in your browser, with nothing to set up first. Connecting " +
-                        "with the other one switches to it."
+                    t("Both sign in on Spotify's own page, in your browser, with nothing to set up first. Connecting with the other one switches to it.")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
@@ -282,11 +279,10 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
             Spacer(Modifier.height(13.dp))
             SignInOption(
                 title = "Spotify",
-                text = "Any account. Your playlists and Liked Songs in the library, hearts that save to Liked Songs, " +
-                    "Spotify in search and two rows on Home. Songs play matched on YouTube Music.",
+                text = t("Any account. Your playlists and Liked Songs in the library, hearts that save to Liked Songs, Spotify in search and two rows on Home. Songs play matched on YouTube Music."),
                 inUse = spotify.connected && !spotify.canPlay,
-                button = "Connect Spotify",
-                again = "Reconnect Spotify",
+                button = t("Connect Spotify"),
+                again = t("Reconnect Spotify"),
                 enabled = canConnect,
                 // Quiet once Premium is in use: from there it is a step down, and should not be the button the
                 // page offers loudest.
@@ -296,20 +292,17 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
             Spacer(Modifier.height(9.dp))
             SignInOption(
                 title = "Spotify Premium",
-                text = "All of that, and Spotify songs play on Spotify itself: in your own Spotify app, on this " +
-                    "computer, your phone or a speaker, so keep Spotify open somewhere. Noctorium tells it what to " +
-                    "play, and never decodes Spotify's audio.",
-                note = "While a Spotify app is in development mode, Spotify plays for it only if the account that " +
-                    "owns the app has Premium too.",
+                text = t("All of that, and Spotify songs play on Spotify itself: in your own Spotify app, on this computer, your phone or a speaker, so keep Spotify open somewhere. Noctorium tells it what to play, and never decodes Spotify's audio."),
+                note = t("While a Spotify app is in development mode, Spotify plays for it only if the account that owns the app has Premium too."),
                 inUse = spotify.connected && spotify.canPlay,
-                button = "Connect Spotify Premium",
-                again = "Reconnect Spotify Premium",
+                button = t("Connect Spotify Premium"),
+                again = t("Reconnect Spotify Premium"),
                 enabled = canConnect,
                 connect = state::connectSpotifyPremium,
             )
             if (spotify.connected) {
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(state::disconnectSpotify) { Text("Disconnect") }
+                OutlinedButton(state::disconnectSpotify) { Text(t("Disconnect")) }
             }
             spotify.message?.let { message ->
                 Spacer(Modifier.height(11.dp))
@@ -335,26 +328,25 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Use your own Spotify app", fontWeight = FontWeight.SemiBold)
+                    Text(t("Use your own Spotify app"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (spotify.ownApp) "In use" else if (spotify.configured) "Optional" else "Needed first",
+                        if (spotify.ownApp) t("In use") else if (spotify.configured) t("Optional") else t("Needed first"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
                 }
-                Icon(if (ownAppOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (ownAppOpen) "Fold away" else "Show")
+                Icon(if (ownAppOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (ownAppOpen) t("Fold away") else t("Show"))
             }
             if (ownAppOpen) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Spotify lets Noctorium sign in through an app registered to you. It takes a minute and never " +
-                        "expires. While the app is in development mode, you, its owner, need Premium.",
+                    t("Spotify lets Noctorium sign in through an app registered to you. It takes a minute and never expires. While the app is in development mode, you, its owner, need Premium."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(13.dp))
-                SetupStep(1, "Open Spotify's developer dashboard and create an app. Any name will do.")
-                SetupStep(2, "Add this exact address to the app's Redirect URIs, and tick the Web API:")
+                SetupStep(1, t("Open Spotify's developer dashboard and create an app. Any name will do."))
+                SetupStep(2, t("Add this exact address to the app's Redirect URIs, and tick the Web API:"))
                 Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = .7f),
                     shape = RoundedCornerShape(9.dp),
@@ -367,30 +359,29 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                         SelectionContainer { Text(redirect, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
                         Spacer(Modifier.width(8.dp))
                         IconButton(state::copySpotifyRedirectUri, Modifier.size(26.dp)) {
-                            Icon(Icons.Default.ContentCopy, "Copy the redirect address", Modifier.size(15.dp))
+                            Icon(Icons.Default.ContentCopy, t("Copy the redirect address"), Modifier.size(15.dp))
                         }
                     }
                 }
-                SetupStep(3, "Copy the app's Client ID from its settings, paste it below, and connect again.")
+                SetupStep(3, t("Copy the app's Client ID from its settings, paste it below, and connect again."))
                 Spacer(Modifier.height(11.dp))
                 OutlinedButton(state::openSpotifyDashboard) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Open Spotify's dashboard")
+                    Text(t("Open Spotify's dashboard"))
                 }
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     clientId,
                     { clientId = it.trim().take(64) },
                     label = { Text("Client ID") },
-                    placeholder = { Text("32 characters from the dashboard") },
+                    placeholder = { Text(t("32 characters from the dashboard")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "An identifier and not a password, so it is kept in your settings file. The sign-in itself is " +
-                        "stored encrypted for your account on this computer.",
+                    t("An identifier and not a password, so it is kept in your settings file. The sign-in itself is stored encrypted for your account on this computer."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -402,10 +393,10 @@ internal fun SpotifySettingsPanel(settings: SettingsState, state: AppState) {
                     ) {
                         Icon(Icons.Default.Save, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
-                        Text("Use this app")
+                        Text(t("Use this app"))
                     }
                     if (spotify.ownApp) {
-                        OutlinedButton({ clientId = ""; state.setSpotifyClientId("") }) { Text("Remove") }
+                        OutlinedButton({ clientId = ""; state.setSpotifyClientId("") }) { Text(t("Remove")) }
                     }
                 }
             }
@@ -442,7 +433,7 @@ private fun SignInOption(
                 if (inUse) {
                     Icon(Icons.Default.CheckCircle, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(5.dp))
-                    Text("In use", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(t("In use"), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -483,14 +474,14 @@ private fun SignInOption(
 @Composable
 private fun SpotifyPlaybackCard(spotify: SpotifyConnectionState, state: AppState) {
     SettingsPanelCard {
-        Text("Where Spotify songs play", fontWeight = FontWeight.SemiBold)
+        Text(t("Where Spotify songs play"), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(10.dp))
         ToggleRow(
-            "Play Spotify songs on Spotify",
+            t("Play Spotify songs on Spotify"),
             when {
-                !spotify.canPlay -> "Needs the Premium sign-in above. Until then they are matched on YouTube Music."
-                spotify.playsOnSpotify -> "In your Spotify app, on the device below."
-                else -> "Off: they are matched on YouTube Music and play here."
+                !spotify.canPlay -> t("Needs the Premium sign-in above. Until then they are matched on YouTube Music.")
+                spotify.playsOnSpotify -> t("In your Spotify app, on the device below.")
+                else -> t("Off: they are matched on YouTube Music and play here.")
             },
             spotify.playsOnSpotify,
             enabled = spotify.canPlay,
@@ -499,10 +490,9 @@ private fun SpotifyPlaybackCard(spotify: SpotifyConnectionState, state: AppState
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Play on", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("Play on"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Spotify has to be open there: a phone, a computer, a speaker or a browser tab signed in to the " +
-                            "same account.",
+                        t("Spotify has to be open there: a phone, a computer, a speaker or a browser tab signed in to the same account."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -510,14 +500,14 @@ private fun SpotifyPlaybackCard(spotify: SpotifyConnectionState, state: AppState
                 TextButton(state::refreshSpotifyDevices) {
                     Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Refresh", fontSize = 12.sp)
+                    Text(t("Refresh"), fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(8.dp))
             DeviceChoice(
                 Icons.Default.Devices,
-                "Any active device",
-                "Whichever one Spotify is playing on",
+                t("Any active device"),
+                t("Whichever one Spotify is playing on"),
                 selected = spotify.device.isBlank(),
                 enabled = true,
             ) { state.chooseSpotifyDevice("") }
@@ -533,7 +523,7 @@ private fun SpotifyPlaybackCard(spotify: SpotifyConnectionState, state: AppState
             if (spotify.devices.isEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Spotify has not said it is open anywhere. Open it on a phone or a computer, then refresh.",
+                    t("Spotify has not said it is open anywhere. Open it on a phone or a computer, then refresh."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -541,7 +531,7 @@ private fun SpotifyPlaybackCard(spotify: SpotifyConnectionState, state: AppState
             if (chosenDeviceAway(spotify.devices, spotify.device)) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "The device chosen before is not open just now, so songs go to whichever one Spotify is using.",
+                    t("The device chosen before is not open just now, so songs go to whichever one Spotify is using."),
                     color = MaterialTheme.colorScheme.tertiary,
                     fontSize = 11.sp,
                 )
