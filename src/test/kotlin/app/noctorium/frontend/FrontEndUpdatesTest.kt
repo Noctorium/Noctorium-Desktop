@@ -150,7 +150,8 @@ class FrontEndUpdatesTest {
 
     @Test
     fun `an open one is updated once it is closed`() = runBlocking {
-        release("1.0.0", seconds = 3)
+        // Long enough for the update to be fetched meanwhile, on a slow computer too.
+        release("1.0.0", seconds = 8)
         val frontEnds = frontEnds()
         assertNull(frontEnds.download(FrontEnd.RUST))
         assertNull(frontEnds.open(FrontEnd.RUST))
