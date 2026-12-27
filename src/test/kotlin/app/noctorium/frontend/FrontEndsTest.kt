@@ -20,8 +20,8 @@ class FrontEndsTest {
 
     @Test
     fun `each system lists its own front-ends`() {
-        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.WINUI, FrontEnd.RUST, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("windows") })
-        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.GTK, FrontEnd.RUST, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("linux") })
+        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.WINUI, FrontEnd.RUST, FrontEnd.SLINT, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("windows") })
+        assertEquals(listOf(FrontEnd.ELECTRON, FrontEnd.TAURI, FrontEnd.GTK, FrontEnd.RUST, FrontEnd.SLINT, FrontEnd.OVERLAY), FrontEnd.entries.filter { it.availableOn("linux") })
         assertFalse(FrontEnd.WINUI.availableOn("macos"))
     }
 

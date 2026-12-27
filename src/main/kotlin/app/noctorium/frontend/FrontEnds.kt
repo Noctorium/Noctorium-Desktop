@@ -60,6 +60,7 @@ enum class FrontEnd(
     GTK("gtk", "GTK", "Noctorium's screens in native GTK 4, in a GNOME-style window.", setOf("linux")),
     WINUI("winui", "WinUI 3", "Noctorium's screens in native WinUI 3, in a Windows 11 window with Mica.", setOf("windows")),
     RUST("rust", "Noctorium Rust", "Noctorium's screens in Rust, drawn with egui."),
+    SLINT("slint", "Noctorium Slint", "Noctorium's screens in Rust, drawn with Slint."),
     OVERLAY(
         "overlay", "Noctorium Overlay",
         "Now playing, the controls and the queue over windowed and borderless games (not exclusive fullscreen). Alt+Shift+N brings up the controls. This window stays open.",
@@ -105,8 +106,8 @@ sealed interface StartWith {
     data class WindowWithNotice(val notice: String) : StartWith
 }
 
-/** When the front-end Noctorium opened in place of its window closes: into the tray, or Noctorium quits too. */
-enum class AfterFrontEnd { TRAY, QUIT }
+/** When the front-end Noctorium opened in place of its window closes: into the tray, or Noctorium quits too. One that never got going leaves Noctorium's own window. */
+enum class AfterFrontEnd { TRAY, QUIT, WINDOW }
 
 fun startWith(chosen: FrontEnd?, installed: Boolean): StartWith = when {
     chosen == null -> StartWith.Window
@@ -115,8 +116,14 @@ fun startWith(chosen: FrontEnd?, installed: Boolean): StartWith = when {
 }
 
 /** Follows Noctorium's own close-to-tray setting, where there is a tray to close into. */
-fun afterFrontEnd(closeToTray: Boolean, trayExists: Boolean): AfterFrontEnd =
-    if (closeToTray && trayExists) AfterFrontEnd.TRAY else AfterFrontEnd.QUIT
+fun afterFrontEnd(closeToTray: Boolean, trayExists: Boolean, failed: Boolean = false): AfterFrontEnd = when {
+    failed -> AfterFrontEnd.WINDOW
+    closeToTray && trayExists -> AfterFrontEnd.TRAY
+    else -> AfterFrontEnd.QUIT
+}
+
+/** Whether a front-end that ended with [exitCode] after [seconds] could not start, rather than was closed. */
+fun failedToStart(exitCode: Int, seconds: Long): Boolean = exitCode != 0 && seconds < 15
 
 /**
  * The front-ends: downloaded from their own releases, kept in its folder and up to date there, and opened with the address of
@@ -379,6 +386,11 @@ class FrontEnds(
             }
         }
     }
+
+    /** Whether the front-end that closed last had never started: see [failedToStart]. */
+    @Volatile var lastFailed = false
+        private set
+
     /**
      * Opens [frontEnd] on this app's web player, served on this computer only. The main window hides while it is
      * open ([open]) and comes back when it closes. Null once it is open; otherwise what went wrong.
@@ -388,9 +400,12 @@ class FrontEnds(
         val process = launch(frontEnd).getOrElse { return it.message }
         mutableOpen.value = frontEnd
         set(frontEnd, FrontEndStatus.Open)
+        val since = System.nanoTime()
         process.onExit().thenRun {
+            lastFailed = failedToStart(process.exitValue(), (System.nanoTime() - since) / 1_000_000_000)
             mutableOpen.value = null
-            refresh(frontEnd)
+            // Not while an update goes in, from launch's own onExit: Windows moves no folder with a file open in it.
+            synchronized(places) { refresh(frontEnd) }
         }
         return null
     }

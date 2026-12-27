@@ -332,7 +332,7 @@ internal object SettingsIndex {
             setting("Lyrics light", "A soft light round the line being sung.", "shine")
         }
         page(SettingsPage.FRONT_END) {
-            setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "skin", "other app", "open with noctorium", "default", "at start")
+            setting("Front end", "Another look for Noctorium, downloaded here and drawn over this app.", "front end", "frontend", "electron", "tauri", "gtk", "winui", "rust", "slint", "skin", "other app", "open with noctorium", "default", "at start")
             setting("Keep front ends up to date", "Newer versions of the front ends and the overlay, by themselves.", "update front end", "auto update", "update overlay")
         }
         page(SettingsPage.OVERLAY) {
@@ -640,6 +640,12 @@ internal object SettingsIndex {
         }
 
         page(SettingsPage.STARTUP) {
+            if (SeeThroughWindow.canDrawFrame) {
+                setting(
+                    "Noctorium's own title bar", "A clean bar in the theme's colours, or the one your desktop puts on windows.",
+                    "title bar", "titlebar", "window decorations", "window frame", "window border", "window buttons", "server side decorations",
+                )
+            }
             setting("Closing the window", "What the close button does.", "close", "exit", "quit")
             setting(
                 "When you close Noctorium", "Quit, or keep playing in the tray.", "close to tray", "minimise to tray", "minimize to tray",

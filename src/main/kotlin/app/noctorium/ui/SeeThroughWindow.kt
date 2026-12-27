@@ -63,6 +63,9 @@ object SeeThroughWindow {
     /** Whether see-through means a window without a frame, drawn clear by Compose: Linux, with a compositor. */
     val frameless: Boolean get() = !inPlace && (linux || forceFrameless) && translucentWindows
 
+    /** Whether Noctorium's window has the title bar it draws itself, unless Settings says otherwise: Linux, where desktops' own differ most. */
+    val canDrawFrame: Boolean get() = linux || forceFrameless
+
     /** Whether this machine can show the desktop through the window at all, one way or the other. */
     val supported: Boolean get() = inPlace || frameless
 

@@ -28,4 +28,14 @@ class StartWithTest {
         assertEquals(AfterFrontEnd.QUIT, afterFrontEnd(closeToTray = false, trayExists = true))
         assertEquals(AfterFrontEnd.QUIT, afterFrontEnd(closeToTray = true, trayExists = false))
     }
+
+    @Test
+    fun `one that never started leaves Noctorium's own window`() {
+        assertEquals(AfterFrontEnd.WINDOW, afterFrontEnd(closeToTray = true, trayExists = true, failed = true))
+        assertEquals(AfterFrontEnd.WINDOW, afterFrontEnd(closeToTray = false, trayExists = false, failed = true))
+        assertEquals(true, failedToStart(exitCode = 1, seconds = 2))
+        // Closed by its listener, or gone wrong after a while in use.
+        assertEquals(false, failedToStart(exitCode = 0, seconds = 2))
+        assertEquals(false, failedToStart(exitCode = 1, seconds = 60))
+    }
 }

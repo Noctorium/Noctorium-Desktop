@@ -258,7 +258,14 @@ fun main(args: Array<String>) {
                     visible -> frontEndIsMain = false
                     else -> {
                         frontEndIsMain = false
-                        if (afterFrontEnd(desktop.closeToTray, trayAvailable) == AfterFrontEnd.QUIT) quit()
+                        when (afterFrontEnd(desktop.closeToTray, trayAvailable, frontEnds.lastFailed)) {
+                            AfterFrontEnd.QUIT -> quit()
+                            AfterFrontEnd.TRAY -> Unit
+                            AfterFrontEnd.WINDOW -> {
+                                startNotice = t("{0} closed right after it was opened. Choose another, or download it again, in Settings › Front end.", frontEnds.chosen.value?.title.orEmpty())
+                                open()
+                            }
+                        }
                     }
                 }
             }
@@ -401,12 +408,13 @@ fun main(args: Array<String>) {
         // Glass's window is drawn clear, which is settled as a window is first shown; so crossing between Glass and
         // another theme builds the window again, in the same place and size, with the player carrying on underneath
         // -- everything that lasts is held out here, not in it. On Linux it is also a window without the system's
-        // frame, since only that can be drawn clear there. See SeeThroughWindow.
+        // frame, since only that can be drawn clear there. See SeeThroughWindow. Every other window on Linux is without
+        // one too, with Noctorium's title bar in its place, unless Settings asks for the desktop's: also settled as it is shown.
         val glass = settings.preferences.seeThrough && SeeThroughWindow.supported
-        val frameless = glass && SeeThroughWindow.frameless
+        val frameless = (glass && SeeThroughWindow.frameless) || (SeeThroughWindow.canDrawFrame && !desktop.systemTitleBar)
         SeeThroughWindow.clearNextWindow = glass && SeeThroughWindow.inPlace
         SkiaRenderer.chooseFor(glass)
-        key(glass) {
+        key(glass, frameless) {
         Window(
             onCloseRequest = {
                 if (tray != null && desktop.closeToTray) {
@@ -432,7 +440,7 @@ fun main(args: Array<String>) {
             icon = remember(iconStyle) { BitmapPainter(AppIcon.image(256, iconStyle).toComposeImageBitmap()) },
             state = windowState,
             undecorated = frameless,
-            transparent = frameless,
+            transparent = glass && frameless,
         ) {
             window.minimumSize = Dimension(760, 560)
             LaunchedEffect(window) { frame.set(window) }
@@ -445,8 +453,8 @@ fun main(args: Array<String>) {
             }
             LaunchedEffect(raises) { if (raises > 0) raise(window) }
             // The title bar's close button asks as the frame's would, so closing into the tray works the same.
-            val titleBar: (@Composable () -> Unit)? = if (!frameless) null else {
-                { FramelessTitleBar(windowState) { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) } }
+            val titleBar: (@Composable (Pair<Int, Int>?) -> Unit)? = if (!frameless) null else {
+                { colours -> FramelessTitleBar(windowState, colours) { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) } }
             }
             NoctoriumApp(appState, window, DesktopHooks(globalHotKeys.state, quickSearchAsked, toggleWindow, quit, titleBar))
             startNotice?.let { notice ->

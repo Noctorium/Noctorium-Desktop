@@ -269,6 +269,11 @@ compose.desktop {
             )
         }
 
+        // The title bar Noctorium draws on Linux hands a drag to the window manager: see WindowManagerMove.
+        if (hostOs.startsWith("linux")) {
+            jvmArgs += listOf("--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        }
+
         nativeDistributions {
             /*
              * Every format each platform can actually produce.

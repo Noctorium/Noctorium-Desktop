@@ -402,7 +402,12 @@ fun NoctoriumApp(
       ) {
         // A first start: the setup, in place of everything else, until it is finished or skipped. See SetupStep.
         if (!preferences.setupDone) {
-            Surface(Modifier.fillMaxSize()) { FirstTimeSetup(appState) }
+            Surface(Modifier.fillMaxSize()) {
+                Column(if (desktop.titleBar != null) Modifier.border(1.dp, ink(.16f)) else Modifier) {
+                    desktop.titleBar?.invoke(skin.caption(classicPalette))
+                    Box(Modifier.weight(1f)) { FirstTimeSetup(appState) }
+                }
+            }
             return@CompositionLocalProvider
         }
         if (shortcutsOpen) ShortcutsSheet(shortcuts) { shortcutsOpen = false }
@@ -426,10 +431,10 @@ fun NoctoriumApp(
                 .onKeyEvent(::handle)
                 .then(if (volumeBackdrop == null) Modifier else Modifier.glassSource(volumeBackdrop)),
         ) {
-          // A window without the system's frame -- Glass on Linux -- has its title bar drawn here, on the glass, and a
+          // A window without the system's frame -- Noctorium's on Linux -- has its title bar drawn here, on the page, and a
           // hairline round its edge where the frame would have shown where the window ends.
           Column(if (desktop.titleBar != null) Modifier.border(1.dp, ink(.16f)) else Modifier) {
-            desktop.titleBar?.invoke()
+            desktop.titleBar?.invoke(skin.caption(classicPalette))
             // A Glow theme's light on the page, under everything on it: the sidebar and the player bar are drawn
             // in the page's colour over it and stay dark, the screens leave it showing between what they hold.
             // The moving background goes over the glow and the picture, under everything else; never under a Windows skin.
@@ -6972,6 +6977,16 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
         Modifier.fillMaxSize().scrollingPage().padding(bottom = chromeBottom()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (SeeThroughWindow.canDrawFrame) {
+            SettingsPanelCard {
+                ToggleRow(
+                    t("Noctorium's own title bar"),
+                    t("A clean bar in the theme's colours, in place of the one your desktop puts on windows. Off gives you your desktop's back. The Glass theme always draws its own."),
+                    !preferences.desktop.systemTitleBar,
+                ) { own -> state.updateDesktop { copy(systemTitleBar = !own) } }
+            }
+        }
+
         SettingsPanelCard {
             CardHeading(Icons.Default.Close, t("Closing the window"))
             Spacer(Modifier.height(12.dp))
