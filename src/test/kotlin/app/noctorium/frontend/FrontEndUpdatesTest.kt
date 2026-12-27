@@ -154,6 +154,8 @@ class FrontEndUpdatesTest {
         release("1.0.0", seconds = 8)
         val frontEnds = frontEnds()
         assertNull(frontEnds.download(FrontEnd.RUST))
+        // A Mac unpacks with ditto, which goes by the permissions in the zip, and Java writes none.
+        folder.resolve("rust/app.sh").toFile().setExecutable(true)
         assertNull(frontEnds.open(FrontEnd.RUST))
         release("1.1.0")
         assertNull(frontEnds.checkForUpdates(install = true))
