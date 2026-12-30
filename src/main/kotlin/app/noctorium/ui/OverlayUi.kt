@@ -57,6 +57,7 @@ import app.noctorium.frontEnds
 import app.noctorium.frontend.FrontEnd
 import app.noctorium.frontend.FrontEndStatus
 import app.noctorium.frontend.OVERLAY_PANELS
+import app.noctorium.frontend.OverlayScreen
 import app.noctorium.frontend.OverlaySettings
 import app.noctorium.overlayControl
 import app.noctorium.settings.parseHexColour
@@ -94,6 +95,7 @@ internal fun overlayHotkeyClashes(settings: OverlaySettings): Set<String> =
 internal fun OverlayPanel() {
     val settings by overlayControl.settings.collectAsState()
     val running by overlayControl.running.collectAsState()
+    val screens by overlayControl.screens.collectAsState()
     val status by frontEnds.status.collectAsState()
     val versions by frontEnds.versions.collectAsState()
     val overlayStatus = status[FrontEnd.OVERLAY] ?: FrontEndStatus.Absent
@@ -162,7 +164,20 @@ internal fun OverlayPanel() {
                 LabelledSlider(t("In from the side"), t("{0} px", settings.offsetX), settings.offsetX, 0..400) { v -> set { it.copy(offsetX = v) } }
                 LabelledSlider(t("In from the top or bottom"), t("{0} px", settings.offsetY), settings.offsetY, 0..400) { v -> set { it.copy(offsetY = v) } }
             }
-            LabelledSlider(t("Screen"), if (settings.screen == 0) t("Main") else "${settings.screen + 1}", settings.screen, 0..3) { v -> set { it.copy(screen = v) } }
+            // With one screen there is nothing to choose.
+            if (screens.size != 1) {
+                Text(t("Screen"), Modifier.padding(top = 12.dp, bottom = 4.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            if (screens.size > 1) {
+                // The main one is chosen as "the main one", so the overlay goes along when another becomes it.
+                val names = screens.mapIndexed { index, screen -> if (index == 0) "" else screen.name }
+                val chosen = settings.screenName.ifBlank { names.getOrElse(settings.screen) { "" } }.takeIf(names::contains).orEmpty()
+                Choices(screens.mapIndexed { index, screen -> names[index] to screenLabel(screen, main = index == 0) }, chosen) { name ->
+                    set { it.onScreen(names.indexOf(name), name) }
+                }
+            } else if (screens.isEmpty()) {
+                Text(t("Switch the overlay on to see your screens here."), fontSize = 12.sp, color = scheme.onSurfaceVariant)
+            }
             ToggleRow(
                 t("Move it with the mouse"),
                 t("While this is on, the overlay takes clicks: drag it where you want it. Switch it off to let clicks through again."),
@@ -272,6 +287,12 @@ internal fun OverlayPanel() {
             }
         }
     }
+}
+
+/** "DP-1, 2560 × 1440", with the main one said to be it. */
+internal fun screenLabel(screen: OverlayScreen, main: Boolean): String {
+    val label = "${screen.name}, ${screen.width} × ${screen.height}"
+    return if (main) "${t("Main")}: $label" else label
 }
 
 @OptIn(ExperimentalLayoutApi::class)

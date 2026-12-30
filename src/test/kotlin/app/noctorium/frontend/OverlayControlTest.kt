@@ -1,6 +1,7 @@
 package app.noctorium.frontend
 
 import app.noctorium.ui.overlayHotkeyClashes
+import app.noctorium.ui.screenLabel
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +36,21 @@ class OverlayControlTest {
         assertEquals(listOf("lyrics"), again.fullPanels)
         assertEquals("alt+KeyO", again.hotkeyFullScreen)
         assertEquals(OVERLAY_PANELS.map { it.first }, OverlaySettings().fullPanels)
+    }
+
+    @Test
+    fun `the overlay's own list of screens is read, and choosing one takes the overlay out of where it was dragged`() {
+        val folder = java.nio.file.Files.createTempDirectory("overlay")
+        val settings = folder.resolve("overlay.json")
+        assertEquals(emptyList(), OverlayControl.screensBeside(settings))
+        folder.resolve("overlay-screens.json").toFile().writeText("""[{"name":"DP-1","main":true,"width":2560,"height":1440},{"name":"HDMI-1","main":false,"width":1920,"height":1080,"later":1}]""")
+        val screens = OverlayControl.screensBeside(settings)
+        folder.toFile().deleteRecursively()
+        assertEquals(listOf("DP-1", "HDMI-1"), screens.map { it.name })
+        assertEquals("HDMI-1, 1920 × 1080", screenLabel(screens[1], main = false))
+        val chosen = OverlaySettings(corner = "custom", x = 5).onScreen(1, "HDMI-1")
+        assertEquals(Triple(1, "HDMI-1", "topLeft"), Triple(chosen.screen, chosen.screenName, chosen.corner))
+        assertEquals("bottomRight", OverlaySettings(corner = "bottomRight").onScreen(0, "").corner)
     }
 
     @Test

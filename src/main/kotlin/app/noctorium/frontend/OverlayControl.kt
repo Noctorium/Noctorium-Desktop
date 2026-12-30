@@ -13,7 +13,7 @@ import java.nio.file.Path
 /**
  * Everything about Noctorium Overlay's look and behaviour, kept in overlay.json beside the front-ends. The overlay
  * reads the same file (its path is in [OverlayControl.SETTINGS]) and follows every change while it runs; it writes
- * back only [x] and [y], after being moved, and [pinned]. The names are the overlay's too (Noctorium-Overlay/src/settings.rs).
+ * back only [x], [y] and its screen, after being moved, and [pinned]. The names are the overlay's too (Noctorium-Overlay/src/settings.rs).
  */
 /** The full-screen layer's panels, by the overlay's names (Noctorium-Overlay/src/settings.rs PANELS). */
 val OVERLAY_PANELS get() = listOf("nowPlaying" to t("Now playing"), "queue" to t("Queue"), "search" to t("Search"), "lyrics" to t("Lyrics"), "library" to t("Library"))
@@ -39,6 +39,8 @@ data class OverlaySettings(
     val moving: Boolean = false,
     /** Which screen, counted from the main one (0). */
     val screen: Int = 0,
+    /** The screen by its name, one of [OverlayControl.screens]; blank is the one [screen] counts to. */
+    val screenName: String = "",
     val scale: Int = 100,
     val width: Int = 340,
     val queueRows: Int = 8,
@@ -84,6 +86,10 @@ data class OverlaySettings(
     /** Panels left over the game once the layer closes, written by the overlay itself. */
     val pinned: List<String> = emptyList(),
 ) {
+    /** On this screen, by its place in [OverlayControl.screens]. A place it was dragged to is on another one, so it goes to a corner. */
+    fun onScreen(index: Int, name: String): OverlaySettings =
+        copy(screen = index, screenName = name, corner = if (corner == "custom") "topLeft" else corner)
+
     /** One of [PRESETS] applied over these, keeping where it is, when it shows and the hotkeys. */
     fun withPreset(name: String): OverlaySettings = when (name) {
         "pill" -> copy(layout = "pill", cornerRadius = 999, coverSize = 28, showProgress = false, showTimes = false, showUpNext = false, borderWidth = 0, glow = false, width = 420)
@@ -98,6 +104,10 @@ data class OverlaySettings(
     }
 }
 
+/** A screen the overlay can be on, as the overlay found it. */
+@Serializable
+data class OverlayScreen(val name: String, val main: Boolean = false, val width: Int = 0, val height: Int = 0)
+
 /**
  * Settings › Noctorium Overlay: on or off, and how it looks. On, it is downloaded if need be, started beside this
  * window -- whatever front-end is open -- and started again with Noctorium; a crash restarts it a few times.
@@ -111,6 +121,10 @@ class OverlayControl(
     val settings: StateFlow<OverlaySettings> = mutableSettings.asStateFlow()
     private val mutableRunning = MutableStateFlow(false)
     val running: StateFlow<Boolean> = mutableRunning.asStateFlow()
+
+    private val mutableScreens = MutableStateFlow(screensBeside(file))
+    /** The screens there are, the main one first, as the overlay last wrote them beside its settings; none before it ran. */
+    val screens: StateFlow<List<OverlayScreen>> = mutableScreens.asStateFlow()
 
     private var process: Process? = null
     private var restarts = 0
@@ -130,6 +144,7 @@ class OverlayControl(
     /** Picks up what the overlay wrote itself, such as where it was dragged to. */
     fun reload() {
         mutableSettings.value = read()
+        mutableScreens.value = screensBeside(file)
     }
 
     /** Noctorium's colours, kept in the file while the overlay follows the theme. */
@@ -195,5 +210,9 @@ class OverlayControl(
         /** Where the overlay finds overlay.json. */
         const val SETTINGS = "NOCTORIUM_OVERLAY_SETTINGS"
         private const val MAX_RESTARTS = 3
+
+        internal fun screensBeside(settings: Path?): List<OverlayScreen> =
+            settings?.resolveSibling("overlay-screens.json")?.takeIf(Files::isRegularFile)
+                ?.let { runCatching { Json { ignoreUnknownKeys = true }.decodeFromString<List<OverlayScreen>>(Files.readString(it)) }.getOrNull() }.orEmpty()
     }
 }
