@@ -50,8 +50,8 @@ import app.noctorium.auth.BrowserFence
 import app.noctorium.auth.EmbeddedBrowserSession
 import app.noctorium.core.AppState
 import app.noctorium.language.t
-import app.noctorium.lyrics.CLOSE_AD_GAPS
 import app.noctorium.lyrics.isLyricsPage
+import app.noctorium.lyrics.TIDY_LYRICS_PAGE
 import app.noctorium.lyrics.isPartOfLyricsPage
 import app.noctorium.ui.icons.Icon
 import app.noctorium.ui.skins.FilledTonalButton
@@ -100,7 +100,7 @@ internal fun WatchLayers(content: @Composable () -> Unit) {
 }
 
 /** How much smaller a page is drawn in a panel [width] dp wide, so that one made for a screen still fits; in the browser's steps. */
-internal fun pageZoom(width: Float): Double = (ln((width / 640.0).coerceIn(.6, 1.0)) / ln(1.2))
+internal fun pageZoom(width: Float): Double = (ln((width / 640.0).coerceIn(.75, 1.0)) / ln(1.2))
 
 /**
  * The page a source keeps its lyrics on, in the lyrics panel: the real one, in the browser signing in uses too.
@@ -134,7 +134,7 @@ internal fun LyricsPageHere(url: String?, source: String, state: AppState) {
                 session.start(
                     url = url,
                     onProgress = {},
-                    onPageLoaded = { session.zoom(atZoom); session.run(CLOSE_AD_GAPS) },
+                    onPageLoaded = { session.zoom(atZoom); session.run(TIDY_LYRICS_PAGE) },
                     fence = BrowserFence(::isLyricsPage, ::isPartOfLyricsPage, state::openExternalUrl) { problem = t("The page could not be opened.") },
                 )
             }.onSuccess { component = it; if (wanted != url) wanted?.let(session::navigate) }
