@@ -50,7 +50,9 @@ import app.noctorium.auth.BrowserFence
 import app.noctorium.auth.EmbeddedBrowserSession
 import app.noctorium.core.AppState
 import app.noctorium.language.t
+import app.noctorium.lyrics.CLOSE_AD_GAPS
 import app.noctorium.lyrics.isLyricsPage
+import app.noctorium.lyrics.isPartOfLyricsPage
 import app.noctorium.ui.icons.Icon
 import app.noctorium.ui.skins.FilledTonalButton
 import app.noctorium.ui.skins.IconButton
@@ -132,8 +134,8 @@ internal fun LyricsPageHere(url: String?, source: String, state: AppState) {
                 session.start(
                     url = url,
                     onProgress = {},
-                    onPageLoaded = { session.zoom(atZoom) },
-                    fence = BrowserFence(::isLyricsPage, state::openExternalUrl) { problem = t("The page could not be opened.") },
+                    onPageLoaded = { session.zoom(atZoom); session.run(CLOSE_AD_GAPS) },
+                    fence = BrowserFence(::isLyricsPage, ::isPartOfLyricsPage, state::openExternalUrl) { problem = t("The page could not be opened.") },
                 )
             }.onSuccess { component = it; if (wanted != url) wanted?.let(session::navigate) }
                 .onFailure { problem = t("Could not start the embedded browser: {0}", it.message?.take(180)) }

@@ -11,6 +11,7 @@ import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandler
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefRequestHandlerAdapter
+import org.cef.handler.CefResourceRequestHandlerAdapter
 import org.cef.misc.BoolRef
 import org.cef.network.CefCookie
 import org.cef.network.CefCookieManager
@@ -40,8 +41,11 @@ internal fun giveOpaqueCanvas(browser: CefBrowser) {
     field.set(browser, canvas)
 }
 
-/** Where an embedded browser may go by itself, what becomes of a link out of there, and of a page that did not load. */
-class BrowserFence(val within: (String) -> Boolean, val outside: (String) -> Unit, val failed: () -> Unit)
+/**
+ * Where an embedded browser may go by itself, which files its pages get to load, what becomes of a link out of there,
+ * and of a page that did not load.
+ */
+class BrowserFence(val within: (String) -> Boolean, val loads: (String) -> Boolean, val outside: (String) -> Unit, val failed: () -> Unit)
 
 /**
  * Hosts a provider's own sign-in page inside Noctorium using embedded Chromium.
@@ -95,6 +99,9 @@ class EmbeddedBrowserSession(private val installDir: Path) {
             }
         })
         if (fence != null) {
+            val resources = object : CefResourceRequestHandlerAdapter() {
+                override fun onBeforeResourceLoad(target: CefBrowser?, frame: CefFrame?, request: CefRequest?): Boolean = request?.url?.let(fence.loads) == false
+            }
             cefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
                 override fun onBeforeBrowse(target: CefBrowser?, frame: CefFrame?, request: CefRequest?, pressed: Boolean, redirect: Boolean): Boolean {
                     val to = request?.url
@@ -102,6 +109,8 @@ class EmbeddedBrowserSession(private val installDir: Path) {
                     if (pressed) fence.outside(to)
                     return true
                 }
+
+                override fun getResourceRequestHandler(target: CefBrowser?, frame: CefFrame?, request: CefRequest?, navigation: Boolean, download: Boolean, initiator: String?, noDefault: BoolRef?) = resources
             })
             cefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
                 // shortcut: JCEF does not say whether a press asked for the window, so a page opening one by itself
@@ -119,6 +128,11 @@ class EmbeddedBrowserSession(private val installDir: Path) {
     }
 
     fun currentUrl(): String? = browser?.url
+
+    /** Runs [script] in the page that is open. */
+    fun run(script: String) {
+        browser?.let { it.executeJavaScript(script, it.url, 0) }
+    }
 
     /** Draws the page smaller or larger: 0 is its own size, and each step is a fifth. */
     fun zoom(level: Double) {
