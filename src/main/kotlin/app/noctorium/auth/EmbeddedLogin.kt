@@ -24,6 +24,22 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 
+/**
+ * Has [browser] draw on an opaque surface whatever window it is put in. X11 refuses Chromium its window inside a
+ * see-through one, whose colours are laid out differently, and the page stays empty. JCEF makes the canvas itself and
+ * offers no way to choose it, so it is swapped before it is first shown.
+ */
+internal fun giveOpaqueCanvas(browser: CefBrowser) {
+    val field = browser.javaClass.getDeclaredField("canvas_").apply { isAccessible = true }
+    val panel = browser.uiComponent as java.awt.Container
+    val canvas = object : java.awt.Canvas() {
+        override fun getGraphicsConfiguration(): java.awt.GraphicsConfiguration? = super.getGraphicsConfiguration()?.device?.defaultConfiguration
+    }
+    panel.remove(field.get(browser) as java.awt.Component)
+    panel.add(canvas, java.awt.BorderLayout.CENTER)
+    field.set(browser, canvas)
+}
+
 /** Where an embedded browser may go by itself, what becomes of a link out of there, and of a page that did not load. */
 class BrowserFence(val within: (String) -> Boolean, val outside: (String) -> Unit, val failed: () -> Unit)
 
@@ -97,6 +113,7 @@ class EmbeddedBrowserSession(private val installDir: Path) {
             })
         }
         val cefBrowser = cefClient.createBrowser(url, false, false)
+        if (System.getProperty("os.name") == "Linux") giveOpaqueCanvas(cefBrowser)
         browser = cefBrowser
         cefBrowser.uiComponent
     }

@@ -45,6 +45,9 @@ internal object CefRuntime {
             if (!System.getenv("FLATPAK_ID").isNullOrBlank()) builder.addJcefArgs("--no-sandbox", "--no-zygote")
             // Chromium would keep its cookies' key in the keyring, and have the desktop ask for a password to make one.
             if (System.getProperty("os.name") == "Linux") builder.addJcefArgs("--password-store=basic")
+            // On Wayland, Chromium would otherwise open a Wayland window, which cannot sit inside Java's X11 one and floats
+            // on its own in the middle of the screen.
+            if (System.getProperty("os.name") == "Linux") builder.addJcefArgs("--ozone-platform=x11")
             builder.setProgressHandler { state, percent ->
                 // States read like INSTALL / EXTRACTING / INITIALIZING; DOWNLOADING should never appear now
                 // that the natives are bundled, and if it does the platform artifact is missing from the build.
