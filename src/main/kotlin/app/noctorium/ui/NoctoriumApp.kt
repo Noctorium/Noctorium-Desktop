@@ -104,6 +104,7 @@ import app.noctorium.lyrics.LyricLine
 import app.noctorium.lyrics.LyricsProviderId
 import app.noctorium.lyrics.LyricsProviderOutcome
 import app.noctorium.lyrics.LyricsProviderStatus
+import app.noctorium.lyrics.isLyricsPage
 import app.noctorium.library.TrackEdit
 import androidx.compose.material.icons.outlined.PushPin
 import app.noctorium.playback.PlaybackToolInstaller
@@ -3986,8 +3987,12 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
         // never smart-cast — nothing there stops it becoming a computed one that answers differently on
         // each read — so testing the property and then using it would leave it nullable.
         val providerPage = selectedResult?.sourceUrl
+        val pageHere by state.lyricsPageHere.collectAsState()
+        val opensHere = providerPage != null && isLyricsPage(providerPage)
 
         when {
+            // Kept through the search for the next song's lyrics, so the browser is not started again for each.
+            pageHere && (opensHere || lyrics.loading) -> LyricsPageHere(providerPage.takeIf { opensHere && selectedResult?.pageSought == true }, LyricsProviderId.GENIUS.displayName, state)
             lyrics.loading && selectedResult == null -> {
                 Column(
                     Modifier.fillMaxSize(),
@@ -4019,10 +4024,19 @@ internal fun LyricsPanel(track: Track, state: AppState, large: Boolean = false) 
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                     Spacer(Modifier.height(18.dp))
-                    FilledTonalButton({ state.openExternalUrl(providerPage) }) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(t("Open {0}", selectedResult.provider.displayName))
+                    if (opensHere) {
+                        FilledTonalButton({ state.showLyricsPageHere(true) }) {
+                            Icon(Icons.Default.Lyrics, null, Modifier.size(17.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(t("Show it here"))
+                        }
+                        TextButton({ state.openExternalUrl(providerPage) }) { Text(t("Open in browser")) }
+                    } else {
+                        FilledTonalButton({ state.openExternalUrl(providerPage) }) {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(t("Open {0}", selectedResult.provider.displayName))
+                        }
                     }
                 }
             }

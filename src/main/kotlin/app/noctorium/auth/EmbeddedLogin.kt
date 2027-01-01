@@ -6,10 +6,15 @@ import org.cef.CefApp
 import org.cef.CefClient
 import org.cef.browser.CefBrowser
 import org.cef.callback.CefCookieVisitor
+import org.cef.browser.CefFrame
+import org.cef.handler.CefLifeSpanHandlerAdapter
+import org.cef.handler.CefLoadHandler
 import org.cef.handler.CefLoadHandlerAdapter
+import org.cef.handler.CefRequestHandlerAdapter
 import org.cef.misc.BoolRef
 import org.cef.network.CefCookie
 import org.cef.network.CefCookieManager
+import org.cef.network.CefRequest
 import java.awt.Component
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,6 +23,9 @@ import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+
+/** Where an embedded browser may go by itself, what becomes of a link out of there, and of a page that did not load. */
+class BrowserFence(val within: (String) -> Boolean, val outside: (String) -> Unit, val failed: () -> Unit)
 
 /**
  * Hosts a provider's own sign-in page inside Noctorium using embedded Chromium.
@@ -39,11 +47,15 @@ class EmbeddedBrowserSession(private val installDir: Path) {
     /**
      * Builds Chromium if needed and returns the AWT component to embed. [onPageLoaded] fires with each URL the
      * browser settles on, which is how the caller notices that sign-in has completed.
+     *
+     * With [fence], the browser keeps to the addresses it lets through, and a link the listener presses to anywhere
+     * else is handed to it.
      */
     suspend fun start(
         url: String,
         onProgress: (String) -> Unit,
         onPageLoaded: (String) -> Unit,
+        fence: BrowserFence? = null,
     ): Component = withContext(Dispatchers.IO) {
         // Through [CefRuntime], because Chromium is process-wide and the browser that writes to SoundCloud
         // needs the cookie store this sign-in is about to fill.
@@ -60,13 +72,41 @@ class EmbeddedBrowserSession(private val installDir: Path) {
             ) {
                 if (!isLoading) target?.url?.let(onPageLoaded)
             }
+
+            override fun onLoadError(target: CefBrowser?, frame: CefFrame?, code: CefLoadHandler.ErrorCode?, text: String?, url: String?) {
+                // A page left for another one before it was done is called aborted, and nothing went wrong.
+                if (frame?.isMain == true && code != CefLoadHandler.ErrorCode.ERR_ABORTED) fence?.failed?.invoke()
+            }
         })
+        if (fence != null) {
+            cefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
+                override fun onBeforeBrowse(target: CefBrowser?, frame: CefFrame?, request: CefRequest?, pressed: Boolean, redirect: Boolean): Boolean {
+                    val to = request?.url
+                    if (frame?.isMain != true || to == null || fence.within(to)) return false
+                    if (pressed) fence.outside(to)
+                    return true
+                }
+            })
+            cefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
+                // shortcut: JCEF does not say whether a press asked for the window, so a page opening one by itself
+                // reaches the listener's browser too; ask for the press here once JCEF passes it on.
+                override fun onBeforePopup(target: CefBrowser?, frame: CefFrame?, to: String?, name: String?): Boolean {
+                    if (to != null) if (fence.within(to)) target?.loadURL(to) else if (to.startsWith("https://")) fence.outside(to)
+                    return true
+                }
+            })
+        }
         val cefBrowser = cefClient.createBrowser(url, false, false)
         browser = cefBrowser
         cefBrowser.uiComponent
     }
 
     fun currentUrl(): String? = browser?.url
+
+    /** Draws the page smaller or larger: 0 is its own size, and each step is a fifth. */
+    fun zoom(level: Double) {
+        browser?.zoomLevel = level
+    }
 
     /**
      * What this Chromium calls itself: its standard user agent, which carries only the major version, as

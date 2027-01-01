@@ -31,6 +31,7 @@ import app.noctorium.ui.DesktopTray
 import app.noctorium.ui.giveKeyboard
 import app.noctorium.ui.NoctoriumApp
 import app.noctorium.ui.TrackAnnouncer
+import app.noctorium.ui.WatchLayers
 import app.noctorium.ui.DesktopHooks
 import app.noctorium.ui.NoctoriumLook
 import app.noctorium.ui.SettingsSyncDialogs
@@ -456,6 +457,7 @@ fun main(args: Array<String>) {
             val titleBar: (@Composable (Pair<Int, Int>?) -> Unit)? = if (!frameless) null else {
                 { colours -> FramelessTitleBar(windowState, colours) { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) } }
             }
+            WatchLayers {
             NoctoriumApp(appState, window, DesktopHooks(globalHotKeys.state, quickSearchAsked, toggleWindow, quit, titleBar))
             startNotice?.let { notice ->
                 NoctoriumLook(appState) {
@@ -484,6 +486,7 @@ fun main(args: Array<String>) {
                         text = { Text(CrashReport.NOTICE) },
                     )
                 }
+            }
             }
         }
         }
