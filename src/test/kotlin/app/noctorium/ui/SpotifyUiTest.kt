@@ -84,9 +84,10 @@ class SpotifyUiTest {
     }
 
     @Test
-    fun `a heart that cannot be pressed says why, without sending anybody to sign in to Bandcamp`() {
-        assertEquals("Sign in to Spotify to like tracks", likeUnavailable(ProviderType.SPOTIFY))
-        assertTrue(likeUnavailable(ProviderType.BANDCAMP).startsWith("Bandcamp has no likes"))
+    fun `a heart with no account behind it is Noctorium's own`() {
+        assertEquals("Add to Likes", likeLabel(ProviderType.SPOTIFY, liked = false, onService = false))
+        assertEquals("Remove from Likes", likeLabel(ProviderType.BANDCAMP, liked = true, onService = false))
+        assertEquals("Files on this computer cannot be liked", likeUnavailable(ProviderType.LOCAL))
     }
 
     @Test

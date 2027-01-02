@@ -161,11 +161,11 @@ class NewServicesUiTest {
     }
 
     @Test
-    fun `a heart that cannot be pressed on the new services says why, without sending anybody to sign in`() {
+    fun `a heart on the new services is Noctorium's own, and says so`() {
         listOf(ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL).forEach { provider ->
-            val why = likeUnavailable(provider)
-            assertTrue(why.startsWith("${provider.displayName} songs can't be liked"), why)
-            assertFalse(why.startsWith("Sign in"), why)
+            val likes = app.noctorium.core.LikeState(youTubeReady = true, soundCloudReady = true, spotifyReady = true)
+            assertTrue(likes.supports(track("1", provider)))
+            assertEquals("Add to Likes", likeLabel(provider, liked = false, likes.onService(track("1", provider))))
         }
     }
 }

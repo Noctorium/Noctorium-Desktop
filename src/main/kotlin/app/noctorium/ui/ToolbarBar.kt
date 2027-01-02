@@ -264,7 +264,7 @@ private fun ToolbarButton(
 /**
  * The heart, as one of the toolbar's own buttons rather than the round one the other bars have: lit while the song is
  * liked, as the toolbar's toggles are, and held in under a Windows skin. The like itself is [LikeButton]'s, written to
- * the service; greyed where the song's service cannot be liked from here, or with nothing playing.
+ * the service; greyed for a file or a station, or with nothing playing.
  */
 @Composable
 private fun ToolbarLike(track: Track?, state: AppState, size: Dp, glyph: Dp) {
@@ -276,7 +276,7 @@ private fun ToolbarLike(track: Track?, state: AppState, size: Dp, glyph: Dp) {
         if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
         when {
             track == null -> t("Like")
-            supported -> likeLabel(track.provider, liked)
+            supported -> likeLabel(track.provider, liked, likes.onService(track))
             else -> likeUnavailable(track.provider)
         },
         size,

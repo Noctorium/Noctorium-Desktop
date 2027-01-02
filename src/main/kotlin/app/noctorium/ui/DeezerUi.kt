@@ -122,7 +122,7 @@ internal fun DeezerSettingsPanel(settings: SettingsState, state: AppState) {
             AccountFact(
                 t("Deezer's audio only plays in Deezer's own apps, so each song is matched to the same recording on YouTube Music and played from there. A song that cannot be found is reported rather than swapped for another."),
             )
-            AccountFact(t("Nothing is ever written to Deezer, and Deezer songs can't be liked from here."))
+            AccountFact(t("Nothing is ever written to Deezer. A heart on one of its songs keeps it in your Likes in Noctorium."))
         }
 
         SettingsPanelCard {

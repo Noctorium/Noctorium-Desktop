@@ -127,6 +127,9 @@ import app.noctorium.auth.permalinkFromBrowserUrl
 import app.noctorium.auth.adoptCookieFile
 import app.noctorium.auth.writeCookieFile
 import app.noctorium.playlists.LocalPlaylist
+import app.noctorium.playlists.isLikes
+import app.noctorium.playlists.services
+import app.noctorium.playlists.shown
 import app.noctorium.playlists.PlaylistShareLink
 import app.noctorium.playlists.SmartRules
 import app.noctorium.radio.Mood
@@ -712,7 +715,8 @@ private fun ColumnScope.SidebarPlaylists(state: AppState, compact: Boolean) {
     LazyColumn(Modifier.weight(1f, fill = false).classicScrollbar(list), state = list) {
         items(library.localPlaylists, key = { "local:${it.id}" }) { playlist ->
             val first = playlist.tracks.firstOrNull()
-            SidebarPlaylist(playlist.title, compact, { SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }, { NoctoriumBadge() }, playlist.libraryKey in pinned) {
+            val cover: @Composable () -> Unit = { if (playlist.isLikes) SidebarPlaylistIcon(null, null, Icons.Default.Favorite) else SidebarPlaylistIcon(first?.artworkUrl, first?.provider) }
+            SidebarPlaylist(playlist.title, compact, cover, { NoctoriumBadge() }, playlist.libraryKey in pinned) {
                 state.openLocalPlaylist(playlist)
                 state.navigate(Destination.LIBRARY)
             }
@@ -1322,7 +1326,7 @@ private fun Track.displayArtist(): String? = artistLine
     }
 
 @Composable
-private fun LibraryScreen(state: AppState) {
+internal fun LibraryScreen(state: AppState) {
     val library by state.library.collectAsState()
 
     LaunchedEffect(Unit) { state.refreshLibrary() }
@@ -1439,20 +1443,24 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
             PlaylistInviteCard(invite, state)
             Spacer(Modifier.height(9.dp))
         }
-        // Each service's liked songs first, as wide cards of their own: what is opened most, where it is found first.
+        // Every liked song first, then each service's own, as wide cards: what is opened most, where it is found first.
+        library.likes?.let { likes ->
+            LikedCard(likes.title, listOf(songs(likes.trackCount), t("All in one place")), Modifier.fillMaxWidth().widthIn(max = 1052.dp)) { state.openLocalPlaylist(likes) }
+            Spacer(Modifier.height(12.dp))
+        }
         val liked = remember(library.playlists) { library.playlists.filter { it.isLikedCollection() } }
         if (liked.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                liked.forEach { playlist -> LikedCard(playlist, Modifier.weight(1f).widthIn(max = 520.dp)) { state.openPlaylist(playlist) } }
+                liked.forEach { playlist -> LikedCard(playlist.title, listOfNotNull(playlist.provider.displayName, playlist.trackCount?.let(::songs)), Modifier.weight(1f).widthIn(max = 520.dp)) { state.openPlaylist(playlist) } }
             }
             Spacer(Modifier.height(16.dp))
         }
-        if (library.localPlaylists.isNotEmpty()) {
+        if (library.madeHere.isNotEmpty()) {
             LazyColumn(
                 Modifier.heightIn(max = 260.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                items(library.localPlaylists, key = { it.id }) { playlist ->
+                items(library.madeHere, key = { it.id }) { playlist ->
                     LocalPlaylistRow(playlist, state) { state.openLocalPlaylist(playlist) }
                 }
             }
@@ -1491,12 +1499,14 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
     }
 }
 
+private fun songs(count: Int) = if (count == 1) t("1 song") else t("{0} songs", count)
+
 /**
- * A service's liked songs as the library heads them: a wide card in the theme's own colours, a heart, the collection's
+ * Liked songs as the library heads them, all of them or a service's: a wide card in the theme's own colours, a heart, the collection's
  * name as the service calls it -- Liked Music, Liked tracks, Liked Songs -- and whose it is.
  */
 @Composable
-private fun LikedCard(playlist: Playlist, modifier: Modifier = Modifier, open: () -> Unit) {
+private fun LikedCard(title: String, about: List<String>, modifier: Modifier = Modifier, open: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = open,
@@ -1516,11 +1526,13 @@ private fun LikedCard(playlist: Playlist, modifier: Modifier = Modifier, open: (
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(playlist.title, color = scheme.onPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = scheme.onPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(playlist.provider.displayName, playlist.trackCount?.let { if (it == 1) t("1 song") else t("{0} songs", it) }).joinToString("  ·  "),
+                        about.joinToString("  ·  "),
                         color = scheme.onPrimary.copy(alpha = .85f),
                         fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Icon(Icons.Default.PlayArrow, null, Modifier.size(26.dp), tint = scheme.onPrimary.copy(alpha = .9f))
@@ -1568,6 +1580,7 @@ internal fun localPlaylistLine(playlist: LocalPlaylist): String {
         return if (playlist.tracks.isEmpty()) t("Smart playlist{0}", kind) else t("Smart playlist • {0} now{1}", pluralTracks(playlist.trackCount), kind)
     }
     playlist.shared?.let { return "${pluralTracks(playlist.trackCount)} • ${it.line}" }
+    if (playlist.isLikes) return pluralTracks(playlist.trackCount)
     val made = when (playlist.importedFrom?.source) {
         null -> t("made in Noctorium")
         app.noctorium.playlists.PlaylistImport.SPOTIFY_DATA -> t("imported from Spotify")
@@ -1637,7 +1650,11 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
 }
 
 @Composable
-private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, noticeIsProblem: Boolean, state: AppState) {
+private fun LocalPlaylistDetail(kept: LocalPlaylist, notice: String?, noticeIsProblem: Boolean, state: AppState) {
+    // Likes can be narrowed to one service; what is played, downloaded and copied is then that service's too.
+    val services = remember(kept.tracks) { if (kept.isLikes) kept.services() else emptyList() }
+    var only by remember(kept.id) { mutableStateOf<ProviderType?>(null) }
+    val playlist = remember(kept, only) { kept.shown(only.takeIf { it in services }) }
     var renameOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var rulesOpen by remember { mutableStateOf(false) }
@@ -1711,6 +1728,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
             }
         }
         Spacer(Modifier.height(12.dp))
+        if (playlist.isLikes) LikesTools(playlist, services, only, state) { only = it } else {
         // Only the songs each service can hold go up to it: a Bandcamp or Spotify song's id means nothing to
         // YouTube, and the core's own filter keeps out SoundCloud alone. See acceptsTrack.
         val forSoundCloud = playlist.tracks.filter { ProviderType.SOUNDCLOUD.acceptsTrack(it) }
@@ -1758,11 +1776,13 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                 }
             }
         }
+        }
         Spacer(Modifier.height(10.dp))
         notice?.let { LibraryNotice(it, noticeIsProblem, state::clearLibraryNotice) }
         Spacer(Modifier.height(8.dp))
         Text(
-            if (shared != null) t("Everybody in it can add, remove and move songs.")
+            if (playlist.isLikes) likesNote(state.playlistSyncState.collectAsState().value)
+            else if (shared != null) t("Everybody in it can add, remove and move songs.")
             else t("A share link carries the whole playlist inside it, so anyone with Noctorium can paste it and get the same tracks."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
@@ -1770,6 +1790,8 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         Spacer(Modifier.height(12.dp))
         if (playlist.tracks.isEmpty() && rules != null) {
             EmptyScreen(t("No songs match yet"), t("The rules choose from the songs played on this computer and in your playlists. Edit the rules, or listen a while."))
+        } else if (playlist.tracks.isEmpty() && playlist.isLikes) {
+            EmptyScreen(t("Nothing here yet"), t("Press the heart on any song to keep it here."))
         } else if (playlist.tracks.isEmpty()) {
             EmptyScreen(t("Nothing here yet"), t("Use the ⋮ menu on any track to add it to this playlist."))
         } else {
@@ -1779,7 +1801,8 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                     Row(if (LocalMotion.current) Modifier.animateItem() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { TrackRow(track, playlist.tracks, state, note = shared?.addedBy(track)?.let { t("Added by {0}", it) }) }
                         // A smart playlist's songs are its rules' to choose.
-                        if (rules == null) {
+                        if (playlist.isLikes) LikeButton(track, state)
+                        else if (rules == null) {
                             IconButton({ state.moveInLocalPlaylist(playlist.id, index, index - 1) }, Modifier.size(34.dp), enabled = index > 0) {
                                 Icon(Icons.Default.KeyboardArrowUp, t("Move up"), Modifier.size(18.dp))
                             }
@@ -1796,6 +1819,23 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         }
     }
 }
+
+/** What can be done with Likes: shown a service at a time, and copied as text. It is not renamed, shared or deleted. */
+@Composable
+private fun LikesTools(shown: LocalPlaylist, services: List<ProviderType>, only: ProviderType?, state: AppState, choose: (ProviderType?) -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.Center) {
+        if (services.size > 1) {
+            FilterChip(only !in services, { choose(null) }, label = { Text(t("All")) })
+            services.forEach { service -> FilterChip(only == service, { choose(service) }, label = { Text(service.displayName) }) }
+        }
+        if (shown.tracks.isNotEmpty()) OutlinedButton({ state.copyPlaylistAsText(shown) }) {
+            Icon(Icons.Default.ContentCopy, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Copy as text"))
+        }
+    }
+
+private fun likesNote(sync: app.noctorium.playlists.PlaylistSyncState) =
+    t("Everything you like on YouTube Music and SoundCloud, and every other song you give a heart. Take a heart off here and the song is unliked there too.") +
+        if (sync.kind == app.noctorium.playlists.PlaylistCloudKind.NONE) " " + t("To have them on all your devices, choose where they are kept in Settings › Noctorium playlists.") else ""
 
 /** Said before deleting a shared playlist, or leaving one that is somebody else's. */
 private fun sharedGoodbye(owned: Boolean) =
@@ -2713,31 +2753,21 @@ private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fr
  * A heart is a like on YouTube and SoundCloud, but on Spotify it saves
  * it to Liked Songs, and saying so is what tells somebody where to find it afterwards.
  */
-internal fun likeLabel(provider: ProviderType, liked: Boolean): String = when (provider) {
-
-    ProviderType.SPOTIFY -> if (liked) t("Remove from Liked Songs on Spotify") else t("Save to Liked Songs on Spotify")
+internal fun likeLabel(provider: ProviderType, liked: Boolean, onService: Boolean = true): String = when {
+    // Nothing to like it on, or nobody signed in there: the heart is Noctorium's own.
+    !onService -> if (liked) t("Remove from Likes") else t("Add to Likes")
+    provider == ProviderType.SPOTIFY -> if (liked) t("Remove from Liked Songs on Spotify") else t("Save to Liked Songs on Spotify")
     else -> if (liked) t("Remove from your {0} likes", provider.displayName) else t("Like on {0}", provider.displayName)
 }
 
-/**
- * Why a heart cannot be pressed: usually a sign-in still to make, but Bandcamp has no likes to make, and
- * telling somebody to sign in to a service with nothing to sign in to would send them looking for it.
- *
- * Apple Music, Deezer and Tidal are read and never written to, signed in or not, so a sign-in would change
- * nothing: what can be liked is the YouTube Music recording one of their songs is matched to, once it plays.
- */
-internal fun likeUnavailable(provider: ProviderType): String = when (provider) {
-    ProviderType.BANDCAMP -> t("Bandcamp has no likes; its wishlist is kept on Bandcamp")
-    ProviderType.LOCAL -> t("Files on this computer cannot be liked")
-    ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL ->
-        t("{0} songs can't be liked from Noctorium yet; once one plays, its YouTube Music match can be", provider.displayName)
-    else -> t("Sign in to {0} to like tracks", provider.displayName)
-}
+/** Why a heart cannot be pressed: every song has one, but not a file of this computer's or a radio station. */
+internal fun likeUnavailable(provider: ProviderType): String =
+    if (provider == ProviderType.LOCAL) t("Files on this computer cannot be liked") else t("Radio stations cannot be liked.")
 
 /**
  * Writes the like to the provider account, not just to Noctorium, so the heart reflects what the service holds.
  *
- * Which services can be written to is [LikeState.supports]'s decision, not this button's: naming SoundCloud
+ * Which songs have a heart is [LikeState.supports]'s decision, not this button's: naming SoundCloud
  * here is what left the heart permanently dead on YouTube Music long after YouTube liking worked.
  */
 @Composable
@@ -2752,12 +2782,12 @@ internal fun LikeButton(track: Track, state: AppState, size: Dp = 36.dp) {
             busy -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             liked -> Icon(
                 Icons.Default.Favorite,
-                likeLabel(track.provider, liked = true),
+                likeLabel(track.provider, liked = true, likes.onService(track)),
                 tint = MaterialTheme.colorScheme.primary,
             )
             else -> Icon(
                 Icons.Default.FavoriteBorder,
-                if (supported) likeLabel(track.provider, liked = false) else likeUnavailable(track.provider),
+                if (supported) likeLabel(track.provider, liked = false, likes.onService(track)) else likeUnavailable(track.provider),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (supported) 1f else .4f),
             )
         }
@@ -2838,7 +2868,8 @@ internal fun AddToPlaylistDialog(
     // playlists alone was wrong, and wrong in a way that hid a whole feature: on a machine with none of
     // those -- an ordinary one -- every "Add to playlist" opened the create form, and the playlists on the
     // account, sitting right there in the library, could never be picked.
-    var creating by remember { mutableStateOf(playlists.isEmpty() && servicePlaylists.isEmpty()) }
+    val own = playlists.filter { it.smart == null && !it.isLikes }
+    var creating by remember { mutableStateOf(own.isEmpty() && servicePlaylists.isEmpty()) }
     if (creating) {
         val likes by state.likes.collectAsState()
         val sync by state.playlistSyncState.collectAsState()
@@ -2918,8 +2949,8 @@ internal fun AddToPlaylistDialog(
                         )
                     }
                 }
-                // Not a smart one: its songs are its rules' to choose.
-                items(playlists.filter { it.smart == null }, key = { it.id }) { playlist ->
+                // Not a smart one, whose songs are its rules' to choose, nor Likes, which is the heart's.
+                items(own, key = { it.id }) { playlist ->
                     Surface(
                         onClick = { dismiss(); state.addTrackToPlaylist(playlist.id, track) },
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f),

@@ -165,7 +165,7 @@ private fun SongMenuItems(track: Track, state: AppState, close: () -> Unit, addT
     }
     if (likes.supports(track)) {
         DropdownMenuItem(
-            text = { Text(likeLabel(track.provider, likedNow)) },
+            text = { Text(likeLabel(track.provider, likedNow, likes.onService(track))) },
             leadingIcon = {
                 Icon(if (likedNow) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null)
             },
