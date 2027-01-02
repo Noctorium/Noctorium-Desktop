@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,8 @@ import app.noctorium.ui.skins.Text
 import java.io.File
 
 /*
- * Settings › You › Noctorium playlists: where the playlists every Noctorium shares are kept. A folder that Google
+ * Settings › You › Noctorium playlists: where the playlists every Noctorium shares are kept. The listener's Noctorium
+ * account; a folder that Google
  * Drive, OneDrive or Dropbox already syncs, chosen here; or the listener's Google Drive itself, signed in to.
  */
 
@@ -125,6 +127,10 @@ internal fun NoctoriumPlaylistsSettingsPanel(preferences: NoctoriumPreferences, 
     var clientId by remember(cloud.googleClientId) { mutableStateOf(cloud.googleClientId) }
     var clientSecret by remember { mutableStateOf("") }
     val found = remember { syncedFolders() }
+    val signedIn = state.account.collectAsState().value.user != null
+    val stopProblem by state.playlistCloudProblem.collectAsState()
+    var stopping by remember { mutableStateOf(false) }
+    if (stopping) StopAccountPlaylists(state) { stopping = false }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = chromePadding(bottom = 24.dp)) {
         item {
@@ -132,7 +138,7 @@ internal fun NoctoriumPlaylistsSettingsPanel(preferences: NoctoriumPreferences, 
                 CardHeading(Icons.Default.CloudSync, t("Noctorium playlists"))
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    t("A Noctorium playlist is on every device you use Noctorium on -- this computer, your phone, Noctorium Rust -- kept in storage of your own rather than on a server. A local playlist stays on this computer. You choose which when you make one, and can change it from the playlist's menu."),
+                    t("A Noctorium playlist is on every device you use Noctorium on: this computer, your phone, Noctorium Rust. You choose below where they are kept. A local playlist stays on this computer. You choose which when you make one, and can change it from the playlist's menu."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -144,6 +150,14 @@ internal fun NoctoriumPlaylistsSettingsPanel(preferences: NoctoriumPreferences, 
             SettingsPanelCard {
                 Text(t("Keep them in"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
+                CloudOption(
+                    t("Noctorium account"),
+                    if (signedIn) t("With your Noctorium account, on its server. Nothing to set up: choose it on each device you are signed in on. Up to 300 playlists and 5 MB.") else t("With your Noctorium account, on its server. Sign in to your account first, in Settings › Noctorium account."),
+                    selected = cloud.kind == PlaylistCloudKind.ACCOUNT,
+                    enabled = signedIn || cloud.kind == PlaylistCloudKind.ACCOUNT,
+                ) { state.setPlaylistCloud(PlaylistCloudKind.ACCOUNT) }
+                stopProblem?.let { Text(it, Modifier.padding(start = 40.dp, top = 4.dp), color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                Spacer(Modifier.height(6.dp))
                 CloudOption(
                     t("A synced folder"),
                     t("A folder that Google Drive, OneDrive, Dropbox or Syncthing already keeps in step. On your phone, choose the same folder in its own settings."),
@@ -221,7 +235,7 @@ internal fun NoctoriumPlaylistsSettingsPanel(preferences: NoctoriumPreferences, 
                 }
                 if (cloud.kind != PlaylistCloudKind.NONE) {
                     Spacer(Modifier.height(10.dp))
-                    TextButton({ state.setPlaylistCloud(PlaylistCloudKind.NONE) }) {
+                    TextButton({ if (cloud.kind == PlaylistCloudKind.ACCOUNT) stopping = true else state.setPlaylistCloud(PlaylistCloudKind.NONE) }) {
                         Icon(Icons.Default.CloudOff, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(t("Stop syncing"))
                     }
                 }
@@ -229,6 +243,19 @@ internal fun NoctoriumPlaylistsSettingsPanel(preferences: NoctoriumPreferences, 
         }
     }
 }
+
+/** Stop keeping them on the account: and the copies there? */
+@Composable
+internal fun StopAccountPlaylists(state: AppState, close: () -> Unit) = AlertDialog(
+    onDismissRequest = close,
+    title = { Text(t("Stop keeping playlists on your account?")) },
+    text = { Text(t("Your playlists stay on this computer either way. If you delete the copies on your account, another device that still uses it puts its own back.")) },
+    confirmButton = { TextButton({ state.setPlaylistCloud(PlaylistCloudKind.NONE); close() }) { Text(t("Stop, keep the copies")) } },
+    dismissButton = {
+        TextButton(close) { Text(t("Cancel")) }
+        TextButton({ state.deletePlaylistsFromAccount(); close() }) { Text(t("Stop and delete them"), color = MaterialTheme.colorScheme.error) }
+    },
+)
 
 private fun openGoogleConsole(state: AppState) = state.openExternalUrl("https://console.cloud.google.com/apis/credentials")
 
@@ -239,7 +266,7 @@ private fun SyncStatusLine(sync: PlaylistSyncState, state: AppState) {
     val (icon, tint, text) = when {
         sync.kind == PlaylistCloudKind.NONE -> Triple(Icons.Default.CloudOff, MaterialTheme.colorScheme.onSurfaceVariant, t("Not set up: Noctorium playlists stay here until you choose where to keep them."))
         problem != null -> Triple(Icons.Default.WarningAmber, MaterialTheme.colorScheme.tertiary, problem)
-        sync.syncing -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, t("Syncing with {0}…", sync.location ?: sync.kind.displayName))
+        sync.syncing -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, if (sync.kind == PlaylistCloudKind.ACCOUNT) t("Syncing…") else t("Syncing with {0}…", sync.location ?: sync.kind.displayName))
         else -> Triple(
             Icons.Default.CloudDone,
             MaterialTheme.colorScheme.primary,
@@ -258,16 +285,17 @@ private fun SyncStatusLine(sync: PlaylistSyncState, state: AppState) {
 
 /** One place to keep them, with what it means beneath it. */
 @Composable
-private fun CloudOption(title: String, note: String, selected: Boolean, choose: () -> Unit) {
+private fun CloudOption(title: String, note: String, selected: Boolean, enabled: Boolean = true, choose: () -> Unit) {
     Surface(
         onClick = choose,
+        enabled = enabled,
         shape = RoundedCornerShape(11.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .45f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .3f),
         border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else MaterialTheme.colorScheme.outline.copy(alpha = .15f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected, choose)
+            RadioButton(selected, choose, enabled = enabled)
             Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)

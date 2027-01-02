@@ -68,6 +68,13 @@ internal fun PeopleCard(state: AppState, user: NoctoriumUser, busy: Boolean) {
             }
             Switch(user.friendsActivity, { state.changeNoctoriumProfile("friends-activity", mapOf("friendsActivity" to it.toString())) }, enabled = !busy)
         }
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(t("Let people on other servers find me"), fontSize = 13.sp)
+                Text(app.noctorium.account.FINDABLE_ABOUT, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
+            Switch(user.findable, { state.changeNoctoriumProfile("findable", mapOf("findable" to it.toString())) }, enabled = !busy)
+        }
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
             people.query, state::searchPeople, label = { Text(t("Find people by username or name")) }, singleLine = true,

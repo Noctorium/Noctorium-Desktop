@@ -127,7 +127,7 @@ internal object SettingsIndex {
         }
         page(SettingsPage.NOCTORIUM_PLAYLISTS) {
             setting(
-                "Noctorium playlists", "Playlists on every device you use Noctorium on, kept in a synced folder or your Google Drive.",
+                "Noctorium playlists", "Playlists on every device you use Noctorium on, kept on your Noctorium account, in a synced folder or your Google Drive.",
                 "sync", "cloud", "google drive", "onedrive", "dropbox", "backup", "phone", "every device", "cross platform",
             )
         }
