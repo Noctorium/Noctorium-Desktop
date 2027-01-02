@@ -1346,12 +1346,14 @@ private fun LibraryScreen(state: AppState) {
             soundCloudReady = likes.soundCloudReady,
             youTubeReady = likes.youTubeReady,
             noctoriumNote = noctoriumPlaylistNote(sync),
+            togetherReady = state.account.collectAsState().value.user != null,
         ) { name, destination ->
             newPlaylistOpen = false
             if (name != null) {
                 when (destination) {
                     PlaylistDestination.NOCTORIUM -> state.createPlaylist(name, noctorium = true)
                     PlaylistDestination.SPICE -> state.createPlaylist(name)
+                    PlaylistDestination.TOGETHER -> state.createSharedPlaylist(name)
                     PlaylistDestination.SOUNDCLOUD -> state.createSoundCloudPlaylist(name)
                     PlaylistDestination.YOUTUBE -> state.createYouTubePlaylist(name)
                 }
@@ -1381,13 +1383,26 @@ private fun LibraryScreen(state: AppState) {
     }
 }
 
+/** A page's name with its buttons beside it, or under it where the page is narrower than [stackUnder]. */
+@Composable
+private fun HeadingWithActions(stackUnder: androidx.compose.ui.unit.Dp, heading: @Composable RowScope.() -> Unit, actions: @Composable () -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < stackUnder) Column {
+            Row(verticalAlignment = Alignment.CenterVertically, content = heading)
+            FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) { actions() }
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically, content = heading)
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+        }
+    }
+
 /** The library itself: the playlists made here, and the ones from the connected accounts. */
 @Composable
 private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () -> Unit, importLink: () -> Unit, newSmart: () -> Unit) {
     val accountLists = rememberLazyListState()
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(26.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        HeadingWithActions(820.dp, {
             Column(Modifier.weight(1f)) {
                 ScreenTitle(t("Your library"), 34.sp)
                 Text(
@@ -1396,14 +1411,13 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
                     fontSize = 13.sp,
                 )
             }
+        }) {
             Button(newPlaylist) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.width(7.dp)); Text(t("New playlist"))
             }
-            Spacer(Modifier.width(9.dp))
             OutlinedButton(newSmart) {
                 Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Smart playlist"))
             }
-            Spacer(Modifier.width(9.dp))
             OutlinedButton(importLink) {
                 Icon(Icons.Default.Link, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Paste link"))
             }
@@ -1420,6 +1434,11 @@ private fun LibraryList(library: LibraryState, state: AppState, newPlaylist: () 
             Spacer(Modifier.height(14.dp))
         }
         Spacer(Modifier.height(6.dp))
+        val invites by state.playlistInvites.collectAsState()
+        invites.forEach { invite ->
+            PlaylistInviteCard(invite, state)
+            Spacer(Modifier.height(9.dp))
+        }
         // Each service's liked songs first, as wide cards of their own: what is opened most, where it is found first.
         val liked = remember(library.playlists) { library.playlists.filter { it.isLikedCollection() } }
         if (liked.isNotEmpty()) {
@@ -1548,6 +1567,7 @@ internal fun localPlaylistLine(playlist: LocalPlaylist): String {
         val kind = if (playlist.synced) t(" • Noctorium playlist") else ""
         return if (playlist.tracks.isEmpty()) t("Smart playlist{0}", kind) else t("Smart playlist • {0} now{1}", pluralTracks(playlist.trackCount), kind)
     }
+    playlist.shared?.let { return "${pluralTracks(playlist.trackCount)} • ${it.line}" }
     val made = when (playlist.importedFrom?.source) {
         null -> t("made in Noctorium")
         app.noctorium.playlists.PlaylistImport.SPOTIFY_DATA -> t("imported from Spotify")
@@ -1594,6 +1614,10 @@ internal fun LocalPlaylistRow(playlist: LocalPlaylist, state: AppState, open: ()
                         Spacer(Modifier.width(6.dp))
                         Icon(Icons.Default.CloudSync, t("Noctorium playlist: on every device"), Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                     }
+                    if (playlist.shared != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Default.Group, t("Made together with friends"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
                 Text(
                     localPlaylistLine(playlist),
@@ -1617,7 +1641,11 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
     var renameOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var rulesOpen by remember { mutableStateOf(false) }
+    var peopleOpen by remember { mutableStateOf(false) }
     val songs = rememberLazyListState()
+    val shared = playlist.shared
+    if (shared != null) LaunchedEffect(playlist.id) { state.followSharedPlaylist(playlist.id) }
+    if (peopleOpen) SharedPeopleDialog(playlist, state, { peopleOpen = false })
 
     val rules = playlist.smart
     if (rulesOpen && rules != null) {
@@ -1636,15 +1664,16 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(t("Delete \"{0}\"?", playlist.title)) },
+            title = { Text(if (shared?.owned == false) t("Leave \"{0}\"?", playlist.title) else t("Delete \"{0}\"?", playlist.title)) },
             text = {
                 Text(
-                    if (playlist.synced) t("The playlist is removed from Noctorium on every device. The tracks themselves are untouched.")
+                    if (shared != null) sharedGoodbye(shared.owned)
+                    else if (playlist.synced) t("The playlist is removed from Noctorium on every device. The tracks themselves are untouched.")
                     else t("The playlist is removed from Noctorium. The tracks themselves are untouched."),
                 )
             },
             confirmButton = {
-                Button({ confirmDelete = false; state.deletePlaylist(playlist.id) }) { Text(t("Delete")) }
+                Button({ confirmDelete = false; state.deletePlaylist(playlist.id) }) { Text(if (shared?.owned == false) t("Leave") else t("Delete")) }
             },
             dismissButton = { OutlinedButton({ confirmDelete = false }) { Text(t("Keep")) } },
         )
@@ -1652,7 +1681,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
 
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(22.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        HeadingWithActions(620.dp, {
             IconButton(state::closeLocalPlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back to library")) }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
@@ -1663,6 +1692,7 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                     fontSize = 12.sp,
                 )
             }
+        }) {
             if (playlist.tracks.isNotEmpty()) {
                 Button({ state.playLocalPlaylist(playlist) }) {
                     Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play all"), state))
@@ -1670,7 +1700,6 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                 val downloads by state.downloadState.collectAsState()
                 // Counted over what may be kept: a Bandcamp song in the list is not one more to download.
                 downloadsLeft(playlist.tracks, state::canKeep) { downloads.isDownloaded(it) }?.let { missing ->
-                    Spacer(Modifier.width(9.dp))
                     OutlinedButton({ state.downloadAll(playlist.tracks) }, enabled = missing > 0) {
                         Icon(Icons.Default.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(7.dp))
@@ -1686,7 +1715,10 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         // YouTube, and the core's own filter keeps out SoundCloud alone. See acceptsTrack.
         val forSoundCloud = playlist.tracks.filter { ProviderType.SOUNDCLOUD.acceptsTrack(it) }
         val forYouTube = playlist.tracks.filter { ProviderType.YOUTUBE_MUSIC.acceptsTrack(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (shared != null) Button({ peopleOpen = true }) {
+                Icon(Icons.Default.Group, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(if (shared.owned) t("Invite friends") else t("Who is in it"))
+            }
             OutlinedButton({ state.copyPlaylistShareLink(playlist) }) {
                 Icon(Icons.Default.Share, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Copy share link"))
             }
@@ -1694,10 +1726,15 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
                 Icon(Icons.Default.ContentCopy, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Copy as text"))
             }
             if (playlist.smart != null) OutlinedButton({ rulesOpen = true }) { Text(t("Edit rules")) }
-            OutlinedButton({ renameOpen = true }) { Text(t("Rename")) }
-            OutlinedButton({ confirmDelete = true }) { Text(t("Delete")) }
+            if (shared?.owned != false) OutlinedButton({ renameOpen = true }) { Text(t("Rename")) }
+            OutlinedButton({ confirmDelete = true }) { Text(if (shared?.owned == false) t("Leave") else t("Delete")) }
+            if (shared == null && playlist.smart == null) OutlinedButton({ state.createSharedPlaylist(playlist.title, playlist.tracks) }) {
+                Icon(Icons.Default.Group, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Make it together with friends"))
+            }
             // Which kind it is, and the way to make it the other.
-            if (playlist.synced) {
+            if (shared != null) {
+                // Neither: it is its friends', on the account.
+            } else if (playlist.synced) {
                 OutlinedButton({ state.setPlaylistNoctorium(playlist.id, false) }) {
                     Icon(Icons.Default.PhoneAndroid, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(t("Keep on this computer only"))
                 }
@@ -1725,7 +1762,8 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
         notice?.let { LibraryNotice(it, noticeIsProblem, state::clearLibraryNotice) }
         Spacer(Modifier.height(8.dp))
         Text(
-            t("A share link carries the whole playlist inside it, so anyone with Noctorium can paste it and get the same tracks."),
+            if (shared != null) t("Everybody in it can add, remove and move songs.")
+            else t("A share link carries the whole playlist inside it, so anyone with Noctorium can paste it and get the same tracks."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -1736,12 +1774,18 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
             EmptyScreen(t("Nothing here yet"), t("Use the ⋮ menu on any track to add it to this playlist."))
         } else {
             LazyColumn(Modifier.classicScrollbar(songs), state = songs, verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = chromePadding(bottom = 28.dp)) {
-                items(playlist.tracks, key = { it.queueKey }) { track ->
+                itemsIndexed(playlist.tracks, key = { _, track -> track.queueKey }) { index, track ->
                     // Rows glide to where they belong when one is taken out, instead of the rest jumping up.
                     Row(if (LocalMotion.current) Modifier.animateItem() else Modifier, verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { TrackRow(track, playlist.tracks, state) }
+                        Box(Modifier.weight(1f)) { TrackRow(track, playlist.tracks, state, note = shared?.addedBy(track)?.let { t("Added by {0}", it) }) }
                         // A smart playlist's songs are its rules' to choose.
                         if (rules == null) {
+                            IconButton({ state.moveInLocalPlaylist(playlist.id, index, index - 1) }, Modifier.size(34.dp), enabled = index > 0) {
+                                Icon(Icons.Default.KeyboardArrowUp, t("Move up"), Modifier.size(18.dp))
+                            }
+                            IconButton({ state.moveInLocalPlaylist(playlist.id, index, index + 1) }, Modifier.size(34.dp), enabled = index < playlist.tracks.lastIndex) {
+                                Icon(Icons.Default.KeyboardArrowDown, t("Move down"), Modifier.size(18.dp))
+                            }
                             IconButton({ state.removeTrackFromPlaylist(playlist.id, track.queueKey) }) {
                                 Icon(Icons.Default.RemoveCircleOutline, t("Remove from playlist"), Modifier.size(18.dp))
                             }
@@ -1753,12 +1797,18 @@ private fun LocalPlaylistDetail(playlist: LocalPlaylist, notice: String?, notice
     }
 }
 
+/** Said before deleting a shared playlist, or leaving one that is somebody else's. */
+private fun sharedGoodbye(owned: Boolean) =
+    if (owned) t("It goes for everybody in it. The tracks themselves are untouched.") else t("It goes from your library. What you added stays with the others.")
+
 /** Where a new playlist should live. Noctorium always works; the services need a signed-in account. */
 private enum class PlaylistDestination(label: String) {
     /** On every Noctorium the listener uses, through the place chosen in Settings › Noctorium playlists. */
     NOCTORIUM("Noctorium playlist"),
     /** On this computer only. */
     SPICE("Local playlist"),
+    /** On the Noctorium account, made together with friends. */
+    TOGETHER("Together with friends"),
     SOUNDCLOUD("On SoundCloud"),
     YOUTUBE("On YouTube Music"),
     ;
@@ -1789,6 +1839,8 @@ private fun NewPlaylistDialog(
     unavailableNote: String = t("Sign in under Settings to use this."),
     /** What a Noctorium playlist would be: where it is kept, or that somewhere has yet to be chosen. */
     noctoriumNote: String = t("On every device you use Noctorium on."),
+    /** Whether there is a Noctorium account to make one on with friends. */
+    togetherReady: Boolean,
     finish: (String?, PlaylistDestination) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
@@ -1813,6 +1865,7 @@ private fun NewPlaylistDialog(
                     PlaylistDestination.entries.forEach { option ->
                         val available = when (option) {
                             PlaylistDestination.NOCTORIUM, PlaylistDestination.SPICE -> true
+                            PlaylistDestination.TOGETHER -> togetherReady
                             PlaylistDestination.SOUNDCLOUD -> soundCloudReady
                             PlaylistDestination.YOUTUBE -> youTubeReady
                         }
@@ -1820,6 +1873,8 @@ private fun NewPlaylistDialog(
                         val note = when {
                             option == PlaylistDestination.NOCTORIUM -> noctoriumNote
                             option == PlaylistDestination.SPICE -> t("Stays on this computer only, any service.")
+                            option == PlaylistDestination.TOGETHER ->
+                                if (available) t("You invite friends, and everybody adds songs.") else t("Needs a Noctorium account, under Settings › You.")
                             available && option == PlaylistDestination.SOUNDCLOUD ->
                                 t("Made on your account, private until you change it.")
                             available -> t("Made on your YouTube account, private until you change it.")
@@ -2008,7 +2063,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
     val songs = rememberLazyListState()
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
         Spacer(Modifier.height(22.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        HeadingWithActions(620.dp, {
             IconButton(state::closePlaylist) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back to library")) }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
@@ -2034,6 +2089,7 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                     }
                 }
             }
+        }) {
             if (playlist.tracks.isNotEmpty()) {
                 Button({ state.playPlaylist(playlist) }) {
                     Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play all"), state))
@@ -2041,7 +2097,6 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
                 val downloads by state.downloadState.collectAsState()
                 // None for a Bandcamp album or artist, whose songs are bought rather than downloaded.
                 downloadsLeft(playlist.tracks, state::canKeep) { downloads.isDownloaded(it) }?.let { missing ->
-                    Spacer(Modifier.width(9.dp))
                     OutlinedButton({ state.downloadAll(playlist.tracks) }, enabled = missing > 0) {
                         Icon(Icons.Default.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(7.dp))
@@ -2054,7 +2109,6 @@ internal fun PlaylistDetail(playlist: Playlist, library: LibraryState, state: Ap
             // Where the download would be, for the services whose songs are not kept here: a Bandcamp release
             // or artist is a page on Bandcamp, where its music is bought.
             playlist.sourceUrl?.takeIf { playlist.provider == ProviderType.BANDCAMP }?.let { page ->
-                Spacer(Modifier.width(9.dp))
                 OutlinedButton({ state.openExternalUrl(page) }) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
@@ -2631,7 +2685,7 @@ internal fun followersLine(count: Long): String = when {
 
 @Composable
 /** A song in a list. One picked from a search's results starts autoplay from it, as Playback and queue says. */
-private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fromSearch: Boolean = false) {
+private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fromSearch: Boolean = false, note: String? = null) {
     ListRow(
         onClick = { if (fromSearch) state.playFromSearch(track, sourceQueue) else state.play(track, PlaybackOrigin.SEARCH, sourceQueue) },
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .36f).solidOnGlow(),
@@ -2642,8 +2696,9 @@ private fun TrackRow(track: Track, sourceQueue: List<Track>, state: AppState, fr
             RemoteArtwork(track.artworkUrl, track.provider, Modifier.size(density.row(48).dp).clip(skinShape(RoundedCornerShape(9.dp))))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(track.title, fontWeight = FontWeight.SemiBold)
+                Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(track.artistLine, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.opensArtistOf(track, state))
+                note?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             ProviderBadge(track.provider)
             DownloadButton(track, state, size = 34.dp)
@@ -2799,6 +2854,7 @@ internal fun AddToPlaylistDialog(
             // Here the other service is greyed out because the track cannot go there, whatever the state
             // of that account, so the note says that rather than blaming the sign-in.
             unavailableNote = t("Not where a {0} track can go.", track.provider.displayName),
+            togetherReady = state.account.collectAsState().value.user != null,
         ) { name, destination ->
             dismiss()
             if (name != null) {
@@ -2806,6 +2862,7 @@ internal fun AddToPlaylistDialog(
                     PlaylistDestination.SOUNDCLOUD -> state.createSoundCloudPlaylist(name, listOf(track))
                     PlaylistDestination.YOUTUBE -> state.createYouTubePlaylist(name, listOf(track))
                     PlaylistDestination.NOCTORIUM -> state.createPlaylist(name, firstTrack = track, noctorium = true)
+                    PlaylistDestination.TOGETHER -> state.createSharedPlaylist(name, listOf(track))
                     else -> state.createPlaylist(name, firstTrack = track)
                 }
             }
