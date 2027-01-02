@@ -7590,6 +7590,11 @@ internal fun NoctoriumAccountPanel(state: AppState) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
+    val choice by state.server.collectAsState()
+    val other = choice.current
+    var inviteCode by remember(other) { mutableStateOf("") }
+    val closed = other?.signups == "closed"
+    if (closed) creating = false
 
     Column(Modifier.scrollingPage().padding(bottom = chromeBottom())) {
         if (account.signedIn) {
@@ -7597,6 +7602,7 @@ internal fun NoctoriumAccountPanel(state: AppState) {
             SettingsPanelCard {
                 Text(user.displayName, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Text(user.email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                other?.let { Text(t("On {0}", if (it.name == it.address) it.name else "${it.name} (${it.address})"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ListeningStat("${account.stats.streams}", t("Streamed"), Modifier.weight(1f))
@@ -7622,7 +7628,8 @@ internal fun NoctoriumAccountPanel(state: AppState) {
         } else {
             SettingsPanelCard {
                 Text(
-                    if (creating) t("Create a Noctorium account") else t("Sign in to Noctorium"),
+                    if (other != null) { if (creating) t("Create an account on {0}", other.name) else t("Sign in to {0}", other.name) }
+                    else if (creating) t("Create a Noctorium account") else t("Sign in to Noctorium"),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -7665,11 +7672,15 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                     },
                     modifier = Modifier.fillMaxWidth().tracksTyping(),
                 )
+                if (creating && other?.signups == "code") {
+                    Spacer(Modifier.height(9.dp))
+                    OutlinedTextField(inviteCode, { inviteCode = it }, label = { Text(t("Invite code")) }, singleLine = true, modifier = Modifier.fillMaxWidth().tracksTyping())
+                }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(
                         {
-                            if (creating) state.signUpToNoctorium(email, password, displayName)
+                            if (creating) state.signUpToNoctorium(email, password, displayName, inviteCode)
                             else state.logInToNoctorium(email, password)
                             password = ""
                         },
@@ -7681,7 +7692,7 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                             Text(if (creating) t("Create account") else t("Sign in"))
                         }
                     }
-                    TextButton({ creating = !creating; password = "" }) {
+                    if (!closed) TextButton({ creating = !creating; password = "" }) {
                         Text(if (creating) t("I already have one") else t("Create an account"))
                     }
                 }
@@ -7689,7 +7700,7 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                 val waiting = account.deviceSignIn
                 if (waiting == null) {
                     OutlinedButton(state::startDeviceSignIn, enabled = !account.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("Sign in with Discord or Telegram"))
+                        Text(if (other == null) t("Sign in with Discord or Telegram") else t("Sign in with your browser"))
                     }
                 } else {
                     Text(t("Allow this app in your browser. Check it shows this code:"), fontSize = 12.sp)
@@ -7705,6 +7716,8 @@ internal fun NoctoriumAccountPanel(state: AppState) {
                     }
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            ServerCard(state, choice)
         }
 
         account.message?.let { message ->

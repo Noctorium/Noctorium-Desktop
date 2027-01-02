@@ -110,6 +110,11 @@ internal object SettingsIndex {
                 anchor = null,
             )
             setting(
+                "Server", "Which Noctorium server you sign in to: Noctorium's own, or one somebody else runs.",
+                "another server", "self-hosted", "self host", "own server", "domain", "address", "instance",
+                onlyWhen = "while you are signed out",
+            )
+            setting(
                 "Noctorium Connect", "What this computer is called on your other devices, whether they can find it, and the way to the Connect page.",
                 "devices", "cast", "remote", "play on another device", "other computer", "phone", "multiroom", "network",
                 "connect settings",

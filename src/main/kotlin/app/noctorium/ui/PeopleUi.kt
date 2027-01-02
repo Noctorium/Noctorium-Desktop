@@ -72,6 +72,7 @@ internal fun PeopleCard(state: AppState, user: NoctoriumUser, busy: Boolean) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(t("Let people on other servers find me"), fontSize = 13.sp)
                 Text(app.noctorium.account.FINDABLE_ABOUT, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                state.server.collectAsState().value.fullName(mine)?.let { Text(t("There you are {0}.", it), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
             }
             Switch(user.findable, { state.changeNoctoriumProfile("findable", mapOf("findable" to it.toString())) }, enabled = !busy)
         }
@@ -169,7 +170,7 @@ internal fun PersonRow(person: Person, state: AppState, size: Dp, opened: Boolea
             Spacer(Modifier.width(11.dp))
             Column {
                 Text(person.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(person.line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(person.line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = if (opened) 4 else 1, overflow = TextOverflow.Ellipsis)
                 if (opened && person.about.isNotEmpty()) Text(person.about, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
