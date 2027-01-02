@@ -120,6 +120,7 @@ import app.noctorium.settings.DesktopPreferences
 import app.noctorium.settings.contrastRatio
 import app.noctorium.settings.parseHexColour
 import app.noctorium.settings.toHexColour
+import app.noctorium.settings.OWN_HOME_PARTS
 import app.noctorium.settings.withoutHidden
 import java.util.Locale
 import kotlin.math.abs
@@ -259,13 +260,8 @@ internal data class HomeContent(
         get() = !greeting && pinned.isEmpty() && recent.isEmpty() && sections.isEmpty() && !loading
 }
 
-/**
- * The parts of Home that are a service's rows, rather than the listener's own.
- *
- * Everything but the three that are the listener's, so that a service the core adds to Home is counted here
- * without anybody remembering to.
- */
-internal val SERVICE_HOME_PARTS: Set<HomePart> = HomePart.entries.toSet() - setOf(HomePart.GREETING, HomePart.PINNED, HomePart.RECENT, HomePart.FRIENDS)
+/** The parts of Home that are a service's rows, rather than the listener's own. */
+internal val SERVICE_HOME_PARTS: Set<HomePart> = HomePart.entries.toSet() - OWN_HOME_PARTS
 
 internal fun homeContent(ui: AppUiState, hidden: Set<HomePart>): HomeContent {
     val filter = ui.providerFilter

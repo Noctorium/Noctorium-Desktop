@@ -86,10 +86,12 @@ fun ScreenTitle(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
+    /** For a title that may take two lines, which the page's own line height would draw over each other. */
+    lineHeight: TextUnit = TextUnit.Unspecified,
 ) {
     val skin = skin()
     if (!skin.isWindows) {
-        androidx.compose.material3.Text(text, modifier, fontSize = fontSize, fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = overflow)
+        androidx.compose.material3.Text(text, modifier, fontSize = fontSize, lineHeight = lineHeight, fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = overflow)
         return
     }
     val size = fontSize * .72f

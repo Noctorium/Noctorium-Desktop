@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,9 +28,11 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import app.noctorium.ui.skins.AlertDialog
 import app.noctorium.ui.skins.Button
 import androidx.compose.material3.CircularProgressIndicator
+import app.noctorium.ui.skins.FilledTonalButton
 import app.noctorium.ui.skins.FilterChip
 import app.noctorium.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
+import app.noctorium.ui.skins.OutlinedButton
 import app.noctorium.ui.skins.OutlinedTextField
 import app.noctorium.ui.skins.RadioButton
 import app.noctorium.ui.skins.Surface
@@ -51,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.noctorium.core.AppState
@@ -271,23 +275,37 @@ internal fun PasteCookiesDialog(state: AppState, close: () -> Unit) {
     )
 }
 
-/**
- * Follow the artist of the YouTube song that is playing, on YouTube Music itself.
- *
- * Only once the artist is known -- read from the song's own byline, a moment after it starts -- and only for
- * YouTube songs, which are the ones with an artist to follow there. Pressing it shows the change at once and
- * takes it back if YouTube refuses.
- */
+/** Follow the artist of the YouTube or SoundCloud song that is playing, once they are known: see [AppState.artistFollow]. */
+/** Follow on an artist's page: on their service where that reaches the account, and otherwise in Noctorium. */
+@Composable
+internal fun FollowArtistButton(state: AppState) {
+    val artist by state.openArtistFollow.collectAsState()
+    val known = artist ?: return
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(if (known.following) Icons.Default.Check else Icons.Default.PersonAdd, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(known.label, maxLines = 1)
+    }
+    if (known.following) OutlinedButton(state::toggleFollowOpenArtist, content = content)
+    else FilledTonalButton(state::toggleFollowOpenArtist, content = content)
+}
+
+/** What came of pressing [FollowArtistButton], under the buttons. */
+@Composable
+internal fun FollowArtistNote(state: AppState) {
+    val note = state.openArtistFollow.collectAsState().value?.note ?: return
+    Text(note, Modifier.padding(top = 8.dp).widthIn(max = 640.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+}
+
 @Composable
 internal fun FollowArtistChip(track: Track, state: AppState, modifier: Modifier = Modifier) {
     val artist by state.artistFollow.collectAsState()
-    if (track.provider != ProviderType.YOUTUBE_MUSIC && track.provider != ProviderType.YOUTUBE_VIDEO) return
-    val known = artist ?: return
-    val following = known.following == true
+    val known = artist?.takeIf { track.provider != ProviderType.LOCAL && track.provider != ProviderType.RADIO } ?: return
+    val following = known.following
     FilterChip(
         selected = following,
         onClick = state::toggleFollowArtist,
-        label = { Text(if (following) t("Following {0}", known.name) else t("Follow {0}", known.name), fontSize = 12.sp) },
+        label = { Text(known.labelWithName, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(if (following) Icons.Default.Check else Icons.Default.PersonAdd, null, Modifier.size(16.dp)) },
         modifier = modifier,
     )

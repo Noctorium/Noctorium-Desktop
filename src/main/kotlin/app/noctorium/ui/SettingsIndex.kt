@@ -652,6 +652,7 @@ internal object SettingsIndex {
                 "system tray", "background", "keep playing", "menu bar",
             )
             setting("Announcing tracks", "A note from the tray when a song starts.", "notifications", "notify")
+            setting("Say when an artist you follow has something new", "A small note from the tray with the song or album. It is on Home either way.", "notifications", "notify", "new releases", "follow")
             setting(
                 "Say what is playing when a song starts", "A small note from the tray with the title and the artist.",
                 "notification", "toast", "now playing notification", "song change", "popup",

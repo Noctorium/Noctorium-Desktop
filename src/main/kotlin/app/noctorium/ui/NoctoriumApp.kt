@@ -2448,6 +2448,7 @@ private fun SearchModePicker(selected: SearchMode, select: (SearchMode) -> Unit)
  * name, the service and how many songs and followers, what they say about themselves, Play, Shuffle and their page on
  * the service; then their songs, numbered, as a playlist's are listed. Back goes to wherever their name was pressed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDetails, library: LibraryState, state: AppState) {
     val songs = rememberLazyListState()
@@ -2488,7 +2489,7 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                             letterSpacing = 1.6.sp,
                         )
                         Spacer(Modifier.height(4.dp))
-                        ScreenTitle(artist.name, if (narrow) 32.sp else 44.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        ScreenTitle(artist.name, if (narrow) 32.sp else 44.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = if (narrow) 38.sp else 52.sp)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             listOfNotNull(
@@ -2512,20 +2513,19 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                             )
                         }
                         Spacer(Modifier.height(16.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // What does not fit beside the others goes on the next line.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             Button({ state.playPlaylist(playlist) }, enabled = playlist.tracks.isNotEmpty()) {
                                 Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(7.dp)); Text(whereItPlays(t("Play"), state))
                             }
-                            Spacer(Modifier.width(9.dp))
+                            FollowArtistButton(state)
                             FilledTonalButton({ state.shufflePlaylist(playlist) }, enabled = playlist.tracks.size > 1) {
                                 Icon(Icons.Default.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Shuffle"))
                             }
-                            Spacer(Modifier.width(9.dp))
                             FilledTonalButton({ state.startArtistRadio(playlist.title) }) {
                                 Icon(Icons.Default.Radio, null, Modifier.size(18.dp)); Spacer(Modifier.width(7.dp)); Text(t("Radio"))
                             }
-                            artist.pageUrl?.takeIf { !narrow }?.let { page ->
-                                Spacer(Modifier.width(9.dp))
+                            artist.pageUrl?.let { page ->
                                 OutlinedButton({ state.openExternalUrl(page) }) {
                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
                                     Spacer(Modifier.width(7.dp))
@@ -2533,15 +2533,7 @@ private fun ArtistDetail(playlist: Playlist, artist: app.noctorium.core.ArtistDe
                                 }
                             }
                         }
-                        // In a narrow window the link to the service gets a line of its own.
-                        artist.pageUrl?.takeIf { narrow }?.let { page ->
-                            Spacer(Modifier.height(8.dp))
-                            OutlinedButton({ state.openExternalUrl(page) }) {
-                                Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(17.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text(servicePageLabel(artist.provider), maxLines = 1)
-                            }
-                        }
+                        FollowArtistNote(state)
                 } }
                 if (narrow) {
                     Column {
@@ -6323,7 +6315,7 @@ internal fun YouTubeAccountPanel(settings: SettingsState, state: AppState) {
             Spacer(Modifier.height(9.dp))
             AccountFact(t("Your playlists and liked songs, read and written the way the YouTube Music site does."))
             AccountFact(t("Liking a YouTube track in Noctorium marks it liked on your account."))
-            AccountFact(t("Following an artist from the now playing screen follows them on YouTube Music."))
+            AccountFact(t("Following an artist of a YouTube Music song follows them on YouTube Music."))
             AccountFact(t("What you play here can go into your YouTube Music history, as it would playing it there."))
             AccountFact(t("Your library and playlists come from this session; playback itself resolves without it."))
             AccountFact(t("Your password goes to Google's page, never to Noctorium, and only the session is kept."))
@@ -7038,6 +7030,15 @@ internal fun StartupSettingsPanel(preferences: NoctoriumPreferences, state: AppS
                 preferences.desktop.announceTracks && trayAvailable,
                 enabled = trayAvailable,
             ) { on -> state.updateDesktop { copy(announceTracks = on) } }
+            Spacer(Modifier.height(12.dp))
+            ToggleRow(
+                t("Say when an artist you follow has something new"),
+                if (trayAvailable) t("A small note from the tray with the song or album. It is on Home either way.")
+                else t("This desktop has no system tray for the note to come from."),
+                preferences.announceReleases && trayAvailable,
+                enabled = trayAvailable,
+                change = state::setAnnounceReleases,
+            )
         }
 
         SettingsPanelCard {

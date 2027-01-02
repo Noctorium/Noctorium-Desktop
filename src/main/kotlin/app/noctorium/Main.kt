@@ -331,7 +331,7 @@ fun main(args: Array<String>) {
 
         // In the tray whenever closing the window leads there, and whenever the window is waiting in it; and
         // while tracks are announced, because the note comes from the icon and there is no note without one.
-        val inTray = tray != null && (desktop.closeToTray || !visible || desktop.announceTracks)
+        val inTray = tray != null && (desktop.closeToTray || !visible || desktop.announceTracks || settings.preferences.announceReleases)
         DisposableEffect(tray, inTray) {
             if (inTray) tray?.install()
             onDispose { tray?.close() }
@@ -359,6 +359,10 @@ fun main(args: Array<String>) {
             if (announcer.shouldAnnounce(track.queueKey, playback.status == PlaybackStatus.PLAYING, desktop.announceTracks, inFront)) {
                 tray?.announce(track.title, track.artistLine)
             }
+        }
+
+        LaunchedEffect(tray) {
+            appState.releaseNews.collect { new -> tray?.announce(app.noctorium.radio.releaseNewsTitle(new), app.noctorium.radio.releaseNewsText(new)) }
         }
 
         val chosenFrontEnd by frontEnds.chosen.collectAsState()
